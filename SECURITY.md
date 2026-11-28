@@ -9,13 +9,22 @@ The local Workbench runner binds its owned service to loopback. The runtime's
 with `--server.address=127.0.0.1`. Do not expose open demos to untrusted networks
 or use them with sensitive data.
 
-The runtime supports memory and single-instance SQLite storage.
+The standalone runtime supports memory and single-instance SQLite storage.
 [Protected deployment](zooglass/docs/protected-deployment.md) provides an
 application-owned access policy, HTTPS/WSS viewer listener, scoped grants and a
 separate local operator listener. Tenant-owned stores and grant checks are
 implemented; they do not make the open demo commands protected. Follow the
 protected deployment's configuration, transport and policy requirements before
 serving application data.
+
+The separate [bounded HA profile](zooglass/docs/ha-service.md) uses PostgreSQL
+ownership and verified viewer TLS. Protected producers retain the local operator
+boundary; a viewer proxy does not grant source access. Use separate readiness,
+operator and policy-service credentials, and verified database TLS for remote
+connections. Its [qualification](workbench/docs/ha-qualification.md) covers the
+stated local process-failover setup, not database or proxy redundancy. Follow the
+[operator guide](zooglass/docs/ha-operations.md); never deploy fixture credentials,
+keys, fault agents or database gates as application infrastructure.
 
 The fleet demo also offers an explicit external-viewer mode, bound to one chosen
 private or loopback IPv4 address; other address ranges are rejected before

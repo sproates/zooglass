@@ -170,7 +170,8 @@ logging controls. Routine viewer connection records are DEBUG.
 Logs complement health and receipts; they are not per-publication explanations
 or a durable audit trail.
 
-The integration branch adds an explicit [HA service profile](docs/ha-service.md)
+The explicit [HA service profile](docs/ha-service.md) provides service-process failover
 using [PostgreSQL ownership](docs/postgresql-storage.md) and a bounded
-[Node recovery client](../workbench/docs/ha-client.md). Focused transport checks
-are available; the full two-process and proxy qualification remains pending.
+[Node recovery client](../workbench/docs/ha-client.md). The [finite qualification](../workbench/docs/ha-qualification.md)
+records the checked two-process and proxy scope; the [operator guide](docs/ha-operations.md)
+covers deployment and recovery.

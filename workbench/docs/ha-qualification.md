@@ -25,6 +25,27 @@ arm64 containers. The manifest pins PostgreSQL 18.7, JRE 25, Node 26 and HAProxy
 3.2.27 image digests. This is one local environment, not a fleet of independent
 machines or a cross-platform availability qualification.
 
+## Promotion review corrections
+
+Final integration review identified two reference-producer gaps: cancellation or
+operation expiry between hello completion and submission, and restoration of an
+ambiguous publication without its original incarnation pin. Commit `7e07def`
+checks the live budget at submission and rejects unpinned restored records. Five
+regressions failed before the corrections and pass afterwards. The existing client
+suite and a viewer-reconstruction regression also pass, 28 focused tests in total.
+
+The original 28-execution archive remains unchanged and applies to `c888659`.
+An affected-case supplement repeats cases 4, 10, 13 and 14 normally and with extra
+pauses against `7e07def`. It covers lost receipts, retained refusals and both proxy
+modes with the corrected producer. The frozen manifest and service/agent artifacts
+are unchanged. The producer source and emitted module differ; the proxy-case
+source also has the previously reviewed formatting-only line wrap, with identical
+emitted JavaScript.
+All eight reruns passed: 32 normal and 43 paused observations, including 11
+extra-pause events. The [promotion supplement](../evidence/ha-static-20261128.md#promotion-correction-supplement)
+retains both reports, regression evidence and the offline audit. The original
+archive remains the evidence for unchanged service/runtime behaviour.
+
 ## Scope and interpretation
 
 The [frozen case manifest](../src/ha-cases/manifest.ts) defines fourteen cases. Each

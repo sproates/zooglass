@@ -18,7 +18,7 @@ import { readFile } from "node:fs/promises";
 import { encodeJson } from "./src/json/lossless.js";
 import { Ownership } from "./src/service/ha/ownership.js";
 import { NodeTransport } from "./src/service/ha/transport.js";
-import { HaViewer } from "./src/service/ha/viewer.js";
+import { HaViewer, type ViewerSettings } from "./src/service/ha/viewer.js";
 
 const origins = ["https://node-a.example:8443", "https://node-b.example:8443"];
 const ownership = new Ownership();
@@ -28,7 +28,7 @@ const transport = new NodeTransport({
   ca: await readFile("viewer-ca.pem"),
   bearer: process.env.VIEWER_TOKEN,
 });
-const viewer = new HaViewer({
+const viewerSettings: ViewerSettings = {
   origins,
   ownership,
   transport,
@@ -42,8 +42,10 @@ const viewer = new HaViewer({
   onUnavailable(error) {
     console.error(error.message);
   },
-});
-await viewer.start([{ viewId: "match", entityId: "42" }]);
+};
+const desiredResources = [{ viewId: "match", entityId: "42" }];
+const viewer = new HaViewer(viewerSettings);
+await viewer.start(desiredResources);
 // Later, when the application stops:
 await viewer.close();
 ```
@@ -58,6 +60,21 @@ a refusal.
 Subsequent `subscribe` calls return whether that resource was accepted. Await each
 command before issuing another. `unsubscribe` resolves after acknowledgement.
 A `refused` event removes that desired resource; other subscriptions continue.
+
+When an automatic recovery episode exhausts its deadline, `onUnavailable`
+reports the failure. The application can explicitly retry by closing that viewer,
+constructing another with the **same `Ownership` object**, and requesting its
+currently desired resources again. Keep those identifiers in application state.
+A replacement viewer creates fresh subscriptions while the shared object keeps
+both the incarnation pin and the highest observed generation.
+
+```ts
+await viewer.close();
+const replacement = new HaViewer(viewerSettings);
+await replacement.start(desiredResources);
+```
+
+An incarnation change requires the separate reconciliation decision described below.
 
 `read(resource)` returns an exact snapshot, `null` for a checked unknown view, or
 `undefined` when superseded or when a live subscription owns that presentation.
@@ -88,11 +105,21 @@ The producer retains original bytes, identity and incarnation until the receipt
 resolves the operation. `retry()` resends that retained operation; it never invents
 a new identity. `identityConflict` and `outsideRetention` remain unresolved for
 application reconciliation. `close()` stops activity without discarding retained
-work. The application may save `producer.retained` and restore it through the
-constructor's `retained` setting. Construct the shared `Ownership` with
-`new Ownership(retained.incarnation)` when restoring pinned work; an unpinned or
-differently pinned ownership object is rejected. Persistence of this spool is the
-application's responsibility. Saved pins must be canonical lowercase UUIDs.
+work.
+
+If publications must survive a producer or host crash, establish the trusted
+deployment incarnation before the first send. A verified viewer `hello` or a
+complete authorised HTTP snapshot can establish it in the shared `Ownership`.
+Durably save that canonical lowercase UUID and the original publication bytes
+together **before calling `publish(bytes)`**. The producer may submit the
+publication before the application next inspects `producer.retained`.
+
+On restart, pass the saved record as `retained` and initialise the shared
+ownership with `new Ownership(retained.incarnation)`. Restoration requires a
+pinned record and matching ownership. If an old spool entry lacks its pin and
+may already have been sent, preserve its bytes for application reconciliation.
+An application that knows an entry was never submitted can treat it as a new
+publication after recording its intended incarnation.
 
 A changed incarnation stops every role sharing `Ownership`, clears the viewer and
 preserves the producer's old pin and bytes. Do not silently repin an unresolved

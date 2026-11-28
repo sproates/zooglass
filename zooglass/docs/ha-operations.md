@@ -119,6 +119,13 @@ within 30 seconds. Database locks, transactions, scheduling, policy availability
 and proxy health all affect recovery. Whole-case harness duration includes setup
 and cleanup and must not be reported as failover latency.
 
+The candidate renews its recovering lease after it has read and validated the
+entire stored image and built the coordinator. If that work consistently takes
+longer than the lease, each attempt expires before activation and both candidates
+can keep returning 503. Check restart time with a representative retained image
+on the intended hardware when sizing the lease. A longer lease can also delay
+takeover after the previous owner's process stops unexpectedly.
+
 Recorded recovery intervals start at the termination request and end when the
 harness confirms successor readiness or a fresh client baseline. They include
 process-control and polling overhead, and any deliberate pauses in that run.

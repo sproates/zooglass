@@ -18,7 +18,7 @@ import java.util.concurrent.TimeUnit;
 /** One fixed shape/arm process. Launch only through the prepared-artifact campaign runner. */
 public final class OutputProofHost {
     private static final int WARM_BATCHES = 4;
-    private static final int MEASURED_BATCHES = 36;
+    private static final int MEASURED_BATCHES = 128;
     private static final com.sun.management.ThreadMXBean THREADS =
             (com.sun.management.ThreadMXBean) ManagementFactory.getThreadMXBean();
 
@@ -38,7 +38,7 @@ public final class OutputProofHost {
         long elapsed = results.stream().mapToLong(row -> (long) row.get("elapsedNanos")).sum();
         long cpu = results.stream().mapToLong(row -> (long) row.get("eligibleCpuNanos")).sum();
         var report = new LinkedHashMap<String, Object>();
-        report.put("format", "output-component-process/v1");
+        report.put("format", "output-component-process/v2");
         report.put("shape", args[0]); report.put("arm", args[1]);
         report.put("status", elapsed >= TimeUnit.SECONDS.toNanos(1) ? "valid" : "inconclusive");
         report.put("reason", elapsed >= TimeUnit.SECONDS.toNanos(1) ? "complete" : "measuredDurationBelowOneSecond");

@@ -32,7 +32,12 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-jar-plugin</artifactId>
-                <configuration><forceCreation>true</forceCreation></configuration>
+                <configuration>
+                    <forceCreation>true</forceCreation>
+                    <archive><manifestEntries>
+                        <Output-Proof-Protocol>v2</Output-Proof-Protocol>
+                    </manifestEntries></archive>
+                </configuration>
             </plugin>
             <plugin>
                 <groupId>org.springframework.boot</groupId>

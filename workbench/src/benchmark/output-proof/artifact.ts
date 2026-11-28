@@ -65,6 +65,7 @@ export async function artifacts(proof: string, runtime: string) {
     }
   }
   if (
+    attributes.get("output-proof-protocol") !== "v2" ||
     !main ||
     !embedded ||
     attributes.get("main-class") !==

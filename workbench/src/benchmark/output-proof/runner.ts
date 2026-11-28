@@ -137,7 +137,7 @@ async function runCampaign(
   await mkdir(root); // Existing output is never resumed or overwritten.
   const slots = schedule();
   await save(join(root, "manifest.json"), {
-    format: "output-component-campaign/v1",
+    format: "output-component-campaign/v2",
     commit,
     ...identity,
     limits,

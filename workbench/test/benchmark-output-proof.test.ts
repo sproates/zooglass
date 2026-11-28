@@ -9,7 +9,7 @@ import {
 } from "../src/benchmark/output-proof/protocol.js";
 
 function report(slot: Slot, elapsedNanos = 2_160_000_000): ProcessReport {
-  const each = elapsedNanos / 36;
+  const each = elapsedNanos / 128;
   const workers = slot.arm === "inline" ? 0 : slot.arm === "one" ? 1 : 4;
   const workerThreadIds = Array.from(
     { length: workers },
@@ -25,7 +25,7 @@ function report(slot: Slot, elapsedNanos = 2_160_000_000): ProcessReport {
     ]),
   ]);
   const ratio = workers === 0 ? 1 : 2;
-  const batches = Array.from({ length: 36 }, () => ({
+  const batches = Array.from({ length: 128 }, () => ({
     elapsedNanos: each,
     coordinatorCallNanos: each,
     allocatedBytes: 0,
@@ -50,13 +50,13 @@ function report(slot: Slot, elapsedNanos = 2_160_000_000): ProcessReport {
     cleanup: "verified",
   }));
   return {
-    format: "output-component-process/v1",
+    format: "output-component-process/v2",
     shape: slot.shape,
     arm: slot.arm,
     status: "valid",
     reason: "complete",
     warmupBatches: 4,
-    measuredBatches: 36,
+    measuredBatches: 128,
     elapsedNanos,
     eligibleCpuNanos: elapsedNanos * ratio,
     cpuRatio: ratio,
@@ -144,7 +144,7 @@ test("prepared artifact admission requires its intended entry point and matching
     runtime = join(directory, "runtime.jar");
   const dependency = Buffer.from("prepared runtime test bytes");
   const headers =
-    "Manifest-Version: 1.0\nMain-Class: org.springframework.boot.loader.launch.JarLauncher\nStart-Class: io.zooglass.delivery.OutputProofHost\n\n";
+    "Manifest-Version: 1.0\nMain-Class: org.springframework.boot.loader.launch.JarLauncher\nStart-Class: io.zooglass.delivery.OutputProofHost\nOutput-Proof-Protocol: v2\n\n";
   const write = (manifest = headers, embedded = dependency) =>
     writeFile(
       proof,
@@ -162,6 +162,12 @@ test("prepared artifact admission requires its intended entry point and matching
       (await artifacts(proof, runtime)).runtimeSha256,
       hash(dependency),
     );
+    await write(headers.replace("Output-Proof-Protocol: v2\n", ""));
+    await assert.rejects(artifacts(proof, runtime), /Expected prepared/);
+    await write(
+      headers.replace("Output-Proof-Protocol: v2", "Output-Proof-Protocol: v1"),
+    );
+    await assert.rejects(artifacts(proof, runtime), /Expected prepared/);
     await write(headers.replace("OutputProofHost", "OtherHost"));
     await assert.rejects(artifacts(proof, runtime), /Expected prepared/);
     await write(headers, Buffer.from("stale runtime"));
@@ -190,9 +196,9 @@ test("inclusive component thresholds accept exact boundaries and reject values j
       return { slot, report: report(slot, elapsed) };
     });
   assert.deepEqual(assess(make()).qualified, ["one", "four"]);
-  assert(!assess(make(72)).qualified.includes("one"));
-  assert(!assess(make(0, 72)).qualified.includes("four"));
-  assert.deepEqual(assess(make(0, 0, 72)).qualified, []);
+  assert(!assess(make(256)).qualified.includes("one"));
+  assert(!assess(make(0, 256)).qualified.includes("four"));
+  assert.deepEqual(assess(make(0, 0, 256)).qualified, []);
 });
 
 test("missing and contradictory worker, ownership and raw-output evidence is rejected", () => {
@@ -229,4 +235,31 @@ test("missing and contradictory worker, ownership and raw-output evidence is rej
     mutate(corrupted.batches[0]);
     assert.throws(() => validateReport(corrupted, slot));
   }
+});
+
+test("revised proof rejects historical format and original batch inventory", () => {
+  const slot = schedule()[0];
+  const current = report(slot);
+  validateReport(current, slot);
+  assert.equal(current.batches.length, 128);
+  assert.throws(
+    () =>
+      validateReport(
+        { ...current, format: "output-component-process/v1" },
+        slot,
+      ),
+    /identity/,
+  );
+  assert.throws(
+    () =>
+      validateReport(
+        {
+          ...current,
+          measuredBatches: 36,
+          batches: current.batches.slice(0, 36),
+        },
+        slot,
+      ),
+    /inventory/,
+  );
 });

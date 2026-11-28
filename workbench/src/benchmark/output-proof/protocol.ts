@@ -17,7 +17,7 @@ export const limits = {
   workMs: 27 * 60_000,
   invocationMs: 30 * 60_000,
   warmupBatches: 4,
-  measuredBatches: 36,
+  measuredBatches: 128,
   publications: 512,
   minimumMeasuredNanos: 1_000_000_000,
 } as const;
@@ -83,7 +83,7 @@ const integer = (value: unknown) =>
 export function validateReport(raw: unknown, slot: Slot): ProcessReport {
   require(raw && typeof raw === "object", "Missing process report");
   const report = raw as ProcessReport;
-  require(report.format === "output-component-process/v1" &&
+  require(report.format === "output-component-process/v2" &&
     report.shape === slot.shape &&
     report.arm === slot.arm, "Process identity mismatch");
   require(report.warmupBatches === limits.warmupBatches &&

@@ -22,6 +22,8 @@ public final class StaticViewsTimelineProfile {
 
     static List<Issue> inspect(RuntimeConfiguration config, boolean recovery) {
         var issues = new ArrayList<Issue>();
+        require(issues, "$.delivery.execution", "timeline requires inline output",
+                !config.delivery().execution().parallelOutput());
         require(issues, "$.storage", recovery ? "memory or sqlite storage required" : "memory storage required",
                 "memory".equals(config.storage()) || (recovery && "sqlite".equals(config.storage())));
         require(issues, "$.sources", "one to three sources required",

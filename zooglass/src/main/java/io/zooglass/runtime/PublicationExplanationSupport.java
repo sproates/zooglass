@@ -10,6 +10,8 @@ final class PublicationExplanationSupport {
     private PublicationExplanationSupport() {}
 
     static void requireSupported(RuntimeConfiguration configuration) {
+        if (configuration.delivery().execution().parallelOutput())
+            throw new IllegalArgumentException("Parallel output does not support publication explanations");
         boolean supported =
                 configuration.sources().stream()
                                 .allMatch(source -> source.progress().mode().equals("untracked"))

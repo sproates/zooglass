@@ -64,12 +64,20 @@ public record RuntimeConfiguration(
             FreshSnapshot recovery,
             SlowClientPolicy slowClient,
             Integer maxQueuedMessages,
-            Long maxQueuedBytes) {
+            Long maxQueuedBytes,
+            @JsonInclude(value = JsonInclude.Include.CUSTOM, valueFilter = InlineOutput.class)
+            OutputExecution execution) {
+        public Delivery(FreshSnapshot recovery, SlowClientPolicy slowClient,
+                Integer maxQueuedMessages, Long maxQueuedBytes) {
+            this(recovery, slowClient, maxQueuedMessages, maxQueuedBytes, null);
+        }
+
         public Delivery(FreshSnapshot recovery) {
             this(recovery, null, null, null);
         }
 
         public Delivery {
+            execution = execution == null ? OutputExecution.inline() : execution;
             recovery = recovery == null ? FreshSnapshot.INSTANCE : recovery;
             slowClient = slowClient == null ? DisconnectOnOverflow.INSTANCE : slowClient;
             maxQueuedMessages = maxQueuedMessages == null ? 128 : maxQueuedMessages;
@@ -78,6 +86,86 @@ public record RuntimeConfiguration(
                 throw new IllegalArgumentException(
                         "Delivery requires at least two message slots and a positive byte budget");
             }
+            execution.validateReadyBudget(maxQueuedMessages, maxQueuedBytes);
+        }
+    }
+
+    /** Preserve existing persisted/HA configuration identities for the unchanged inline default. */
+    public static final class InlineOutput {
+        @Override public boolean equals(Object value) {
+            return value instanceof OutputExecution execution && !execution.parallelOutput();
+        }
+        @Override public int hashCode() { return 0; }
+    }
+
+    public record OutputExecution(
+            String mode, int workers, int maxSessions, int pendingMessagesPerSession,
+            int maxSnapshotNodes, int maxSnapshotUtf16Units, int maxPreparedBytes) {
+        @com.fasterxml.jackson.annotation.JsonCreator
+        public static OutputExecution decode(
+                @com.fasterxml.jackson.annotation.JsonProperty("mode") String mode,
+                @com.fasterxml.jackson.annotation.JsonProperty("workers") Integer workers,
+                @com.fasterxml.jackson.annotation.JsonProperty("maxSessions") Integer maxSessions,
+                @com.fasterxml.jackson.annotation.JsonProperty("pendingMessagesPerSession") Integer pendingMessagesPerSession,
+                @com.fasterxml.jackson.annotation.JsonProperty("maxSnapshotNodes") Integer maxSnapshotNodes,
+                @com.fasterxml.jackson.annotation.JsonProperty("maxSnapshotUtf16Units") Integer maxSnapshotUtf16Units,
+                @com.fasterxml.jackson.annotation.JsonProperty("maxPreparedBytes") Integer maxPreparedBytes) {
+            if ("inline".equals(mode)) {
+                if (workers != null || maxSessions != null || pendingMessagesPerSession != null
+                        || maxSnapshotNodes != null || maxSnapshotUtf16Units != null || maxPreparedBytes != null)
+                    throw new IllegalArgumentException("Inline output accepts only mode");
+                return inline();
+            }
+            if (workers == null || maxSessions == null || pendingMessagesPerSession == null
+                    || maxSnapshotNodes == null || maxSnapshotUtf16Units == null || maxPreparedBytes == null)
+                throw new IllegalArgumentException("Parallel output requires all explicit limits");
+            return new OutputExecution(mode, workers, maxSessions, pendingMessagesPerSession,
+                    maxSnapshotNodes, maxSnapshotUtf16Units, maxPreparedBytes);
+        }
+
+        public static OutputExecution inline() {
+            return new OutputExecution("inline", 0, 0, 0, 0, 0, 0);
+        }
+
+        public OutputExecution {
+            if ("inline".equals(mode)) {
+                if (workers != 0 || maxSessions != 0 || pendingMessagesPerSession != 0
+                        || maxSnapshotNodes != 0 || maxSnapshotUtf16Units != 0 || maxPreparedBytes != 0)
+                    throw new IllegalArgumentException("Inline output accepts no preparation limits");
+            } else if ("parallelOutput".equals(mode)) {
+                range("workers", workers, 1, 32);
+                range("maxSessions", maxSessions, 1, 256);
+                range("pendingMessagesPerSession", pendingMessagesPerSession, 2, 128);
+                range("maxSnapshotNodes", maxSnapshotNodes, 1, 1_000_000);
+                range("maxSnapshotUtf16Units", maxSnapshotUtf16Units, 1, 16_777_216);
+                range("maxPreparedBytes", maxPreparedBytes, 1, 16_777_216);
+                long slots = Math.multiplyExact((long) maxSessions, pendingMessagesPerSession);
+                product("prepared bytes", slots, maxPreparedBytes, 256L * 1024 * 1024);
+                product("snapshot nodes", slots, maxSnapshotNodes, 4_194_304);
+                product("snapshot UTF-16 units", slots, maxSnapshotUtf16Units, 33_554_432);
+            } else {
+                throw new IllegalArgumentException("Unsupported output execution mode");
+            }
+        }
+
+        public boolean parallelOutput() { return "parallelOutput".equals(mode); }
+
+        private void validateReadyBudget(int messages, long bytes) {
+            if (!parallelOutput()) return;
+            if (bytes > 16L * 1024 * 1024)
+                throw new IllegalArgumentException("Parallel output ready bytes exceed per-session limit");
+            product("ready bytes", maxSessions, bytes, 256L * 1024 * 1024);
+            product("ready messages", maxSessions, messages, 32_768);
+        }
+
+        private static void range(String name, int value, int minimum, int maximum) {
+            if (value < minimum || value > maximum)
+                throw new IllegalArgumentException(name + " outside parallel output limits");
+        }
+
+        private static void product(String name, long count, long value, long limit) {
+            if (Math.multiplyExact(count, value) > limit)
+                throw new IllegalArgumentException("Aggregate parallel output " + name + " exceed limit");
         }
     }
 
@@ -343,6 +431,19 @@ public record RuntimeConfiguration(
         for (String limit : List.of("maxQueuedMessages", "maxQueuedBytes")) {
             if (delivery.has(limit) && !delivery.path(limit).isIntegralNumber()) {
                 throw new IllegalArgumentException(limit + " must be an integer");
+            }
+        }
+        if (delivery.has("execution")) {
+            context.accept("/delivery/execution");
+            var execution = delivery.path("execution");
+            if (!execution.isObject() || !execution.path("mode").isTextual())
+                throw new IllegalArgumentException("execution requires a mode object");
+            for (String key : execution.propertyNames()) {
+                if (key.equals("mode")) continue;
+                if ("inline".equals(execution.path("mode").asText()))
+                    throw new IllegalArgumentException("Inline output accepts only mode");
+                if (!execution.path(key).isIntegralNumber())
+                    throw new IllegalArgumentException("Output execution limits must be integers");
             }
         }
         var views = document.path("views");

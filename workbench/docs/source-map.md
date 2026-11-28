@@ -1600,3 +1600,29 @@ flowchart LR
 
 Workers are not added by this tool. The calibration fixture supplies authored
 frames for driver headroom checks; it is never evidence of runtime reconciliation.
+
+
+## Parallel output component proof
+
+This separate component experiment uses an explicitly prepared JVM proof module.
+It does not build Java or replace production reconciliation, and its timings are
+not real-socket throughput claims. The accepted
+[protocol](../../docs/design/multicore-delivery-contract.md) fixes the schedule.
+
+```mermaid
+flowchart LR
+  cli["benchmark/output-proof/cli.ts"] -->|hard deadline| runner["output-proof/runner.ts"]
+  runner -->|interrupt and reap owned JVM| signals["output-proof/signals.ts"]
+  runner -->|prepared identity validation| artifact["output-proof/artifact.ts"]
+  runner -->|finite slots and result admission| protocol["output-proof/protocol.ts"]
+  runner -->|owned JVM per slot| host["zooglass/output-proof: OutputProofHost.java"]
+  host -->|real state changes| runtime["core: ViewCoordinator.java"]
+  host -->|real pipeline and serializer| output["core: SnapshotBroadcaster.java"]
+  output -->|controlled sink| driver["output-proof: OutputProofSink.java"]
+  host -->|independent authored expectations| fixture["output-proof: OutputProofFixture.java"]
+```
+
+`prepare-output-proof.js` is an explicit preparation command, never called by the
+runner or tests. Artifact admission compares the embedded production classifier
+with the supplied runtime JAR before launch. Protocol tests reject tampered and
+incomplete observations; correctness-only JVM tests run without measuring batches.

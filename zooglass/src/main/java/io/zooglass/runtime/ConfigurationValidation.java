@@ -128,6 +128,8 @@ final class ConfigurationValidation {
                 EntityStrategySelection.select(entity.mode(), entity.keys());
             }
         }
+        context.accept("/delivery/execution");
+        ParallelOutputProfile.validate(config);
     }
 
     private static Set<String> validateField(

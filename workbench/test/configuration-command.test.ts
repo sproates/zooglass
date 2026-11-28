@@ -121,6 +121,7 @@ test("explain exposes effective policies and escaped default pointers with indep
         slowClient: "disconnectOnOverflow",
         maxQueuedMessages: 128,
         maxQueuedBytes: 1048576,
+        execution: { mode: "inline" },
       },
     });
     assert.deepEqual(explanation.defaults, [
@@ -128,6 +129,7 @@ test("explain exposes effective policies and escaped default pointers with indep
       { path: "/delivery/slowClient", value: "disconnectOnOverflow" },
       { path: "/delivery/maxQueuedMessages", value: 128 },
       { path: "/delivery/maxQueuedBytes", value: 1048576 },
+      { path: "/delivery/execution", value: { mode: "inline" } },
       { path: "/sources/0/progress", value: progress },
       { path: "/views/0/publication", value: publication },
       { path: "/views/0/entities/s~1~0", value: entity },
@@ -150,6 +152,7 @@ test("explicit equivalent policies are not labelled defaults and one input norma
       slowClient: "disconnectOnOverflow",
       maxQueuedMessages: 128,
       maxQueuedBytes: 1048576,
+      execution: { mode: "inline" },
     },
     sources: [{ ...basic.sources[0], progress: { mode: "untracked" } }],
     views: [
@@ -204,7 +207,7 @@ test("accepted null settings are reported as defaults without inventing new null
     async (path) => {
       const result = await run(["explain", path, "--json"]);
       assert.equal(result.code, 0);
-      assert.equal(JSON.parse(result.stdout).explanation.defaults.length, 10);
+      assert.equal(JSON.parse(result.stdout).explanation.defaults.length, 11);
     },
   );
 });
@@ -358,4 +361,37 @@ test("valid, invalid and usage commands remain offline despite deployment settin
       occupied.close((error) => (error ? reject(error) : accept())),
     );
   }
+});
+
+test("parallel output configuration is validated and explained through the prepared service", async () => {
+  const execution = {
+    mode: "parallelOutput",
+    workers: 4,
+    maxSessions: 16,
+    pendingMessagesPerSession: 8,
+    maxSnapshotNodes: 32768,
+    maxSnapshotUtf16Units: 262144,
+    maxPreparedBytes: 1048576,
+  };
+  await withInput(
+    { ...basic, storage: "memory", delivery: { execution } },
+    async (path) => {
+      const result = await run(["explain", path, "--json"]);
+      assert.equal(result.code, 0, result.stdout);
+      assert.deepEqual(
+        JSON.parse(result.stdout).explanation.effective.delivery.execution,
+        execution,
+      );
+    },
+  );
+  await withInput(
+    {
+      ...basic,
+      storage: "memory",
+      delivery: { execution: { ...execution, maxSessions: 17 } },
+    },
+    async (path) => {
+      assert.notEqual((await run(["check", path, "--json"])).code, 0);
+    },
+  );
 });

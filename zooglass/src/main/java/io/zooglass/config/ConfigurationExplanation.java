@@ -21,9 +21,12 @@ final class ConfigurationExplanation {
 
     static Explanation explain(ConfigurationInspection.Result inspection) {
         ObjectNode effective = MAPPER.valueToTree(inspection.configuration());
+        // Inline omission preserves stored configuration identity; explanations name the effective mode.
+        if (!effective.path("delivery").has("execution"))
+            ((ObjectNode) effective.path("delivery")).set("execution", MAPPER.createObjectNode().put("mode", "inline"));
         var declared = inspection.declared();
         var defaults = new ArrayList<DefaultValue>();
-        for (String name : List.of("recovery", "slowClient", "maxQueuedMessages", "maxQueuedBytes")) {
+        for (String name : List.of("recovery", "slowClient", "maxQueuedMessages", "maxQueuedBytes", "execution")) {
             addDefault(defaults, declared, effective, "/delivery/" + name);
         }
         for (int i = 0; i < effective.path("sources").size(); i++) {

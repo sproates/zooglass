@@ -204,10 +204,47 @@ These configure viewer connections, not how source publications are reconciled.
 | `slowClient` | `disconnectOnOverflow` | Or `coalesceLatestState`, which replaces waiting updates per subscription while preserving baselines and replies. |
 | `maxQueuedMessages` | `128` | Integer from 2 through 2147483647. |
 | `maxQueuedBytes` | `1048576` | Positive signed 64-bit integer; UTF-8 payload budget per connection. |
+| `execution` | `{"mode":"inline"}` | Opt-in `parallelOutput` is experimental on the multicore integration branch; see its explicit limits and changed overload contract below. |
 
 FIFO or coalescing overflow requests close code 1013. A single oversized message
 or opening acknowledgement/baseline pair requests 1009. These limits are not
 replay retention. See [live delivery](../README.md#live-subscriptions).
+
+### Experimental parallel output
+
+The multicore integration branch adds `delivery.execution.mode: parallelOutput`.
+It keeps reconciliation serial and prepares detached live output on a bounded
+worker pool. This is a component-proof implementation, not a qualified performance
+feature. Inline remains the default. Configuration checks and explanations name
+the effective mode, and template expansion retains explicit settings.
+
+```json
+"execution": {
+  "mode": "parallelOutput",
+  "workers": 4,
+  "maxSessions": 16,
+  "pendingMessagesPerSession": 8,
+  "maxSnapshotNodes": 32768,
+  "maxSnapshotUtf16Units": 262144,
+  "maxPreparedBytes": 1048576
+}
+```
+
+Place this object inside `delivery`. All limits are required in parallel mode;
+inline accepts only `mode`. Startup rejects unsupported profiles and excessive
+aggregate limits. The first profile requires standalone memory, static envelope
+entities, partial publication, untracked progress, unspecified freshness and
+arrival/latest/history strategies. Publication explanations, dynamic registration, persistence/HA and native
+parallel output in deterministic timeline runs are rejected.
+
+Pending preparation has its own allowance, in addition to the existing exact-byte
+ready queue. Exhausting it can close even a fast viewer with 1013. Session capacity
+is reserved; new connections cannot evict existing viewers. Encoding completion
+cannot reorder output, and grant checks still apply at transport handoff.
+Do not interpret every 1013 as a slow network or assume the two stages share one
+byte budget. The [accepted contract](../../docs/design/multicore-delivery-contract.md)
+defines individual and aggregate bounds, numeric representation limits and failure
+outcomes. No speedup or core-scaling result is claimed yet.
 
 ## Startup and deployment reference
 

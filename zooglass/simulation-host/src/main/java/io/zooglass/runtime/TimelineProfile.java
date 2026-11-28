@@ -12,6 +12,7 @@ public final class TimelineProfile {
     private TimelineProfile() {}
 
     public static String inspect(RuntimeConfiguration config) {
+        if (config.delivery().execution().parallelOutput()) return "unsupported";
         if (OrderTimelineProfile.supports(config)) return SQLITE_ORDER;
         if (SportsTimelineProfile.supports(config)) return SQLITE_SPORTS;
         if (supportsSequenceFleet(config)) return MEMORY_SEQUENCE_FLEET;

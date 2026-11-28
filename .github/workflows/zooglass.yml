@@ -21,9 +21,16 @@ jobs:
           distribution: temurin
           java-version: "25"
           cache: maven
-          cache-dependency-path: zooglass/pom.xml
+          cache-dependency-path: |
+            zooglass/pom.xml
+            zooglass/output-proof/pom.xml
 
-      - run: ./mvnw --batch-mode verify
+      - run: ./mvnw --batch-mode install
+      - name: Prepare output component proof explicitly
+        run: |
+          ./mvnw --batch-mode -f output-proof/pom.xml -DskipTests package
+      - name: Check output proof correctness without measurements
+        run: ./mvnw --batch-mode -f output-proof/pom.xml surefire:test
       - name: Verify PostgreSQL storage using prepared test classes
         run: python3 scripts/test-postgresql.py
       - name: Check preparation rejects stale evidence
@@ -44,4 +51,5 @@ jobs:
             zooglass/target/ha-fence-controls/manifest.json
             zooglass/target/ha-fence-controls/results.json
             zooglass/target/surefire-reports/
+            zooglass/output-proof/target/surefire-reports/
           if-no-files-found: warn

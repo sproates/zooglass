@@ -555,6 +555,8 @@ public final class ViewCoordinator implements AutoCloseable {
 
     /** Registration has no backfill; SQLite records the expanded configuration atomically. */
     public synchronized boolean define(RuntimeConfiguration.View definition) {
+        if (configuration.delivery().execution().parallelOutput())
+            throw new UnsupportedOperationException("Parallel output requires static view definitions");
         if ("postgresql".equals(configuration.storage())) {
             throw new UnsupportedOperationException("Static HA configuration is immutable");
         }

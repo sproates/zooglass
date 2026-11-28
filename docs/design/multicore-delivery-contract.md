@@ -1,9 +1,10 @@
 # Bounded parallel output preparation
 
-Status: proposed contract and component proof for the
+Status: accepted contract and component proof, delivered through [PR #220](https://github.com/sproates/zooglass/pull/220), for the
 [pipeline strategy](multicore-pipeline-strategy.md), 28 November 2026.
 This is a **new opt-in delivery contract**, not a transparent optimisation of the
-existing queue. No implementation or measurement is authorised by this draft.
+existing queue. Implementation is under way on integration; the measured invocation remains gated by
+correctness checks and independent implementation review.
 
 ## The decision
 
@@ -59,7 +60,8 @@ Its configured ready-message sum must not exceed 32,768. Account separately for
 at most one socket-owned frame per session, bounded by maxPreparedBytes.
 These aggregate limits include retiring quotas; they do not grant a fresh budget
 to orphan jobs or executing workers. Configuration authoring, expansion,
-offline validation and startup must agree; this schema is proposed, not supported.
+offline validation and startup agree on the integration implementation. This
+experimental schema is not yet promoted to main or performance-qualified.
 
 Initial profile: standalone memory, static envelope entities, the strategy
 restrictions of the original multicore proposal, and no native executor in
@@ -217,7 +219,7 @@ executor failure to this delivery mode; fail closed for its viewers and report i
 
 ## Component proof, frozen before execution
 
-This proposal permits design review only. Before running, checkpoint the proof
+Owner acceptance authorises building the proof. Before running, checkpoint the proof
 implementation, prepared artifacts, expected outputs and manifest. Use one finite
 invocation, no replacement attempts or workload search. A failed correctness or
 resource check stops the invocation. Keep all observations, including failures.

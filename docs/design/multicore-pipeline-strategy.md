@@ -1,6 +1,6 @@
 # Using cores across the publication pipeline
 
-Status: proposed revision of the [multicore strategy](multicore-execution.md),
+Status: accepted revision, delivered through [PR #220](https://github.com/sproates/zooglass/pull/220), of the [multicore strategy](multicore-execution.md),
 28 November 2026. The objective remains more useful throughput from one runtime,
 one endpoint and one configuration. This proposal prioritises parallel live-frame
 encoding before concurrent entity preparation. No performance gain is established.
@@ -14,9 +14,10 @@ then verify any improvement through the real service.
 The [detailed contract and proof protocol](multicore-delivery-contract.md) resolves
 one important trade-off: an opt-in pending preparation stage has separate bounds
 and therefore changes overload timing. It preserves ordering and access guarantees,
-but does not claim identical queue admission to inline execution. Its explicit
-contract-change proposal supersedes the identical-admission objective below only
-if accepted. No implementation or experiment has run.
+but does not claim identical queue admission to inline execution. Its accepted
+contract change supersedes the identical-admission objective below for this opt-in
+mode. The component implementation is under review on integration; no performance
+experiment has run.
 
 ## What is serial today
 
@@ -221,9 +222,8 @@ another experiment, independent partitions or a wider rewrite. The aim is useful
 performance with understandable ownership, not maximum CPU utilisation for its
 own sake. Some small or dependency-bound workloads will still favour serial work.
 
-The first design slice is now drafted in the linked contract. Acceptance of this
-strategy alone does not accept the new overload policy; explicit acceptance of
-that contract and its finite proof protocol is required before implementation. The original
+The linked contract and finite proof protocol were accepted through PR #220.
+The implementation is being checked on integration before measurement. The original
 entity-preparation implementation remains gated; this proposal neither certifies
 it nor silently starts it. Implementation/proof execution, slice merges and final
 promotion retain their explicit decisions. Main stays stable throughout.

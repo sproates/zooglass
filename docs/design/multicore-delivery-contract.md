@@ -3,8 +3,10 @@
 Status: accepted contract and component proof, delivered through [PR #220](https://github.com/sproates/zooglass/pull/220), for the
 [pipeline strategy](multicore-pipeline-strategy.md), 28 November 2026.
 This is a **new opt-in delivery contract**, not a transparent optimisation of the
-existing queue. Implementation is under way on integration; the measured invocation remains gated by
-correctness checks and independent implementation review.
+existing queue. Implementation is reviewed in [PR #221](https://github.com/sproates/zooglass/pull/221) against integration.
+The [single component invocation](../../workbench/evidence/output-component-20261128.md)
+stopped below its minimum accumulated duration before any worker comparison.
+The original protocol below is retained unchanged; no scaling result is established.
 
 ## The decision
 

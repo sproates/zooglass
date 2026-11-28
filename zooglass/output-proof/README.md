@@ -41,3 +41,7 @@ and counters add the same declared observer work to all arms. `coordinatorCallNa
 measures the enclosing apply calls, not a claim of separately measured lock-hold
 CPU time. The independent oracle checks semantic JSON after timing, so object-key
 iteration order cannot turn equivalent output into divergence.
+
+The [28 November invocation](../../workbench/evidence/output-component-20261128.md)
+stopped for insufficient accumulated timing in the first inline process. It must
+not be resumed or repeated under this frozen protocol.

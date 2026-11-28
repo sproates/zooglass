@@ -104,8 +104,9 @@ delivery date:
   prioritises bounded parallel live-frame encoding and a shorter ordered commit
   path. Its [accepted delivery contract](docs/design/multicore-delivery-contract.md)
   makes the additional pending-work limits and changed overload behaviour explicit.
-  Entity preparation remains a separate candidate. No scaling
-  result is claimed. Broader HA profiles and distributing work across machines
+  The [component invocation](workbench/evidence/output-component-20261128.md)
+  stopped below its minimum measured duration before any worker comparison.
+  Entity preparation remains a separate candidate. No scaling result is claimed. Broader HA profiles and distributing work across machines
   remain separate decisions.
 
 Broader replay, query and distributed-storage

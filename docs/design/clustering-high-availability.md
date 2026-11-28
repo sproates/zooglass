@@ -3,7 +3,9 @@
 Status: accepted design, 28 November 2026. All five implementation slices are
 integrated, including storage, serving, client recovery, the fault harness and
 operator guidance. The [finite qualification](../../workbench/docs/ha-qualification.md)
-passed. The complete integration is proposed for main promotion.
+passed. [PR #216](https://github.com/sproates/zooglass/pull/216) delivered the
+complete integration on main. Multicore throughput is a separate
+[proposed design](multicore-execution.md).
 
 ## The first outcome
 

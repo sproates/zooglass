@@ -75,6 +75,7 @@ export function verifySnapshot(
   id: string,
   sequence: number,
   raw: unknown,
+  expected?: { values: unknown; sequences: readonly number[] },
 ) {
   const value = raw as {
     viewId: string;
@@ -93,11 +94,14 @@ export function verifySnapshot(
   assert.equal(value.viewId, "state");
   assert.equal(value.entityId, id);
   assert(Number.isSafeInteger(value.version) && value.version > 0);
-  assert.deepEqual(value.data, { value: expectedValue(shape, id, sequence) });
+  assert.deepEqual(value.data, {
+    value: expected ? expected.values : expectedValue(shape, id, sequence),
+  });
   assert.deepEqual(value.provenance, { value: source(id) });
   assert.deepEqual(value.publicationSequences, {
-    value:
-      shape === "balanced-latest"
+    value: expected
+      ? expected.sequences
+      : shape === "balanced-latest"
         ? [sequence]
         : Array.from({ length: sequence }, (_, i) => i + 1),
   });

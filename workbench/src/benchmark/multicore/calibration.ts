@@ -1,137 +1,118 @@
-import { createServer } from "node:http";
-import { once } from "node:events";
-import { WebSocketServer, type WebSocket } from "ws";
-import { expectedValue, source, type Shape } from "./workload.js";
+import { fork } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { setTimeout as delay } from "node:timers/promises";
+import type { Shape } from "./workload.js";
 
-/** Wire-size-matched fixture, never a replacement runtime or correctness oracle. */
-export async function calibration(shape: Shape) {
-  const server = createServer((request, response) => {
-    const id = new URL(request.url!, "http://localhost").searchParams.get(
-      "entityId",
-    )!;
-    response.setHeader("content-type", "application/json");
-    response.end(JSON.stringify(snapshot(id)));
+/** An owned process keeps fixture construction/encoding off the client event loop. */
+export async function calibration(
+  shape: Shape,
+  signal = new AbortController().signal,
+) {
+  signal.throwIfAborted();
+  const extension = import.meta.url.endsWith(".ts") ? "ts" : "js";
+  const child = fork(
+    fileURLToPath(
+      new URL(`./calibration-worker.${extension}`, import.meta.url),
+    ),
+    [shape],
+    {
+      stdio: ["ignore", "ignore", "pipe", "ipc"],
+      execArgv: extension === "ts" ? ["--import", "tsx"] : [],
+    },
+  );
+  let exitCode: number | null = null;
+  let childFailure: Error | undefined;
+  child.on("error", (error) => {
+    childFailure ??= error;
   });
-  const sockets = new WebSocketServer({ server, maxPayload: 1024 * 1024 });
-  const state = new Map<string, { sequence: number; version: number }>();
-  const viewers = new Map<WebSocket, Set<string>>();
-  let version = 0;
-  function snapshot(id: string) {
-    const s = state.get(id)!;
-    return {
-      viewId: "state",
-      entityId: id,
-      version: s.version,
-      data: { value: expectedValue(shape, id, s.sequence) },
-      provenance: { value: source(id) },
-      publicationSequences: {
-        value:
-          shape === "balanced-latest"
-            ? [s.sequence]
-            : Array.from({ length: s.sequence }, (_, i) => i + 1),
-      },
-      status: {
-        publication: "ready",
-        missingFields: [],
-        missingRequiredFields: [],
-        fields: {
-          value: {
-            freshness: "unspecified",
-            receivedAtMillis: null,
-            inputs: ["multicore"],
-          },
-        },
-        inputs: {
-          multicore: {
-            state: "observed",
-            mode: "untracked",
-            epoch: "run",
-            sourceEntityId: id,
-            startSequence: null,
-            observedThrough: null,
-            watermarkThrough: null,
-            completeThrough: null,
-            completeness: "unknown",
-            admissionFloor: Math.max(1, s.sequence - 63),
-            sourceContractViolated: false,
-            missingRanges: [],
-          },
-        },
-      },
-    };
-  }
-  sockets.on("connection", (socket, request) => {
-    socket.on("error", () => {});
-    socket.on("message", (bytes) => {
-      const p = JSON.parse(bytes.toString());
-      if (request.url === "/views/live") {
-        const subscriptions = viewers.get(socket) ?? new Set<string>();
-        subscriptions.add(p.entityId);
-        viewers.set(socket, subscriptions);
-        socket.send(
-          JSON.stringify({
-            type: "subscribed",
-            recovery: "freshSnapshot",
-            viewId: "state",
-            entityId: p.entityId,
-          }),
-        );
-        socket.send(
-          JSON.stringify({ type: "view-update", ...snapshot(p.entityId) }),
-        );
-      } else {
-        const id = p.sourceEntityId;
-        state.set(id, { sequence: p.publicationSequence, version: ++version });
-        for (const [viewer, ids] of viewers)
-          if (ids.has(id))
-            viewer.send(
-              JSON.stringify({ type: "view-update", ...snapshot(id) }),
-            );
-        socket.send(
-          JSON.stringify({
-            status: "applied",
-            reason: "memory",
-            stream: source(id),
-            publicationSequence: p.publicationSequence,
-            version,
-            changedViews: ["state"],
-            targets: [
-              {
-                viewId: "state",
-                entityId: id,
-                status: "accepted",
-                reason: null,
-                changedFields: ["value"],
-                fields: [
-                  {
-                    field: "value",
-                    status: "accepted",
-                    reason: null,
-                    changed: true,
-                  },
-                ],
-              },
-            ],
-          }),
-        );
-      }
+  let exited = false,
+    stderr = "",
+    closing: Promise<void> | undefined;
+  const finished = new Promise<void>((resolve) => {
+    // A process error (for example a failed signal) does not imply termination.
+    // 'close' follows exit or a failed spawn, after the child's pipes are closed.
+    child.once("close", (code) => {
+      exitCode = code;
+      exited = true;
+      resolve();
     });
   });
-  server.listen(0, "127.0.0.1");
-  await once(server, "listening");
-  const address = server.address();
-  if (!address || typeof address === "string")
-    throw new Error("Missing fixture address");
-  return {
-    baseUrl: `http://127.0.0.1:${address.port}`,
-    close: async () => {
-      for (const client of sockets.clients) client.terminate();
-      await new Promise<void>((resolve, reject) =>
-        sockets.close((error) => (error ? reject(error) : resolve())),
-      );
-      await new Promise<void>((resolve, reject) =>
-        server.close((error) => (error ? reject(error) : resolve())),
-      );
-    },
+  child.stderr?.on("data", (data) => {
+    stderr = (stderr + String(data)).slice(-16384);
+  });
+  const close = (): Promise<void> => {
+    if (closing) return closing;
+    closing = (async () => {
+      signal.removeEventListener("abort", onAbort);
+      const alreadyExited = exited;
+      if (!exited && child.connected) child.send("close", () => {});
+      await Promise.race([finished, delay(1000, undefined, { ref: false })]);
+      if (!exited) child.kill("SIGTERM");
+      await Promise.race([finished, delay(1000, undefined, { ref: false })]);
+      if (!exited) child.kill("SIGKILL");
+      await Promise.race([finished, delay(1000, undefined, { ref: false })]);
+      if (!exited) throw new Error("Calibration child failed to exit");
+      if (alreadyExited || exitCode !== 0 || childFailure)
+        throw new Error("Calibration child exited unexpectedly: " + stderr, {
+          cause: childFailure,
+        });
+    })();
+    return closing;
   };
+  const onAbort = () => {
+    void close().catch(() => {});
+  };
+  signal.addEventListener("abort", onAbort, { once: true });
+  try {
+    const baseUrl = await new Promise<string>((resolve, reject) => {
+      const cleanup = () => {
+        clearTimeout(timeout);
+        signal.removeEventListener("abort", abort);
+        child.off("error", fail);
+        child.off("exit", exitedEarly);
+        child.off("message", ready);
+      };
+      const fail = (error: unknown) => {
+        cleanup();
+        reject(error);
+      };
+      const abort = () => fail(signal.reason);
+      const exitedEarly = () =>
+        fail(new Error("Calibration child exited: " + stderr));
+      const ready = (message: unknown) => {
+        const value = message as { type?: string; baseUrl?: string };
+        if (
+          value.type !== "ready" ||
+          !/^http:\/\/127\.0\.0\.1:\d+$/.test(value.baseUrl ?? "")
+        ) {
+          fail(new Error("Invalid calibration handshake"));
+        } else {
+          cleanup();
+          resolve(value.baseUrl!);
+        }
+      };
+      const timeout = setTimeout(
+        () => fail(new Error("Calibration startup deadline")),
+        10000,
+      );
+      child.once("error", fail);
+      child.once("exit", exitedEarly);
+      child.once("message", ready);
+      signal.addEventListener("abort", abort, { once: true });
+      if (signal.aborted) abort();
+    });
+    signal.throwIfAborted();
+    return { baseUrl, processId: child.pid!, close };
+  } catch (error) {
+    try {
+      await close();
+    } catch (cleanup) {
+      throw new AggregateError(
+        [error, cleanup],
+        "Calibration startup and cleanup failed",
+        { cause: cleanup },
+      );
+    }
+    throw error;
+  }
 }

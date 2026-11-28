@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { EventEmitter, once } from "node:events";
 import type WebSocket from "ws";
+import { setTimeout as delay } from "node:timers/promises";
+import { Precomputed } from "./precomputed.js";
 import { Connections } from "../connections.js";
 import {
   activeEntities,
@@ -23,8 +25,9 @@ interface Pending {
   updateVersion?: number;
 }
 export interface Boundary {
-  start(): Promise<void>;
-  end(): Promise<void>;
+  beforeSeed?(): Promise<void>;
+  start?(): Promise<void>;
+  end?(): Promise<void>;
 }
 /** Same bounded source/viewer driver for a real service and the calibration fixture. */
 export async function drive(
@@ -33,6 +36,8 @@ export async function drive(
   signal: AbortSignal,
   boundary?: Boundary,
 ) {
+  const cache =
+    shape === "balanced-history" ? new Precomputed(shape) : undefined;
   const connections = new Connections(signal);
   const progress = new EventEmitter();
   const batchAbort = new AbortController();
@@ -154,7 +159,7 @@ export async function drive(
         ...source(id),
         publicationSequence: sequence,
         type: "value",
-        payload: payload(id, sequence),
+        payload: cache ? cache.value(id, sequence) : payload(id, sequence),
       };
       const socket = index % sockets.length;
       const wire = JSON.stringify(event);
@@ -170,6 +175,7 @@ export async function drive(
         if (error) connections.fail(error);
       });
     };
+    await boundary?.beforeSeed?.();
     // Sequential preseed is outside the timer; all shapes retain the same untouched cold population.
     for (let index = 0; index < residentEntities(shape); index++) {
       for (let n = 0; n < (index < active ? protocol.seedPerActive : 1); n++) {
@@ -197,7 +203,9 @@ export async function drive(
         assert.equal(f.type, "view-update");
         assert(subscribed.has(id));
         const p = pending.get(id);
-        verifySnapshot(shape, id, p?.sequence ?? sequences.get(id)!, f);
+        const sequence = p?.sequence ?? sequences.get(id)!;
+        const expected = cache?.prefix(id, sequence);
+        verifySnapshot(shape, id, sequence, f, expected);
         if (baselines.has(id)) {
           assert.equal(f.version, latestVersions.get(id));
           baselines.delete(id);
@@ -244,7 +252,9 @@ export async function drive(
       );
     };
     await batch(protocol.warmup);
-    await boundary?.start();
+    await boundary?.start?.();
+    const guardStartEpochMs = Date.now();
+    await delay(100, undefined, { signal });
     measured = true;
     const beginCpu = process.cpuUsage();
     const startEpochMs = Date.now(),
@@ -254,7 +264,9 @@ export async function drive(
       endEpochMs = Date.now();
     const clientCpu = process.cpuUsage(beginCpu);
     measured = false;
-    await boundary?.end();
+    await delay(100, undefined, { signal });
+    const guardEndEpochMs = Date.now();
+    await boundary?.end?.();
     for (let index = 0; index < active; index++) {
       const id = entity(index),
         response = await fetch(`${baseUrl}/views?viewId=state&entityId=${id}`, {
@@ -262,11 +274,21 @@ export async function drive(
         });
       assert.equal(response.status, 200);
       const snapshot = await response.json();
-      verifySnapshot(shape, id, sequences.get(id)!, snapshot);
+      verifySnapshot(
+        shape,
+        id,
+        sequences.get(id)!,
+        snapshot,
+        cache?.prefix(id, sequences.get(id)!),
+      );
       assert.equal(snapshot.version, latestVersions.get(id));
     }
     assert.equal(receiptCount, protocol.publications);
     assert.equal(frameCount, protocol.publications);
+    assert.equal(
+      dispatchDelays.length,
+      protocol.publications - Math.min(active, sockets.length),
+    );
     const total = [...sequences.values()].reduce((a, b) => a + b, 0);
     assert.equal(versions.size, total);
     assert.equal(Math.max(...versions), total);
@@ -275,6 +297,9 @@ export async function drive(
       [...values].sort((a, b) => a - b)[Math.ceil(values.length * 0.99) - 1];
     return {
       elapsedMs,
+      guardStartEpochMs,
+      guardEndEpochMs,
+      cacheUsage: cache?.usage ?? null,
       startEpochMs,
       endEpochMs,
       receiptCount,
@@ -284,6 +309,7 @@ export async function drive(
       receiptBytes,
       maxPending,
       clientCpu,
+      dispatchSamples: dispatchDelays.length,
       creditToNextSendP99Ms: percentile(dispatchDelays),
       receiptP99Ms: percentile(latencies),
       deliveryP99Ms: percentile(fanouts),

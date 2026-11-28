@@ -1,4 +1,9 @@
-# Multicore feasibility diagnostic
+# Initial multicore feasibility diagnostic (v1)
+
+This page records the original runner at producing revision `6918dfb`. The
+[current corrected diagnostic](multicore-measurement-correction.md) uses a separate
+conditional schedule and evidence format. Use this historical command only in a
+checkout of that producing revision.
 
 This is the first gate in the accepted [multicore design](../../docs/design/multicore-execution.md).
 It measures the existing serial memory runtime. It does not enable parallel

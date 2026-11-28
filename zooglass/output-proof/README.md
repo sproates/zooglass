@@ -29,9 +29,10 @@ This campaign runner requires a POSIX host for its signal-and-reap lifecycle;
 Windows execution is rejected before starting a child. SIGINT/SIGTERM cancel the
 active child, await its close, retain cleanup evidence, then return interruption.
 
-The [proposed duration amendment](../../docs/design/output-component-duration-amendment.md)
+The [accepted duration amendment](../../docs/design/output-component-duration-amendment.md)
 uses 27 fresh processes, three arms and shapes, four warm-up and 128 measured
-batches. The prepared v2 runner requires acceptance of that amendment before use.
+batches. Its [completed invocation](../../workbench/evidence/output-component-v2-20261128.md)
+found no qualifying candidate. Do not repeat the invocation without a new decision.
 A failed validity/resource/correctness check stops the invocation. Existing output
 is not resumed, overwritten or replaced. Component improvement does not establish
 service throughput or authorise a production release.

@@ -1,7 +1,9 @@
 # Output component duration amendment
 
-Status: proposed, 28 November 2026. This amendment needs acceptance before a new
-measured invocation. It does not authorise merging or promoting the implementation.
+Status: accepted and executed, 28 November 2026. The single
+[complete invocation](../../workbench/evidence/output-component-v2-20261128.md)
+found no qualifying candidate. This does not authorise another run, merging or
+promoting the implementation.
 
 The [original experiment](../../workbench/evidence/output-component-20261128.md)
 completed its first inline process correctly but accumulated only 673.382251 ms

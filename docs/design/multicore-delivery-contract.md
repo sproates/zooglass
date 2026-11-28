@@ -6,7 +6,9 @@ This is a **new opt-in delivery contract**, not a transparent optimisation of th
 existing queue. Implementation is reviewed in [PR #221](https://github.com/sproates/zooglass/pull/221) against integration.
 The [single component invocation](../../workbench/evidence/output-component-20261128.md)
 stopped below its minimum accumulated duration before any worker comparison.
-The original protocol below is retained unchanged; no scaling result is established.
+The original protocol below is retained unchanged. The separately accepted
+[duration amendment](output-component-duration-amendment.md) completed with
+[no qualifying candidate](../../workbench/evidence/output-component-v2-20261128.md).
 
 ## The decision
 

@@ -106,6 +106,9 @@ delivery date:
   makes the additional pending-work limits and changed overload behaviour explicit.
   The [component invocation](workbench/evidence/output-component-20261128.md)
   stopped below its minimum measured duration before any worker comparison.
+  The [revised component experiment](workbench/evidence/output-component-v2-20261128.md)
+  completed all 27 processes with correct results, but both worker modes regressed
+  and neither qualifies for real-service performance qualification.
   Entity preparation remains a separate candidate. No scaling result is claimed. Broader HA profiles and distributing work across machines
   remain separate decisions.
 

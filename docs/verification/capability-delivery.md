@@ -5,7 +5,8 @@ coverage was updated against `2837dc5` on 12 November. The final
 [Order](2026-11-12-order-acceptance.md) and
 [Sports](2026-11-13-sports-acceptance.md) acceptance is delivered on main through
 [PR #170](https://github.com/sproates/zooglass/pull/170). This index was reconciled
-with that delivery on 21 November; historical evidence retains its original scope.
+with that delivery on 21 November. The bounded HA evidence was added on
+28 November; historical evidence retains its original scope.
 
 ZooGlass now applies configurable reconciliation, recovery and access policies to
 shared live views. This record links those behaviours to their contracts and
@@ -35,6 +36,14 @@ Replace the test name with any class in the table. The wider
 | Corrections, withdrawals and totals | [Revision contract](../design/fact-revisions.md), [configuration](../../zooglass/docs/fact-collections.md): `firstFact`, `latestFactRevision`, `activeFacts`, `sumActiveFacts` | [MatchCorrectionAcceptanceTests](../../zooglass/src/test/java/io/zooglass/runtime/MatchCorrectionAcceptanceTests.java) combines two scoreboards, gaps, revisions, a crash, retries and retirement. |
 | Returning and slow viewers | [Delivery contract](../design/client-delivery.md), [configuration](../../zooglass/README.md#slow-viewers): `freshSnapshot`, `disconnectOnOverflow`, `coalesceLatestState` | [ClientRecoveryAcceptanceTests](../../zooglass/src/test/java/io/zooglass/runtime/ClientRecoveryAcceptanceTests.java) covers restart in both storage modes; [SlowClientDeliveryTests](../../zooglass/src/test/java/io/zooglass/runtime/SlowClientDeliveryTests.java) provides deterministic queue coverage with mocked transports. The [Workbench concurrent-client test](../../workbench/test/concurrent-clients.test.ts) pauses a real receiver and verifies eviction while a healthy viewer continues. |
 | Access that can be withdrawn | [Access contract](../design/view-access.md), [protected deployment](../../zooglass/docs/protected-deployment.md) | The [authorisation evidence map](authorisation.md) links admission, active revocation, transport release, tenant ownership and protected-client recovery to their tests. |
+
+The separate [bounded HA profile](../../zooglass/docs/ha-service.md) adds
+PostgreSQL ownership, generation-checked writes/output and explicit client recovery.
+Its [28-execution qualification](../../workbench/docs/ha-qualification.md) checks
+real two-process failover and stable proxy routing, with retained receipts,
+protected readmission and negative fence controls. This capability is exercised by
+the HA harness and Node reference client; the Fleet, Order and Sports browser demos
+remain standalone and do not demonstrate HA.
 
 ## What these capabilities remove from an application
 
@@ -111,8 +120,10 @@ service evidence above or require formal sign-off on a physical phone.
 
 ## Boundaries
 
-- Durable recovery is single-instance recovery. Clustering, failover and measured
-  throughput/latency are separate work; this record makes no performance claim.
+- SQLite recovery is single-instance. The PostgreSQL HA profile admits its explicit
+  static subset and one active owner with a takeover candidate. It does not qualify
+  database/proxy redundancy, host failure or horizontal scaling. This record makes
+  no performance claim.
 - A returning viewer receives current snapshots, not every missed transition.
   Independently subscribed views do not form an atomic multi-view read.
 - With `contiguousSequence`, sequence jumps expose provisional gaps before any

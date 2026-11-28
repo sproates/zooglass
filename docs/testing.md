@@ -925,3 +925,28 @@ The [authorisation acceptance record](verification/authorisation.md) maps the
 requirements to HTTP/WSS, grant-deadline, tenant-store and browser checks, with
 commands to repeat them. It separates exact release-cutoff evidence from the
 client's visible access-loss outcome.
+
+## PostgreSQL ownership and HA transport
+
+The [PostgreSQL guide](../zooglass/docs/postgresql-storage.md) describes the explicit
+real-database gate. Java CI runs it after preparing test classes. The owned Docker
+fixture runs `PostgresStaticStoreIT`, `PostgresOwnershipIT` and `HaTransportIT`:
+complete-state recovery, uncertain commits, corrupted evidence, ownership,
+protected TLS transport, readiness contention and HTTP grant cutoffs.
+
+Workbench CI separately runs the [Node client](../workbench/docs/ha-client.md)
+against the prepared Java service and an owned PostgreSQL fixture over real TLS.
+Focused client tests cover stale callbacks, exact numbers, retained retries and
+bounded recovery. The [service guide](../zooglass/docs/ha-service.md#verify-locally)
+gives repeatable commands. Tests never build Java. This is integration-branch
+transport evidence. The [HA fault harness](../workbench/docs/ha-fault-harness.md)
+adds fourteen fixed two-process and real-proxy cases, including protected access,
+actual service fault barriers and owned-resource cancellation. Prepare Java, the
+test fault agent and capture controls explicitly; `npm run prepare:ha` prepares
+Node modules only. `npm run ha:run -- --output NEW_DIR` runs the fixed acceptance
+set without building Java. The separate `test-postgresql.py --ha-controls` check
+must detect both prepared read-fence controls. One complete acceptance run does
+not replace the [normal/additional-pause qualification campaign](../workbench/docs/ha-qualification.md).
+Its offline auditor compares both reports with frozen manifest and prepared identities,
+checks observations, pause evidence and controls, and rejects incomplete evidence.
+CI runs the focused Python audit tests in the static Workbench job.

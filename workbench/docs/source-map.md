@@ -35,6 +35,8 @@ src/
 ├── control/         Stepping, playback controls, reset and cancellation
 ├── timeline/        Deterministic execution, evidence contracts and replay
 ├── explanation/     Offline evidence presentation and report output
+├── ha-cases/        Fixed two-process fault cases and evidence runner
+├── ha-fixture/      Owned Docker topology, TLS and service fault controls
 ├── service/         ZooGlass process lifecycle
 └── demos/
     ├── vehicle/     Compose shared components for the vehicle demo
@@ -683,7 +685,7 @@ Document and trace admission share lossless values and explicit structural check
 ```mermaid
 flowchart TB
   contract["timeline/contract.ts"] -->|lifecycle admission| lifecycle["timeline/lifecycle.ts"]
-  contract -->|lossless JSON| json["timeline/json.ts"]
+  contract -->|lossless JSON| json["json/lossless.ts via timeline/json.ts"]
   trace["timeline/trace-contract.ts"] -->|event data| event["timeline/event-schema.ts"]
   event -->|runtime envelopes| envelopes["timeline/envelopes.ts"]
   contract -->|observations| envelopes
@@ -1496,3 +1498,80 @@ flowchart LR
 
 The profiler changes observation only. It does not alter durability, retention,
 publication sequencing or the campaign's qualification rules.
+
+## HA reference client
+
+These modules consume real HA service endpoints. They do not implement runtime
+reconciliation or participate in the deterministic timeline. One shared ownership
+object stops all roles on incarnation change while retaining unresolved producer
+bytes. The timeline JSON entry point re-exports the same exact parser.
+
+```mermaid
+flowchart TB
+  viewer["service/ha/viewer.ts"] -->|connection and request epochs| state["service/ha/viewer-state.ts"]
+  viewer -->|verified HTTP and WebSocket I/O| transport["service/ha/transport.ts"]
+  producer["service/ha/producer.ts"] -->|retry original retained bytes| transport
+  state -->|shared incarnation and generation watermark| owner["service/ha/ownership.ts"]
+  producer -->|pin retained work and reject replacement incarnation| owner
+  viewer -->|finite steps and recovery episode| recovery["service/ha/recovery.ts"]
+  producer -->|one bounded publication episode| recovery
+  viewer -->|validate incoming envelopes| protocol["service/ha/protocol.ts"]
+  producer -->|validate hello and exact receipt| protocol
+  protocol -->|preserve numbers and reject ambiguous JSON| json["json/lossless.ts"]
+  timeline["timeline/json.ts"] -->|compatibility export| json
+```
+
+## Two-process HA fault harness
+
+[`ha-cases/run.ts`](../src/ha-cases/run.ts) is the `ha:run` command. It verifies
+prepared inputs, runs the fixed manifest and records observations and cleanup.
+It does not build Java or replace real service decisions with simulated results.
+The [harness guide](ha-fault-harness.md) distinguishes one acceptance run from the
+[finite qualification](ha-qualification.md). The offline audit checks both retained
+passes against frozen inputs and negative-control records without running services.
+
+```mermaid
+flowchart TB
+  run["ha-cases/run.ts"] -->|fixed cases and access modes| manifest["ha-cases/manifest.ts"]
+  run -->|verify executable identities| prepared["ha-cases/prepared.ts"]
+  audit["scripts/audit-ha-qualification.py"] -->|compare retained identities| prepared
+  audit -->|require frozen case inventory| manifest
+  run -->|retained reports and observations| audit
+  run -->|bounded evidence and cleanup checks| support["ha-cases/runner-support.ts"]
+  run -->|cases 1 to 6| process["ha-cases/process-cases.ts"]
+  run -->|cases 7 and 8| ordering["ha-cases/ordering-cases.ts"]
+  run -->|cases 9 to 12| semantic["ha-cases/semantic-cases.ts"]
+  run -->|cases 13 and 14| proxy["ha-cases/proxy-cases.ts"]
+  process -->|checked reads and retained publications| context["ha-cases/context.ts"]
+  ordering -->|observe service database lock| database["ha-cases/database-barrier.ts"]
+  semantic -->|authored semantic assertions| context
+  semantic -->|observe expired lease and real acquisition rollback| binding["ha-cases/binding-observation.ts"]
+  proxy -->|real TLS frames and delayed callbacks| wire["ha-cases/wire.ts"]
+  proxy -->|require completed failed backend probes| health["ha-fixture/proxy-health.ts"]
+  context -->|verified HTTP and WebSocket transport| transport["service/ha/transport.ts"]
+  wire -->|real service socket observations| transport
+  run -->|own two JVMs and supporting containers| cluster["ha-fixture/cluster.ts"]
+```
+
+```mermaid
+flowchart TB
+  cluster["ha-fixture/cluster.ts"] -->|owned resource creation and removal| docker["ha-fixture/docker.ts"]
+  cluster -->|service and proxy settings| config["ha-fixture/configuration.ts"]
+  cluster -->|ephemeral verified TLS| tls["ha-fixture/certificates.ts"]
+  cluster -->|deadline-bound control requests| requests["ha-fixture/requests.ts"]
+  cluster -->|arm and release prepared JVM hooks| barriers["ha-fixture/barriers.ts"]
+  cluster -->|parse bounded backend health statistics| health["ha-fixture/proxy-health.ts"]
+  run["ha-cases/run.ts"] -->|immutable container versions| images["ha-fixture/images.ts"]
+  run -->|pass verified images and artifacts| cluster
+  sidecar["ha-fixture/sidecar.ts"] -->|partition only its JVM database connection| gate["ha-fixture/tcp-gate.ts"]
+  sidecar -->|trusted local source and retained retries| producer["service/ha/producer.ts"]
+  sidecar -->|source hello and operator requests| transport["service/ha/transport.ts"]
+  sidecar -->|bounded delayed policy replies and cancellation| policyDelay["ha-fixture/policy-delay.ts"]
+```
+
+`sidecar.ts` executes inside the owned Node container beside a JVM. Its controlled
+policy service and local source adapter support the protected cases; its database
+gate controls connectivity without inventing a database outcome. The cluster
+launches this prepared entry point as a process, rather than importing it into the
+runner. The barrier file protocol coordinates the separately prepared Java agent
+shown in the [ZooGlass source map](../../zooglass/docs/source-map.md#ha-test-tooling).

@@ -354,7 +354,10 @@ strategies remain in `strategy/update`, selected by `FieldStrategySelection`.
 ## Publication path
 
 The `runtime/` package contains the single coordinator and its memory/SQLite
-storage. See the [publication guide](publications.md) for configuration and wire examples.
+storage, plus [PostgreSQL ownership](postgresql-storage.md) for the explicit
+[HA service profile](ha-service.md). Standalone serving
+remains memory/SQLite. See the [publication guide](publications.md) for ordinary
+configuration and wire examples.
 
 Each box below is a file in
 [`src/main/java/io/zooglass/runtime/`](../src/main/java/io/zooglass/runtime/), except the
@@ -383,6 +386,16 @@ flowchart TB
   state["InMemoryState.java<br/>Memory-only installation"]
   sqlite["SqliteState.java<br/>Commit before memory installation"]
   rows["SqliteStateRows.java<br/>Schema and changed-row persistence"]
+  postgres["PostgresState.java<br/>Internal checked transactions"]
+  profile["HaStaticProfile.java<br/>Static admission and immutable binding"]
+  image["PostgresImage.java<br/>Typed image and recovery checks"]
+  rowJson["StateRowJson.java<br/>Shared strict storage JSON"]
+  coordinator -->|internal owned transition| postgres
+  postgres -->|binds configuration| profile
+  postgres -->|encodes and validates state| image
+  image -->|strict decoding| rowJson
+  rows -->|strict decoding| rowJson
+  postgres -.->|implements| store
   storedJson["StoredJson.java<br/>UTF-8 validation and wrapped JSON depth"]
   rows -->|uses row encoding limits| storedJson
   publication -->|validates identifiers and payload| storedJson
@@ -716,4 +729,79 @@ flowchart TB
   coordinator -->|freezes before install| collector
   collector -->|immutable current attempt| decision["runtime/PublicationDecision.java"]
   collector -->|pairs with ordinary outcome| result["runtime/ExplainedPublication.java"]
+```
+
+
+## Internal PostgreSQL ownership
+
+These files live in `runtime/`. `OwnedRuntime` is constructed through the private
+coordinator factory; it exposes captures and checked handoff, never a raw
+coordinator. The explicit HA service profile below owns this path; standalone
+service configuration cannot enable PostgreSQL.
+
+```mermaid
+flowchart LR
+  owner["OwnedRuntime.java<br/>Acquire, recover, activate and hand off"]
+  runtime["ViewCoordinator.java<br/>Real reconciliation, privately owned"]
+  state["PostgresState.java<br/>Transactions and cache invalidation"]
+  authority["PostgresAuthority.java<br/>Locked generation, lease and revision checks"]
+  schema["PostgresSchema.java<br/>Pinned schema and bootstrap"]
+  image["PostgresImage.java<br/>Complete state validation"]
+  owner -->|construct and apply| runtime
+  owner -->|checked capture and output permit| state
+  runtime -->|install detached transition| state
+  state -->|lock and check shared authority row| authority
+  state -->|initialise namespace| schema
+  state -->|restore validated cache| image
+```
+
+Handoff callbacks run after runtime and database locks are released. Immutable
+content stays opaque until its single-use authority check succeeds. See the
+[storage and ownership guide](postgresql-storage.md) for boundaries and tests.
+
+
+## HA service transport
+
+The conditional HA components replace the standalone coordinator and routes.
+Policy I/O stays outside the owner gate; recipient captures and final native
+authorisation remain separate checks. Readiness owns only its reserved operation.
+
+```mermaid
+flowchart TB
+  settings["runtime/HaSettings.java"] -->|validate immutable profile and connection settings| owner["runtime/HaOwner.java"]
+  endpoints["runtime/HaEndpoints.java"] -->|checked snapshot and bounded readiness| owner
+  sockets["runtime/HaSockets.java"] -->|route publication and subscription commands| peer["runtime/HaPeer.java"]
+  handshake["runtime/HaHandshake.java"] -->|negotiate and authenticate| sockets
+  peer -->|serialise captures and membership changes| owner
+  owner -->|acquire, recover, renew and retire| runtime["runtime/OwnedRuntime.java"]
+  peer -->|retain bounded recipient captures| delivery["delivery/HaDelivery.java"]
+  delivery -->|consume checked authority before release| owner
+  delivery -->|recheck native identity, grant and membership| native["delivery/AuthorisedSocketTransport.java"]
+  endpoints -->|recheck each HTTP chunk| http["delivery/HttpSnapshotDelivery.java"]
+  commands["runtime/HaCommand.java"] -->|validate exact command shape| peer
+```
+
+
+## HA test tooling
+
+These files are test-only inputs for the Workbench
+[real-process fault harness](../../workbench/docs/ha-fault-harness.md). The agent
+pauses actual service methods at finite barriers; it does not remove checks.
+The two capture controls instead change one read fence each in isolated,
+non-serving test classes. Explicit preparation precedes execution in both paths.
+
+Paths below are relative to `zooglass/`. Dashed arrows identify instrumentation
+or prepared class substitution, not production imports.
+
+```mermaid
+flowchart TB
+  prepare["scripts/prepare-ha-fault-agent.py"] -->|compile and hash test agent| agent["test-support/ha-fault-agent/WriterAgent.java"]
+  prepare -->|generate output permit hooks| writer["test-support/ha-fault-agent/InstrumentWriter.java"]
+  prepare -->|generate write check and row-lock hooks| authority["test-support/ha-fault-agent/InstrumentAuthority.java"]
+  agent -->|file barrier protocol| barrier["test-support/ha-fault-agent/WriterBarrier.java"]
+  writer -.->|instrument prepared service class| output["src/main/java/io/zooglass/delivery/HaDelivery.java"]
+  authority -.->|instrument prepared service class| checks["src/main/java/io/zooglass/runtime/PostgresAuthority.java"]
+  controls["scripts/prepare-ha-controls.py"] -.->|isolated capture-only substitutions| checks
+  test["src/test/java/io/zooglass/runtime/PostgresFenceControlsIT.java"] -->|run reference and both prepared overrides| scenario["src/test/java/io/zooglass/runtime/PostgresFenceScenario.java"]
+  scenario -->|independent real-database capture assertions| checks
 ```

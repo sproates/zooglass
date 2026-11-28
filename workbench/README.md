@@ -991,3 +991,10 @@ overhead with paired client-only trials; it does not measure service capacity.
 The [SQLite profiling diagnostic](docs/sqlite-profile-diagnostic.md) retains one
 unprofiled/profiled pair to separate changed-row write time from JDBC commit
 time. It preserves FULL durability and makes no capacity claim.
+
+Workbench also provides an [HA reference client](docs/ha-client.md)
+for real-service viewer recovery and retained producer retries. It supports explicit
+direct or stable origins. The [HA fault harness](docs/ha-fault-harness.md) supplies
+fourteen real two-process acceptance cases with PostgreSQL and HAProxy. Tests use
+explicitly prepared artifacts. The [finite qualification](docs/ha-qualification.md)
+records both normal and additional-pause passes, negative controls and retained evidence.

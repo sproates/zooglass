@@ -35,6 +35,7 @@ import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 
 /** Serialises admission, storage commits and snapshot reads. */
+@io.zooglass.runtime.StandaloneDeployment
 @Component
 public final class ViewCoordinator implements AutoCloseable {
 
@@ -135,11 +136,36 @@ public final class ViewCoordinator implements AutoCloseable {
 
     ViewCoordinator(RuntimeConfiguration configuration, String database, ReceiptClock clock, String tenant,
             Supplier<AlarmScheduler> alarms, OperationalLog operations) {
+        this(configuration, database, clock, tenant, alarms, operations, null, null);
+    }
+
+    /** Internal ownership protocol only. The standalone coordinator never escapes to a caller. */
+    static OwnedRuntime postgres(HaStaticProfile profile, PostgresState.Connections connections, java.time.Duration lease) {
+        return new OwnedRuntime(new HaFactory(profile), connections, lease);
+    }
+
+    /** The factory cannot be supplied or substituted by a caller and the owned runtime never exposes it. */
+    static final class HaFactory {
+        final HaStaticProfile profile;
+
+        private HaFactory(HaStaticProfile profile) {
+            this.profile = profile;
+        }
+
+        ViewCoordinator build(PostgresState store) {
+            return new ViewCoordinator(profile.configuration(), "", ReceiptClock.SYSTEM, profile.tenant(),
+                    SystemAlarmScheduler::new, OperationalLog.NONE, profile, store);
+        }
+    }
+
+    private ViewCoordinator(RuntimeConfiguration configuration, String database, ReceiptClock clock, String tenant,
+            Supplier<AlarmScheduler> alarms, OperationalLog operations, HaStaticProfile profile,
+            PostgresState postgres) {
         this.operations = operations;
         this.clock = Objects.requireNonNull(clock);
         this.alarms = Objects.requireNonNull(alarms);
         this.configuration = configuration;
-        configuration.validate();
+        if (profile == null) configuration.validate();
         factsEnabled = configuration.tracksFacts();
         epochs = new HashMap<>();
         configuration.sources().forEach(source -> epochs.put(source.id(), source.epoch()));
@@ -168,7 +194,9 @@ public final class ViewCoordinator implements AutoCloseable {
                         ? new FreshnessRuntime(views.byId(), clock, this::expire, alarms.get())
                         : null;
         try {
-            if (configuration.storage().equals("sqlite")) {
+            if (profile != null) {
+                storage = Objects.requireNonNull(postgres);
+            } else if (configuration.storage().equals("sqlite")) {
                 storage =
                         new SqliteState(
                                 database,
@@ -333,7 +361,7 @@ public final class ViewCoordinator implements AutoCloseable {
         var result =
                 new PublicationOutcome(
                         storage.durable() ? "committed" : "applied",
-                        storage.durable() ? "sqlite" : "memory",
+                        configuration.storage(),
                         event.stream(),
                         event.publicationSequence(),
                         version,
@@ -396,7 +424,7 @@ public final class ViewCoordinator implements AutoCloseable {
             var result =
                     new ProgressOutcome(
                             storage.durable() ? "committed" : "applied",
-                            storage.durable() ? "sqlite" : "memory",
+                            configuration.storage(),
                             control,
                             version,
                             staged.changedViews());
@@ -527,6 +555,9 @@ public final class ViewCoordinator implements AutoCloseable {
 
     /** Registration has no backfill; SQLite records the expanded configuration atomically. */
     public synchronized boolean define(RuntimeConfiguration.View definition) {
+        if ("postgresql".equals(configuration.storage())) {
+            throw new UnsupportedOperationException("Static HA configuration is immutable");
+        }
         if (definition == null) {
             throw new IllegalArgumentException("View definition is required");
         }

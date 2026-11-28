@@ -25,12 +25,13 @@ ZooGlass is under active development. The capabilities below are implemented;
 the [bounded deterministic timeline](workbench/docs/timeline-guide.md) is also
 delivered. A [measured 100/s baseline](workbench/docs/performance-baseline-20261125.md)
 covers a specific single-instance memory/SQLite workload. The
-[roadmap](ROADMAP.md#further-direction) sets out broader performance measurement,
-clustering and high availability; those are not current guarantees. The
+[roadmap](ROADMAP.md#further-direction) sets out broader performance measurement
+and future distributed capabilities. The
 [first HA profile](docs/design/clustering-high-availability.md) is accepted for
-bounded process failover. The integration branch adds [HA transport and client
-recovery](zooglass/docs/ha-service.md). The [bounded two-process and proxy qualification](workbench/docs/ha-qualification.md)
-passed on its review branch; integration merge and main promotion remain pending.
+bounded process failover. Its [HA transport and client recovery](zooglass/docs/ha-service.md)
+have passed the [bounded two-process and proxy qualification](workbench/docs/ha-qualification.md).
+The profile uses one active service and a takeover candidate sharing PostgreSQL;
+it does not distribute workload or qualify database or proxy redundancy.
 
 ## What ZooGlass handles
 

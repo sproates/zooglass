@@ -355,7 +355,7 @@ strategies remain in `strategy/update`, selected by `FieldStrategySelection`.
 
 The `runtime/` package contains the single coordinator and its memory/SQLite
 storage, plus [PostgreSQL ownership](postgresql-storage.md) for the explicit
-[HA service profile](ha-service.md) on the integration branch. Standalone serving
+[HA service profile](ha-service.md). Standalone serving
 remains memory/SQLite. See the [publication guide](publications.md) for ordinary
 configuration and wire examples.
 

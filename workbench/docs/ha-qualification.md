@@ -6,8 +6,8 @@ It uses two real ZooGlass JVMs, PostgreSQL and HAProxy on one Docker host.
 
 Status: all 28 executions and both negative controls passed on 28 November 2026.
 The tested harness checkpoint is `c8886597b0a684d5e811f757c63560faf9e7eed7`.
-The qualification changes await integration review and merge; main promotion
-remains separate. See the [retained evidence manifest](../evidence/ha-static-20261128.md).
+The five implementation slices are merged into the complete integration; main
+promotion is proposed separately. See the [retained evidence manifest](../evidence/ha-static-20261128.md).
 
 | Pass                    | Cases passed | Observations | Extra pause events | Process pause occurrences |
 | ----------------------- | -----------: | -----------: | -----------------: | ------------------------: |

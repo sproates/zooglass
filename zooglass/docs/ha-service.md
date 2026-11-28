@@ -1,11 +1,11 @@
 # Running the HA service profile
 
-The integration branch adds `ha-static-v1`: one active ZooGlass process and takeover
+`ha-static-v1` provides one active ZooGlass process and takeover
 candidates sharing one PostgreSQL primary and runtime schema. Each response is
 checked against database ownership. The service and Node reference client are
 implemented here. The [real-process fault harness](../../workbench/docs/ha-fault-harness.md)
 adds isolated two-JVM and HAProxy acceptance checks. The [finite qualification](../../workbench/docs/ha-qualification.md)
-passed on its review branch; integration merge and main promotion remain pending. This is not a production HA certification or a
+passed all 28 executions and both negative controls. This is not a production HA certification or a
 horizontal scaling capability.
 
 Read the [supported static profile](postgresql-storage.md),

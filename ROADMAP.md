@@ -77,12 +77,11 @@ The [first high-availability design](docs/design/clustering-high-availability.md
 is accepted. It specifies one active ZooGlass instance and one takeover candidate
 with PostgreSQL authority, a limited static-view profile and explicit client
 recovery. Storage, ownership, [service transport and a Node client](zooglass/docs/ha-service.md)
-are integrated on `integration/clustering-ha`. The [real-process fault harness](workbench/docs/ha-fault-harness.md)
-is integrated. The [finite direct/proxy qualification](workbench/docs/ha-qualification.md)
-passed all 28 executions and both negative controls on its review branch, with an
-[operator guide](zooglass/docs/ha-operations.md). Integration merge and final main
-promotion remain pending. Horizontal scaling and database failover remain outside
-this profile.
+are implemented with a [real-process fault harness](workbench/docs/ha-fault-harness.md).
+The [finite direct/proxy qualification](workbench/docs/ha-qualification.md) passed
+all 28 executions and both negative controls; the [operator guide](zooglass/docs/ha-operations.md)
+sets out deployment and recovery. This complete integration is proposed for main
+promotion. Horizontal scaling and database failover remain outside this profile.
 
 These are planned directions, not delivered capabilities, and have no scheduled
 delivery date:

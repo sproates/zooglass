@@ -4,8 +4,7 @@
 its authoritative PostgreSQL state. A stable viewer address can route new
 connections through HAProxy. This guide describes the topology exercised by the
 [real-process fault harness](../../workbench/docs/ha-fault-harness.md); the retained
-[finite qualification](../../workbench/docs/ha-qualification.md) passed on the
-qualification branch and awaits integration review and merge.
+[finite qualification](../../workbench/docs/ha-qualification.md) passed all 28 executions and both negative controls.
 
 The claim is service-process failover for the [supported static profile](postgresql-storage.md).
 PostgreSQL and the proxy remain dependencies. This does not establish database HA,

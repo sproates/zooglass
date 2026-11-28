@@ -1,11 +1,11 @@
 # HA reference client
 
-The integration branch provides a reusable Node.js client for the
+Workbench provides a reusable Node.js client for the
 [`ha-static-v1` service](../../zooglass/docs/ha-service.md). It reconnects with a fresh
 baseline, rejects obsolete results and retries a producer's original publication
 bytes when its receipt is uncertain. It runs against real service interfaces, not
 the deterministic timeline. The [finite direct/proxy qualification](ha-qualification.md)
-passed on its review branch; integration merge and main promotion remain pending.
+passed all 28 executions and both negative controls.
 Browser cross-origin operation is not claimed.
 
 ## Viewer

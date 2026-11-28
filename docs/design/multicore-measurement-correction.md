@@ -5,7 +5,8 @@ Status: accepted amendment to Gate 1, 28 November 2026, merged through
 continuation after the [first diagnostic](../../workbench/docs/multicore-feasibility-20261128.md).
 The tooling correction and conditional schedule are authorised. The concurrency
 refactor remains gated. See the [runner guide](../../workbench/docs/multicore-measurement-correction.md)
-for execution and evidence boundaries.
+for execution and evidence boundaries. The [corrected screening result](../../workbench/docs/multicore-correction-20261128.md)
+is inconclusive; the invocation stopped after its first service attempt.
 
 ## What needs correcting
 

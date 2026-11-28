@@ -82,3 +82,6 @@ The shared Mac has no proved service/generator core isolation. Passing the tool'
 checks only improves the evidence available for review. A positive implementation
 decision still requires a separately frozen conservative model of transferable
 work, overhead and skew. If the correction is inconclusive, stop and retain it.
+
+The [28 November result](multicore-correction-20261128.md) stopped after the
+opening calibration and U1. The original and corrected evidence remain separate.

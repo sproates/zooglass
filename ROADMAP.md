@@ -102,7 +102,9 @@ delivery date:
   stopped at its headroom screening gate; the concurrency refactor remains gated.
   A [proposed pipeline strategy](docs/design/multicore-pipeline-strategy.md)
   prioritises bounded parallel live-frame encoding and a shorter ordered commit
-  path, with entity preparation retained as a separate candidate. No scaling
+  path. Its [proposed delivery contract](docs/design/multicore-delivery-contract.md)
+  makes the additional pending-work limits and changed overload behaviour explicit.
+  Entity preparation remains a separate candidate. No scaling
   result is claimed. Broader HA profiles and distributing work across machines
   remain separate decisions.
 

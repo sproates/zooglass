@@ -11,6 +11,13 @@ whether the architecture can benefit from more cores. The next investigation
 must distinguish the work done by the runtime from transport and driver costs,
 then verify any improvement through the real service.
 
+The [detailed contract and proof protocol](multicore-delivery-contract.md) resolves
+one important trade-off: an opt-in pending preparation stage has separate bounds
+and therefore changes overload timing. It preserves ordering and access guarantees,
+but does not claim identical queue admission to inline execution. Its explicit
+contract-change proposal supersedes the identical-admission objective below only
+if accepted. No implementation or experiment has run.
+
 ## What is serial today
 
 The code establishes ownership and call paths, not their measured CPU shares:
@@ -214,7 +221,9 @@ another experiment, independent partitions or a wider rewrite. The aim is useful
 performance with understandable ownership, not maximum CPU utilisation for its
 own sake. Some small or dependency-bound workloads will still favour serial work.
 
-Acceptance of this strategy authorises the first design slice. The original
+The first design slice is now drafted in the linked contract. Acceptance of this
+strategy alone does not accept the new overload policy; explicit acceptance of
+that contract and its finite proof protocol is required before implementation. The original
 entity-preparation implementation remains gated; this proposal neither certifies
 it nor silently starts it. Implementation/proof execution, slice merges and final
 promotion retain their explicit decisions. Main stays stable throughout.

@@ -516,7 +516,22 @@ public final class ViewCoordinator implements AutoCloseable {
     /** An independently mutable public result, projected directly from the installed values. */
     public synchronized Optional<ViewSnapshot> projectedSnapshot(String viewId, String entityId) {
         expire();
-        return retainedSnapshot(storage.current(), viewId, entityId).map(ViewSnapshot::from);
+        return retainedSnapshot(storage.current(), viewId, entityId).map(ViewCoordinator::project);
+    }
+
+    /** Conversion failed after the coordinator read the retained values and status. */
+    public static final class SnapshotProjectionFailure extends RuntimeException {
+        private SnapshotProjectionFailure(RuntimeException cause) {
+            super("Could not project public snapshot", cause);
+        }
+    }
+
+    private static ViewSnapshot project(Snapshot retained) {
+        try {
+            return ViewSnapshot.from(retained);
+        } catch (RuntimeException failure) {
+            throw new SnapshotProjectionFailure(failure);
+        }
     }
 
     private Optional<Snapshot> snapshotOf(StateImage state, String viewId, String entityId) {
@@ -583,8 +598,8 @@ public final class ViewCoordinator implements AutoCloseable {
                     }
                     ViewSnapshot projected;
                     try {
-                        projected = ViewSnapshot.from(retained.orElseThrow());
-                    } catch (RuntimeException failure) {
+                        projected = project(retained.orElseThrow());
+                    } catch (SnapshotProjectionFailure failure) {
                         projectionFailed.accept(key.viewId(), key.entityId());
                         return;
                     }

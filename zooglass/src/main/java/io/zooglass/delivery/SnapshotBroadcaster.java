@@ -22,6 +22,7 @@ import tools.jackson.databind.ObjectMapper;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
@@ -144,20 +145,23 @@ public class SnapshotBroadcaster implements AutoCloseable {
             if (!permitted.getAsBoolean()) {
                 return Admission.REFUSED;
             }
+            Optional<ViewSnapshot> snapshot;
+            try {
+                snapshot = coordinator.projectedSnapshot(viewId, entityId);
+            } catch (ViewCoordinator.SnapshotProjectionFailure failure) {
+                return openingFailed(session);
+            }
+            if (snapshot.isEmpty()) {
+                return permitted.getAsBoolean() ? Admission.UNKNOWN_VIEW : Admission.REFUSED;
+            }
             List<OutboundQueue.Frame> opening;
             try {
-                var snapshot = coordinator.projectedSnapshot(viewId, entityId);
-                if (snapshot.isEmpty()) {
-                    return permitted.getAsBoolean() ? Admission.UNKNOWN_VIEW : Admission.REFUSED;
-                }
                 opening =
                         settings.recovery().openingMessages(snapshot.orElseThrow()).stream()
                                 .map(this::frame)
                                 .toList();
             } catch (RuntimeException failure) {
-                defer(ViewerLog.Event.OPENING, session);
-                removeSession(session);
-                return Admission.FAILED;
+                return openingFailed(session);
             }
             // Preparation may take time. Admit the ack and baseline only under a current grant.
             if (!permitted.getAsBoolean()) {
@@ -173,6 +177,12 @@ public class SnapshotBroadcaster implements AutoCloseable {
             enqueue(session, writer -> writer.enqueueProtected(admitted));
             return Admission.ADMITTED;
         }
+    }
+
+    private Admission openingFailed(WebSocketSession session) {
+        defer(ViewerLog.Event.OPENING, session);
+        removeSession(session);
+        return Admission.FAILED;
     }
 
     public void refuseSubscription(

@@ -1,6 +1,7 @@
 package io.zooglass.delivery;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mockStatic;
 
@@ -17,9 +18,31 @@ import tools.jackson.databind.json.JsonMapper;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BooleanSupplier;
 
 class ProjectedDeliveryFailureTests {
     private static final JsonMapper JSON = new JsonMapper();
+
+    @Test
+    void failureRecheckingAnUnknownViewGrantLeavesTheExistingSubscriptionActive() {
+        try (var fixture = new Fixture()) {
+            var viewer = fixture.open("viewer", "first");
+            var checks = new AtomicInteger();
+            var failure = new IllegalStateException("grant recheck failed");
+            BooleanSupplier permitted = () -> {
+                if (checks.incrementAndGet() == 1) {
+                    return true;
+                }
+                throw failure;
+            };
+            assertThatThrownBy(() -> fixture.broadcaster.subscribe(viewer, "unknown", "second", permitted))
+                    .isSameAs(failure);
+            assertThat(fixture.drain()).isEmpty();
+            fixture.runtime.apply(event("first"));
+            assertThat(fixture.drain()).extracting(Frame::session).containsExactly(viewer);
+        }
+    }
 
     @Test
     void failedOpeningRemovesExistingSubscriptionsAndAdmitsNeitherOpeningFrame() {

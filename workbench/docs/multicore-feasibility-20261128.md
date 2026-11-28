@@ -66,3 +66,6 @@ batches within the history limit, independent generator headroom and measurement
 of the remaining entity-local work. That needs an amended frozen protocol before
 execution. No extra attempts, concurrency implementation, cloud allocation or
 broader performance campaign follow automatically from this result.
+
+A [proposed measurement correction](../../docs/design/multicore-measurement-correction.md)
+specifies a conditional follow-up. It is separate from this completed diagnostic.

@@ -1589,7 +1589,12 @@ flowchart LR
   runner -->|fixed batches| driver["multicore/driver.ts"]
   driver -->|bounded sockets| connections["benchmark/connections.ts"]
   driver -->|independent expected values| workload
-  runner -->|full wire calibration fixture| calibration["multicore/calibration.ts"]
+  runner -->|owns external fixture process| calibration["multicore/calibration.ts"]
+  calibration -->|IPC lifecycle| child["multicore/calibration-worker.ts"]
+  child -->|full wire fixture| server["multicore/calibration-server.ts"]
+  server -->|authored immutable prefixes| cache["multicore/precomputed.ts"]
+  driver -->|bounded expected prefixes| cache
+  runner -->|fixed slots and early-stop thresholds| schedule["multicore/correction-schedule.ts"]
   runner -->|method cohort and sample interpretation| recording["multicore/recording.ts"]
 ```
 

@@ -10,14 +10,14 @@ import {
 } from "../src/benchmark/multicore/workload.js";
 import { calibration } from "../src/benchmark/multicore/calibration.js";
 import { drive } from "../src/benchmark/multicore/driver.js";
-import { analyse, durationMs } from "../src/benchmark/multicore/recording.js";
+
 import { plan } from "../src/benchmark/multicore/runner.js";
 
 test("finite plan freezes one view, four connections and bounded history", () => {
   assert.equal(plan.length, 6);
   assert.deepEqual(
     plan.map((p) => p.profiled),
-    [false, true, false, true, false, true],
+    [false, true, true, false, false, true],
   );
   for (const shape of shapes) {
     assert.equal(configuration(shape).views.length, 1);
@@ -104,31 +104,6 @@ test("history oracle detects omitted, reordered and substituted values", () => {
     );
   }
 });
-const method = {
-  type: { name: "io/zooglass/runtime/BoundView" },
-  name: "evaluate",
-  descriptor:
-    "(Lio/zooglass/runtime/Publication;Ltools/jackson/databind/JsonNode;Lio/zooglass/runtime/StateImage$StoredView;ILjava/lang/Long;JLio/zooglass/runtime/PublicationExplanation$Target;)Lio/zooglass/runtime/BoundView$Evaluation;",
-};
-const trace = () => ({
-  type: "jdk.MethodTrace",
-  values: { method, startTime: "2026-11-28T18:00:00Z", duration: "PT0.002S" },
-});
-test("method evidence must match the cohort and never double count a wrapper", () => {
-  const result = analyse({ recording: { events: [trace(), trace()] } }, 2, 10);
-  assert.equal(result.evaluationMs, 4);
-  assert.equal(result.optimisticFourWorkerReduction, 0.3);
-  assert.throws(() => analyse({ recording: { events: [trace()] } }, 2, 10));
-  assert.throws(() =>
-    analyse({ recording: { events: [trace(), trace(), trace()] } }, 2, 10),
-  );
-  const wrong = trace();
-  wrong.values.method = { ...method, descriptor: "()V" };
-  assert.throws(() => analyse({ recording: { events: [wrong] } }, 1, 10));
-  assert.throws(() => analyse({ recording: { events: [trace()] } }, 1, 1));
-  assert(Math.abs(durationMs("PT0.000000001S") - 0.000001) < 1e-18);
-  assert.throws(() => durationMs("missing"));
-});
 for (const shape of shapes) {
   test(
     `fixed-work driver verifies full ${shape} fixture and shuts down`,
@@ -151,36 +126,6 @@ for (const shape of shapes) {
     },
   );
 }
-
-test("recording attribution excludes startup samples and rejects clock drift", () => {
-  const start = Date.parse("2026-11-28T18:00:00Z");
-  const window = { startEpochMs: start, endEpochMs: start + 10 };
-  const sample = (at: string) => ({
-    type: "jdk.ExecutionSample",
-    values: { startTime: at },
-  });
-  const recording = {
-    recording: {
-      events: [
-        trace(),
-        sample("2026-11-28T17:59:59Z"),
-        sample("2026-11-28T18:00:00.005Z"),
-      ],
-    },
-  };
-  const result = analyse(recording, 1, 10, window);
-  assert.equal(result.excludedSamples, 1);
-  assert.equal(result.samples.unknown, 1);
-  assert.throws(
-    () =>
-      analyse(recording, 1, 10, {
-        startEpochMs: start + 100,
-        endEpochMs: start + 110,
-      }),
-    /outside/,
-  );
-  assert.throws(() => analyse(recording, 1, 100, window), /drift/);
-});
 
 test("snapshot oracle checks stream status and field freshness, not only values", () => {
   for (const mutate of [

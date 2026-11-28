@@ -1,9 +1,12 @@
 # Multicore measurement correction
 
-Status: proposed amendment to Gate 1, 28 November 2026. The owner requested
+Status: accepted amendment to Gate 1, 28 November 2026, merged through
+[PR #218](https://github.com/sproates/zooglass/pull/218). The owner requested
 continuation after the [first diagnostic](../../workbench/docs/multicore-feasibility-20261128.md).
-This document makes the next bounded experiment reviewable; no additional
-performance attempts or runtime refactor have been authorised by its publication.
+The tooling correction and conditional schedule are authorised. The concurrency
+refactor remains gated. See the [runner guide](../../workbench/docs/multicore-measurement-correction.md)
+for execution and evidence boundaries. The [corrected screening result](../../workbench/docs/multicore-correction-20261128.md)
+is inconclusive; the invocation stopped after its first service attempt.
 
 ## What needs correcting
 
@@ -129,6 +132,6 @@ bounds, unchanged full-frame verification, interval nesting and warm-up exclusio
 Demonstrate negative controls before collecting evidence. Prepare Java separately
 only if needed; the runner and tests must never trigger a build.
 
-Acceptance of this amendment would authorise those tooling corrections and the
-conditional schedule. It would not authorise a concurrency refactor, merge to
-main, cloud spending or a change to the original retained result.
+Acceptance authorises those tooling corrections and the conditional schedule.
+It does not authorise a concurrency refactor, merge to main, cloud spending or a
+change to the original retained result.

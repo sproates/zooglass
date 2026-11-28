@@ -1,6 +1,6 @@
 # Using cores across the publication pipeline
 
-Status: proposed revision of the [multicore strategy](multicore-execution.md),
+Status: accepted experiment design from [PR #220](https://github.com/sproates/zooglass/pull/220), revising the [multicore strategy](multicore-execution.md),
 28 November 2026. The objective remains more useful throughput from one runtime,
 one endpoint and one configuration. This proposal prioritises parallel live-frame
 encoding before concurrent entity preparation. No performance gain is established.
@@ -14,9 +14,15 @@ then verify any improvement through the real service.
 The [detailed contract and proof protocol](multicore-delivery-contract.md) resolves
 one important trade-off: an opt-in pending preparation stage has separate bounds
 and therefore changes overload timing. It preserves ordering and access guarantees,
-but does not claim identical queue admission to inline execution. Its explicit
-contract-change proposal supersedes the identical-admission objective below only
-if accepted. No implementation or experiment has run.
+but does not claim identical queue admission to inline execution. Its accepted
+contract change superseded the identical-admission objective below for that opt-in
+experiment. [PR #221](https://github.com/sproates/zooglass/pull/221) completed the
+component experiment correctly but neither worker arm qualified. The
+[retained results](https://github.com/sproates/zooglass/blob/7c741d026dc354ce0a9f6b6e1eab44fb4376ab1d/workbench/evidence/output-component-v2-20261128.md)
+show regressions in every workload. The implementation remains unmerged; stop
+this candidate before real-service qualification. The proposed next design is
+[direct detached public projection](detached-output-projection.md). Historical
+priorities below record the experiment, not authority to repeat it.
 
 ## What is serial today
 

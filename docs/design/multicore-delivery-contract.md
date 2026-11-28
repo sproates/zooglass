@@ -1,9 +1,13 @@
 # Bounded parallel output preparation
 
-Status: proposed contract and component proof for the
+Status: accepted contract and completed component proof for the
 [pipeline strategy](multicore-pipeline-strategy.md), 28 November 2026.
 This is a **new opt-in delivery contract**, not a transparent optimisation of the
-existing queue. No implementation or measurement is authorised by this draft.
+existing queue. The [implementation experiment](https://github.com/sproates/zooglass/pull/221)
+remains unmerged and found no qualifying candidate under its separately accepted
+128-batch amendment. The original protocol below is retained as the historical
+contract; it does not authorise another invocation. See the proposed
+[copy-reduction design](detached-output-projection.md) for the next decision.
 
 ## The decision
 

@@ -102,8 +102,12 @@ delivery date:
   stopped at its headroom screening gate; the concurrency refactor remains gated.
   A [proposed pipeline strategy](docs/design/multicore-pipeline-strategy.md)
   prioritises bounded parallel live-frame encoding and a shorter ordered commit
-  path. Its [proposed delivery contract](docs/design/multicore-delivery-contract.md)
+  path. Its [accepted delivery contract](docs/design/multicore-delivery-contract.md)
   makes the additional pending-work limits and changed overload behaviour explicit.
+  The completed [component experiment](https://github.com/sproates/zooglass/pull/221)
+  found no qualifying worker configuration. A proposed
+  [copy-reduction design](docs/design/detached-output-projection.md) removes redundant
+  public-output copying before further concurrency decisions.
   Entity preparation remains a separate candidate. No scaling
   result is claimed. Broader HA profiles and distributing work across machines
   remain separate decisions.

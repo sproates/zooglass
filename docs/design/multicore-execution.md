@@ -5,6 +5,11 @@ The first [feasibility diagnostic](../../workbench/docs/multicore-feasibility.md
 completed its six local attempts with an [inconclusive result](../../workbench/docs/multicore-feasibility-20261128.md).
 The concurrency refactor remains gated. No multicore execution capability or scaling result is delivered.
 
+A [proposed pipeline strategy](multicore-pipeline-strategy.md) reassesses where
+cores can contribute, prioritising ordered capture and parallel live-frame
+encoding before entity preparation. It does not change the retained diagnostic
+results or authorise the preparation refactor.
+
 ## Outcome
 
 A busy ZooGlass workload should use several CPU cores to process more independent

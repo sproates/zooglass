@@ -1,5 +1,6 @@
 package io.zooglass.runtime;
 
+import io.zooglass.api.ViewSnapshot;
 import io.zooglass.logging.ViewerLog;
 import io.zooglass.access.AdmissionAccess;
 import io.zooglass.logging.OperationalLog;
@@ -29,6 +30,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.TreeMap;
+import java.util.function.BiConsumer;
 import java.util.function.BiPredicate;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -511,22 +513,41 @@ public final class ViewCoordinator implements AutoCloseable {
         return snapshotOf(storage.current(), viewId, entityId);
     }
 
+    /** An independently mutable public result, projected directly from the installed values. */
+    public synchronized Optional<ViewSnapshot> projectedSnapshot(String viewId, String entityId) {
+        expire();
+        return retainedSnapshot(storage.current(), viewId, entityId).map(ViewSnapshot::from);
+    }
+
     private Optional<Snapshot> snapshotOf(StateImage state, String viewId, String entityId) {
+        return snapshotWithData(
+                state, viewId, entityId,
+                data -> {
+                    Map<String, JsonNode> copy = new LinkedHashMap<>();
+                    data.forEach((name, retained) -> copy.put(name, retained.deepCopy()));
+                    return copy;
+                });
+    }
+
+    /** Only the defensive public projector may consume this storage-backed wrapper. */
+    private Optional<Snapshot> retainedSnapshot(StateImage state, String viewId, String entityId) {
+        return snapshotWithData(state, viewId, entityId, UnaryOperator.identity());
+    }
+
+    private Optional<Snapshot> snapshotWithData(
+            StateImage state, String viewId, String entityId,
+            UnaryOperator<Map<String, JsonNode>> selectData) {
         StoredView stored = state.views().get(new ViewEntity(viewId, entityId));
         var status = views.status(viewId, entityId, stored, state.streams());
         if (status == null) {
             return Optional.empty();
-        }
-        Map<String, JsonNode> copy = new LinkedHashMap<>();
-        if (stored != null) {
-            stored.data().forEach((key, value) -> copy.put(key, value.deepCopy()));
         }
         return Optional.of(
                 new Snapshot(
                         viewId,
                         entityId,
                         stored == null ? 0 : stored.version(),
-                        copy,
+                        selectData.apply(stored == null ? Map.of() : stored.data()),
                         stored == null ? Map.of() : stored.provenance(),
                         status));
     }
@@ -536,11 +557,42 @@ public final class ViewCoordinator implements AutoCloseable {
         return listen((viewId, entityId) -> true, listener);
     }
 
-    private record Listener(BiPredicate<String, String> interested, Consumer<Snapshot> receive) {}
+    private record Listener(
+            BiPredicate<String, String> interested, BiConsumer<StateImage, ViewEntity> notifyChange) {}
 
     public synchronized Runnable listen(
             BiPredicate<String, String> interested, Consumer<Snapshot> receive) {
-        var listener = new Listener(interested, receive);
+        return register(new Listener(
+                interested,
+                (image, key) -> snapshotOf(image, key.viewId(), key.entityId()).ifPresent(receive)));
+    }
+
+    /**
+     * Runs in registration order under the coordinator monitor. Each recipient owns its public
+     * result. Only conversion errors call projectionFailed.
+     */
+    public synchronized Runnable listenProjected(
+            BiPredicate<String, String> interested, Consumer<ViewSnapshot> receive,
+            BiConsumer<String, String> projectionFailed) {
+        return register(new Listener(
+                interested,
+                (image, key) -> {
+                    var retained = retainedSnapshot(image, key.viewId(), key.entityId());
+                    if (retained.isEmpty()) {
+                        return;
+                    }
+                    ViewSnapshot projected;
+                    try {
+                        projected = ViewSnapshot.from(retained.orElseThrow());
+                    } catch (RuntimeException failure) {
+                        projectionFailed.accept(key.viewId(), key.entityId());
+                        return;
+                    }
+                    receive.accept(projected);
+                }));
+    }
+
+    private Runnable register(Listener listener) {
         listeners.add(listener);
         return () -> {
             synchronized (this) {
@@ -627,8 +679,7 @@ public final class ViewCoordinator implements AutoCloseable {
             for (var listener : List.copyOf(listeners)) {
                 try {
                     if (listener.interested().test(key.viewId(), key.entityId())) {
-                        snapshotOf(after, key.viewId(), key.entityId())
-                                .ifPresent(listener.receive());
+                        listener.notifyChange().accept(after, key);
                     }
                 } catch (RuntimeException failure) {
                     // Delivery cannot turn a committed publication into an uncommitted one.

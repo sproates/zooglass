@@ -1,9 +1,10 @@
 # Copy public output once
 
-Status: proposed, 29 November 2026. This design follows the completed
+Status: accepted through [PR #222](https://github.com/sproates/zooglass/pull/222),
+29 November 2026. This design follows the completed
 [output component experiment](https://github.com/sproates/zooglass/blob/7c741d026dc354ce0a9f6b6e1eab44fb4376ab1d/workbench/evidence/output-component-v2-20261128.md).
-It proposes a small synchronous change on the multicore integration branch.
-No implementation, measurement or performance gain is claimed here.
+The synchronous implementation is under review against the multicore integration branch.
+No measurement or performance gain is claimed here.
 
 ## What the experiment changed
 

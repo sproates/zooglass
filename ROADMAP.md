@@ -105,9 +105,10 @@ delivery date:
   path. Its [accepted delivery contract](docs/design/multicore-delivery-contract.md)
   makes the additional pending-work limits and changed overload behaviour explicit.
   The completed [component experiment](https://github.com/sproates/zooglass/pull/221)
-  found no qualifying worker configuration. A proposed
+  found no qualifying worker configuration. The accepted
   [copy-reduction design](docs/design/detached-output-projection.md) removes redundant
-  public-output copying before further concurrency decisions.
+  public-output copying before further concurrency decisions; its synchronous
+  implementation is under review, with no measured gain claimed.
   Entity preparation remains a separate candidate. No scaling
   result is claimed. Broader HA profiles and distributing work across machines
   remain separate decisions.

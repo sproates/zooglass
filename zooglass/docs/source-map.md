@@ -308,8 +308,12 @@ boundary between ZooGlass records and framework/vendor logging.
 registers source/control sockets, HTTP snapshots and dynamic view registration.
 `delivery/SnapshotSubscriptions` validates subscription requests;
 `delivery/SnapshotBroadcaster` admits them under the coordinator monitor and queues
-committed snapshots. `api/ViewSnapshot` exposes selected values and separate
-publication metadata without leaking retained storage envelopes.
+detached public snapshots. `api/ViewSnapshot` exposes selected values and separate
+publication metadata without leaking retained storage envelopes. For standalone
+WebSocket openings and updates, the coordinator projects directly from the pinned
+installed image, copying emitted JSON once. Raw snapshot/listener APIs, HTTP,
+explanations and HA keep their existing paths. Projection failures use the
+broadcaster's delivery cleanup, never change an already committed receipt.
 
 ```mermaid
 flowchart LR
@@ -317,11 +321,12 @@ flowchart LR
   http["runtime/RuntimeEndpoints"] --> coordinator
   subscriptions["delivery/SnapshotSubscriptions"] --> broadcaster["delivery/SnapshotBroadcaster"]
   broadcaster -->|capture under same monitor| coordinator
-  coordinator -->|installed snapshots| broadcaster
+  coordinator -->|one defensive public projection per interested listener| dto["api/ViewSnapshot"]
+  dto -->|detached baseline or committed update| broadcaster
   broadcaster -->|prepare acknowledgement and baseline| recovery["delivery/FreshSnapshot"]
   recovery -->|baseline| update["delivery/ViewUpdate"]
   broadcaster -->|later revisions| update
-  update -->|project public snapshot| dto["api/ViewSnapshot"]
+  update -->|wrap already projected value| dto
   broadcaster --> index["delivery/SubscriptionIndex"]
   broadcaster -->|bounded queue per session| writer["delivery/OutboundWriter"]
   writer -->|admit and drain frames| queue["delivery/OutboundQueue"]

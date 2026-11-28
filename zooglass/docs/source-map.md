@@ -307,8 +307,8 @@ boundary between ZooGlass records and framework/vendor logging.
 `ZooGlassApplication` starts Spring and WebSocket support. `runtime/RuntimeEndpoints`
 registers source/control sockets, HTTP snapshots and dynamic view registration.
 `delivery/SnapshotSubscriptions` validates subscription requests;
-`delivery/SnapshotBroadcaster` admits them under the coordinator monitor and queues
-detached public snapshots. `api/ViewSnapshot` exposes selected values and separate
+`delivery/SnapshotBroadcaster` admits them under the coordinator monitor, encodes
+detached public snapshots and queues the resulting frames. `api/ViewSnapshot` exposes selected values and separate
 publication metadata without leaking retained storage envelopes. For standalone
 WebSocket openings and updates, the coordinator projects directly from the pinned
 installed image, copying emitted JSON once. Raw snapshot/listener APIs, HTTP,

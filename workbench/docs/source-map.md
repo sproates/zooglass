@@ -1601,7 +1601,6 @@ flowchart LR
 Workers are not added by this tool. The calibration fixture supplies authored
 frames for driver headroom checks; it is never evidence of runtime reconciliation.
 
-
 ## Parallel output component proof
 
 This separate component experiment uses an explicitly prepared JVM proof module.

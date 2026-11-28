@@ -66,11 +66,12 @@ separate from sampled stacks. Nested staging, delivery and serialisation samples
 are assigned to one bucket each; sample counts are not elapsed-time percentages
 or CPU-seconds.
 
-The optimistic four-worker bound removes three quarters of measured
-`BoundView.evaluate` elapsed time. It ignores scheduling overhead and skew.
-It describes that method alone: other entity-local preparation may also be
-transferable, so a low value cannot disprove the wider design. A value above
-20% is only an upper bound and does not establish a conservative positive result.
+The illustrative four-worker scenario removes three quarters of measured
+`BoundView.evaluate` elapsed time, assuming four independently runnable entities
+and no scheduling overhead. It describes that method alone, not a bound on the
+whole design: other entity-local work and overlap with commits remain unmeasured.
+The hot shape has one active entity, so its cross-entity opportunity is zero.
+Neither a low nor a high method-only estimate establishes a conservative result.
 Profiling perturbation, clock alignment, generator headroom and short batches
 must all be assessed. The runner cannot automatically approve implementation.
 
@@ -78,3 +79,6 @@ Local CPU placement is recorded as unverified. A Mac diagnostic may show where
 time goes, but it cannot establish isolated-core scaling. An inconclusive result
 stops this run at Gate 1. It is not proof that ZooGlass can never benefit from
 multicore execution, nor permission to expand the campaign indefinitely.
+
+The [28 November diagnostic result](multicore-feasibility-20261128.md) completed
+all six attempts and stopped at an inconclusive Gate 1.

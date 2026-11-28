@@ -2,7 +2,8 @@
 
 Status: accepted design, 28 November 2026, delivered in [PR #217](https://github.com/sproates/zooglass/pull/217).
 The first [feasibility diagnostic](../../workbench/docs/multicore-feasibility.md)
-is in development. No multicore execution capability or scaling result is delivered.
+completed its six local attempts with an [inconclusive result](../../workbench/docs/multicore-feasibility-20261128.md).
+The concurrency refactor remains gated. No multicore execution capability or scaling result is delivered.
 
 ## Outcome
 

@@ -96,6 +96,8 @@ delivery date:
   targets one workload processing independent entities concurrently inside one
   runtime. A finite feasibility gate precedes implementation; memory/static
   admission and concurrent source connections bound the first proposed profile.
+  The [first diagnostic](workbench/docs/multicore-feasibility-20261128.md) completed
+  six attempts but was inconclusive; the concurrency refactor remains gated.
   No scaling result is claimed. Broader HA profiles and distributing work across
   machines remain separate decisions.
 

@@ -1,7 +1,8 @@
 # Multicore execution within one runtime
 
-Status: proposed design, 28 November 2026. No multicore execution capability or
-scaling result is delivered by this document.
+Status: accepted design, 28 November 2026, delivered in [PR #217](https://github.com/sproates/zooglass/pull/217).
+The first [feasibility diagnostic](../../workbench/docs/multicore-feasibility.md)
+is in development. No multicore execution capability or scaling result is delivered.
 
 ## Outcome
 

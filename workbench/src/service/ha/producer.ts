@@ -78,12 +78,13 @@ export class HaProducer {
     this.limit = byteBound(settings.maxBytes);
     if (settings.retained) {
       identity(settings.retained.bytes, this.limit);
-      if (settings.retained.incarnation !== undefined)
-        runtimeIncarnation(settings.retained.incarnation);
-      if (
-        settings.retained.incarnation !== undefined &&
-        settings.ownership.incarnation !== settings.retained.incarnation
-      ) {
+      if (settings.retained.incarnation === undefined) {
+        throw new ProtocolFailure(
+          "Restored publication requires an incarnation pin",
+        );
+      }
+      runtimeIncarnation(settings.retained.incarnation);
+      if (settings.ownership.incarnation !== settings.retained.incarnation) {
         throw new ProtocolFailure(
           "Restored publication requires a matching Ownership incarnation pin",
         );
@@ -119,6 +120,10 @@ export class HaProducer {
       this.stop.signal,
       this.settings.ownership.signal,
     ]);
+    const checkActive = () => {
+      signal.throwIfAborted();
+      if (!episode.remaining()) throw new Error("Recovery deadline exhausted");
+    };
     let attempt = 0,
       last = this.settings.ownership.signal.aborted
         ? "Runtime incarnation changed; explicit reconciliation is required"
@@ -137,6 +142,7 @@ export class HaProducer {
             await channel.next(episode.signal(signal)),
             this.limit,
           );
+          checkActive();
           if ("error" in hello || hello.kind !== "hello") {
             throw new ProtocolFailure("Expected producer hello");
           }
@@ -161,6 +167,7 @@ export class HaProducer {
               channel?.close();
             }
           });
+          checkActive();
           channel.send(retained.bytes);
           const rawReceipt = await channel.next(
             episode.signal(AbortSignal.any([signal, obsolete.signal])),

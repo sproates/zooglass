@@ -80,8 +80,8 @@ recovery. Storage, ownership, [service transport and a Node client](zooglass/doc
 are implemented with a [real-process fault harness](workbench/docs/ha-fault-harness.md).
 The [finite direct/proxy qualification](workbench/docs/ha-qualification.md) passed
 all 28 executions and both negative controls; the [operator guide](zooglass/docs/ha-operations.md)
-sets out deployment and recovery. This complete integration is proposed for main
-promotion. Horizontal scaling and database failover remain outside this profile.
+sets out deployment and recovery. [PR #216](https://github.com/sproates/zooglass/pull/216)
+delivers the complete integration on main. Horizontal scaling and database failover remain outside this profile.
 
 These are planned directions, not delivered capabilities, and have no scheduled
 delivery date:
@@ -92,9 +92,12 @@ delivery date:
 - **Reusable front-end components.** Investigate which parts of the demos would be useful in applications that provide their own UI.
 - **Real data sources.** Investigate which independently operated sources to support first and whether their integration code would make a useful adapter.
 - **Performance measurement and optimisation.** The accepted [single-instance baseline](docs/design/single-instance-performance.md) defines a finite measurement campaign before clustering work. A [scoped 100/s memory/SQLite result](workbench/docs/performance-baseline-20261125.md) is documented with raw evidence and independent audit; the [coverage report](workbench/docs/performance-coverage-20261128.md) distinguishes the finished campaign schedule from the wider matrix that remains unqualified. Further measurement should answer a concrete workload question. SQLite optimisation and alternative storage backends are separate decisions; the tested persistence configuration is not a universal ZooGlass throughput ceiling. Measure clustered scaling when that capability exists; current correctness tests are not throughput or latency benchmarks.
-- **Clustering and high availability.** Review the first profile's retained qualification
-  evidence and operator guidance before promotion from its integration branch. Broader profiles and distributing work across instances need later
-  decisions.
+- **Multicore execution.** The proposed [multicore design](docs/design/multicore-execution.md)
+  targets one workload processing independent entities concurrently inside one
+  runtime. A finite feasibility gate precedes implementation; memory/static
+  admission and concurrent source connections bound the first proposed profile.
+  No scaling result is claimed. Broader HA profiles and distributing work across
+  machines remain separate decisions.
 
 Broader replay, query and distributed-storage
 capabilities can be considered separately as concrete needs emerge; they are not

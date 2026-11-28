@@ -1575,3 +1575,23 @@ gate controls connectivity without inventing a database outcome. The cluster
 launches this prepared entry point as a process, rather than importing it into the
 runner. The barrier file protocol coordinates the separately prepared Java agent
 shown in the [ZooGlass source map](../../zooglass/docs/source-map.md#ha-test-tooling).
+
+## Multicore feasibility diagnostic
+
+The [finite diagnostic](multicore-feasibility.md) measures the serial service before
+any parallel-runtime implementation. It uses a prepared JAR and has no build path.
+
+```mermaid
+flowchart LR
+  cli["benchmark/multicore/cli.ts"] -->|cancellation and output path| runner["multicore/runner.ts"]
+  runner -->|frozen shapes and configuration| workload["multicore/workload.ts"]
+  runner -->|owned prepared JVM| session["service/zooglass-session.ts"]
+  runner -->|fixed batches| driver["multicore/driver.ts"]
+  driver -->|bounded sockets| connections["benchmark/connections.ts"]
+  driver -->|independent expected values| workload
+  runner -->|full wire calibration fixture| calibration["multicore/calibration.ts"]
+  runner -->|method cohort and sample interpretation| recording["multicore/recording.ts"]
+```
+
+Workers are not added by this tool. The calibration fixture supplies authored
+frames for driver headroom checks; it is never evidence of runtime reconciliation.

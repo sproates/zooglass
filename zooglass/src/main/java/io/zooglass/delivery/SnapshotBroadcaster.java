@@ -37,6 +37,8 @@ public class SnapshotBroadcaster implements AutoCloseable {
     private final ViewCoordinator coordinator;
     private final Delivery settings;
     private final Runnable detach;
+    private final ParallelOutput parallel;
+    private final PreparedOutputCodec codec;
     private final ActiveViewGrants grants;
     private final GrantRenewals renewals;
     private final DeliveryDriver driver;
@@ -44,6 +46,7 @@ public class SnapshotBroadcaster implements AutoCloseable {
     private final SubscriptionIndex subscriptions = new SubscriptionIndex();
     private final Map<WebSocketSession, OutboundWriter> writersBySession = new LinkedHashMap<>();
     private boolean closed;
+    private boolean shutdownComplete;
 
     public SnapshotBroadcaster(ObjectMapper objectMapper, ViewCoordinator coordinator) {
         this(objectMapper, coordinator, new AdmissionAccess());
@@ -70,6 +73,11 @@ public class SnapshotBroadcaster implements AutoCloseable {
 
     SnapshotBroadcaster(ObjectMapper objectMapper, ViewCoordinator coordinator, AdmissionAccess access,
             DeliveryDriver driver, ViewerLog log) {
+        this(objectMapper, coordinator, access, driver, log, null);
+    }
+
+    SnapshotBroadcaster(ObjectMapper objectMapper, ViewCoordinator coordinator, AdmissionAccess access,
+            DeliveryDriver driver, ViewerLog log, OutputWorkers controlledWorkers) {
         this.log = log;
         this.driver = driver;
         this.grants =
@@ -79,6 +87,14 @@ public class SnapshotBroadcaster implements AutoCloseable {
         this.objectMapper = objectMapper;
         this.coordinator = coordinator;
         this.settings = coordinator.delivery();
+        if (settings.execution().parallelOutput()) {
+            codec = new PreparedOutputCodec(objectMapper, settings.execution());
+            var workers = controlledWorkers == null ? new OutputWorkers.Native(settings.execution()) : controlledWorkers;
+            parallel = new ParallelOutput(settings.execution(), codec, workers, grants, this::outputFailed);
+        } else {
+            codec = null;
+            parallel = null;
+        }
         this.detach = coordinator.listen(subscriptions::hasRecipients, this::sendUpdate);
         this.renewals = grants == null ? null : new GrantRenewals(grants);
     }
@@ -86,22 +102,28 @@ public class SnapshotBroadcaster implements AutoCloseable {
     public void registerSession(WebSocketSession session) {
         synchronized (coordinator) {
             if (closed) throw new IllegalStateException("Delivery is closed");
+            if (parallel != null && !parallel.available(session)) {
+                defer(ViewerLog.Event.SESSION_LIMIT, session);
+                requestClose(session, ParallelOutput.OVERLOADED);
+                return;
+            }
             if (grants != null) {
                 var identity =
                         (ViewerHandshake.Identity)
                                 session.getAttributes().get(ViewerHandshake.IDENTITY);
                 grants.register(session, identity);
             }
-            writersBySession.computeIfAbsent(
+            var writer = writersBySession.computeIfAbsent(
                     session,
                     ignored ->
                             new OutboundWriter(
                                     session,
                                     driver,
                                     settings,
-                                    (writer, failure) ->
-                                            handleWriteFailure(session, writer, failure),
+                                    (failedWriter, failure) ->
+                                            handleWriteFailure(session, failedWriter, failure),
                                     grants));
+            if (parallel != null) parallel.register(session, writer);
         }
     }
 
@@ -137,6 +159,7 @@ public class SnapshotBroadcaster implements AutoCloseable {
             BooleanSupplier permitted,
             AccessGrant grant) {
         synchronized (coordinator) {
+            if (parallel != null && !parallel.registered(session)) return Admission.FAILED;
             if (!permitted.getAsBoolean()) {
                 return Admission.REFUSED;
             }
@@ -146,11 +169,16 @@ public class SnapshotBroadcaster implements AutoCloseable {
             }
             List<OutboundQueue.Frame> opening;
             try {
+                if (parallel != null) OutputCapture.check(snapshot.orElseThrow(), settings.execution());
                 opening =
                         settings.recovery().openingMessages(snapshot.orElseThrow()).stream()
                                 .map(this::frame)
                                 .toList();
             } catch (RuntimeException failure) {
+                if (parallel != null) {
+                    preparationFailed(session, 2, failure, ViewerLog.Event.OPENING);
+                    return Admission.FAILED;
+                }
                 defer(ViewerLog.Event.OPENING, session);
                 removeSession(session);
                 return Admission.FAILED;
@@ -166,7 +194,7 @@ public class SnapshotBroadcaster implements AutoCloseable {
             }
             subscriptions.add(session, viewId, entityId);
             var admitted = scoped(session, new ViewResource(viewId, entityId), opening);
-            enqueue(session, writer -> writer.enqueueProtected(admitted));
+            protectedFrames(session, admitted);
             return Admission.ADMITTED;
         }
     }
@@ -223,6 +251,7 @@ public class SnapshotBroadcaster implements AutoCloseable {
             grants.remove(session);
         }
         synchronized (coordinator) {
+            if (parallel != null) parallel.remove(session);
             OutboundWriter writer = writersBySession.remove(session);
             if (writer != null) {
                 writer.stop();
@@ -240,6 +269,10 @@ public class SnapshotBroadcaster implements AutoCloseable {
 
     private void sendUpdate(ViewCoordinator.Snapshot snapshot) {
         var recipients = subscriptions.recipients(snapshot.viewId(), snapshot.entityId());
+        if (parallel != null) {
+            parallel.update(snapshot, recipients);
+            return;
+        }
         OutboundQueue.Frame shared;
         try {
             shared = frame(ViewUpdate.from(snapshot));
@@ -272,10 +305,24 @@ public class SnapshotBroadcaster implements AutoCloseable {
     }
 
     private OutboundQueue.Frame frame(Object message) {
-        return new OutboundQueue.Frame(objectMapper.writeValueAsString(message));
+        return codec == null ? new OutboundQueue.Frame(objectMapper.writeValueAsString(message)) : codec.encode(message);
+    }
+
+    private void protectedFrames(WebSocketSession session, List<OutboundQueue.Frame> frames) {
+        if (parallel != null) parallel.protectedFrames(session, frames);
+        else enqueue(session, writer -> writer.enqueueProtected(frames));
     }
 
     private void sendProtected(WebSocketSession session, List<Object> messages) {
+        if (parallel != null) {
+            if (!parallel.registered(session)) return;
+            try {
+                protectedFrames(session, scoped(session, null, messages.stream().map(this::frame).toList()));
+            } catch (RuntimeException failure) {
+                preparationFailed(session, messages.size(), failure, ViewerLog.Event.ENQUEUE);
+            }
+            return;
+        }
         enqueue(
                 session,
                 writer ->
@@ -334,6 +381,43 @@ public class SnapshotBroadcaster implements AutoCloseable {
         }
     }
 
+    private void preparationFailed(WebSocketSession session, int slots, RuntimeException exception, ViewerLog.Event fallback) {
+        if (exception instanceof OutputCapture.Limit) {
+            parallel.fail(session, new ParallelOutput.Failure(ParallelOutput.OVERLOADED, ViewerLog.Event.CAPTURE_LIMIT));
+            return;
+        }
+        var failure = exception instanceof PreparedOutputCodec.TooLarge
+                ? new ParallelOutput.Failure(ParallelOutput.OVERLOADED, ViewerLog.Event.PREPARED_LIMIT)
+                : new ParallelOutput.Failure(CloseStatus.SERVER_ERROR, fallback);
+        parallel.failedOperation(session, slots, grants == null ? null : grants.capture(session, null), failure);
+    }
+
+    private void outputFailed(WebSocketSession session, OutboundWriter writer, ParallelOutput.Failure failure) {
+        writer.stop();
+        defer(failure.event(), session);
+        // Cleanup must never make an encoder wait for the coordinator. The old writer identifies
+        // the exact incarnation if a transport callback cleaned up before this deferred turn.
+        try {
+            driver.execute(() -> {
+                synchronized (coordinator) {
+                    if (writersBySession.get(session) != writer) return;
+                    removeSession(session);
+                    requestClose(session, failure.status());
+                }
+            });
+        } catch (RejectedExecutionException stopped) {
+            requestClose(session, failure.status());
+        }
+    }
+
+    ParallelOutput.Metrics outputMetrics() {
+        return parallel == null ? ParallelOutput.Metrics.INLINE : parallel.metrics();
+    }
+
+    void resetOutputMetrics() {
+        if (parallel != null) parallel.resetMetrics();
+    }
+
     private void defer(ViewerLog.Event event, WebSocketSession session) {
         log.deferred(event, ViewerConnections.reference(log, session));
     }
@@ -343,21 +427,24 @@ public class SnapshotBroadcaster implements AutoCloseable {
     }
 
     @Override
-    public void close() {
+    public synchronized void close() {
+        if (shutdownComplete) return;
         synchronized (coordinator) {
-            if (closed) return;
-            closed = true;
-            if (renewals != null) {
-                renewals.close();
+            if (!closed) {
+                closed = true;
+                if (renewals != null) renewals.close();
+                for (OutboundWriter writer : writersBySession.values()) writer.stop();
+                writersBySession.clear();
+                subscriptions.clear();
+                detach.run();
             }
-            for (OutboundWriter writer : writersBySession.values()) {
-                writer.stop();
-            }
-            writersBySession.clear();
-            subscriptions.clear();
-            detach.run();
+        }
+        try {
+            if (parallel != null) parallel.close();
+        } finally {
             driver.close();
         }
+        shutdownComplete = true;
     }
 
     private record SubscriptionResponse(String type, String viewId, String entityId) {}

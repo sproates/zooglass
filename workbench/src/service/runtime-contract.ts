@@ -37,6 +37,18 @@ export interface RuntimeView {
       };
 }
 
+export type OutputExecution =
+  | { mode: "inline" }
+  | {
+      mode: "parallelOutput";
+      workers: number;
+      maxSessions: number;
+      pendingMessagesPerSession: number;
+      maxSnapshotNodes: number;
+      maxSnapshotUtf16Units: number;
+      maxPreparedBytes: number;
+    };
+
 export interface RuntimeConfiguration {
   contractVersion: 2;
   storage: "memory" | "sqlite";
@@ -54,4 +66,11 @@ export interface RuntimeConfiguration {
     };
   }[];
   views: RuntimeView[];
+  delivery?: {
+    recovery?: "freshSnapshot";
+    slowClient?: "disconnectOnOverflow" | "coalesceLatestState";
+    maxQueuedMessages?: number;
+    maxQueuedBytes?: number;
+    execution?: OutputExecution;
+  };
 }

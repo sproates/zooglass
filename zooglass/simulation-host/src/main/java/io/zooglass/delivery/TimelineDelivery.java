@@ -36,6 +36,8 @@ public final class TimelineDelivery implements DeliveryDriver {
     }
 
     public SnapshotBroadcaster broadcaster(ObjectMapper json, ViewCoordinator runtime) {
+        if (runtime.delivery().execution().parallelOutput())
+            throw new IllegalArgumentException("Timeline delivery cannot start a native output pool");
         return new SnapshotBroadcaster(json, runtime, new AdmissionAccess(), this);
     }
 

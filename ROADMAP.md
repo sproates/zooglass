@@ -100,12 +100,16 @@ delivery date:
   six attempts but was inconclusive. The accepted
   [measurement correction](workbench/docs/multicore-correction-20261128.md) also
   stopped at its headroom screening gate; the concurrency refactor remains gated.
-  A [proposed pipeline strategy](docs/design/multicore-pipeline-strategy.md)
+  An [accepted pipeline strategy](docs/design/multicore-pipeline-strategy.md)
   prioritises bounded parallel live-frame encoding and a shorter ordered commit
-  path. Its [proposed delivery contract](docs/design/multicore-delivery-contract.md)
+  path. Its [accepted delivery contract](docs/design/multicore-delivery-contract.md)
   makes the additional pending-work limits and changed overload behaviour explicit.
-  Entity preparation remains a separate candidate. No scaling
-  result is claimed. Broader HA profiles and distributing work across machines
+  The [component invocation](workbench/evidence/output-component-20261128.md)
+  stopped below its minimum measured duration before any worker comparison.
+  The [revised component experiment](workbench/evidence/output-component-v2-20261128.md)
+  completed all 27 processes with correct results, but both worker modes regressed
+  and neither qualifies for real-service performance qualification.
+  Entity preparation remains a separate candidate. No scaling result is claimed. Broader HA profiles and distributing work across machines
   remain separate decisions.
 
 Broader replay, query and distributed-storage

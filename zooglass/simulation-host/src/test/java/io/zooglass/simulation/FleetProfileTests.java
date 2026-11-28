@@ -17,6 +17,22 @@ import tools.jackson.databind.node.ObjectNode;
 
 class FleetProfileTests {
     @Test
+    void refusesNativeOutputPoolAcrossTimelineProfiles() {
+        var config = configuration();
+        config.set("delivery", JSON.readTree("""
+                {"execution":{"mode":"parallelOutput","workers":4,"maxSessions":16,
+                "pendingMessagesPerSession":8,"maxSnapshotNodes":32768,
+                "maxSnapshotUtf16Units":262144,"maxPreparedBytes":1048576}}
+                """));
+        assertThat(profile(config)).isEqualTo("unsupported");
+        var decoded = TimelineRuntime.inspectConfiguration(JSON.writeValueAsString(config));
+        assertThat(io.zooglass.runtime.StaticViewsTimelineProfile.inspect(decoded))
+                .anyMatch(issue -> issue.path().equals("$.delivery.execution"));
+        assertThat(io.zooglass.runtime.StaticRecoveryTimelineProfile.inspect(decoded))
+                .anyMatch(issue -> issue.path().equals("$.delivery.execution"));
+    }
+
+    @Test
     void admitsTheBoundedFleetAndSingleSequenceFieldsWithoutChangingReceiptAgeProfiles() {
         assertThat(profile(configuration())).isEqualTo(TimelineProfile.MEMORY_SEQUENCE_FLEET);
         var single = configuration();

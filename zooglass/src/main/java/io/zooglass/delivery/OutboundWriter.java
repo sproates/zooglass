@@ -33,17 +33,25 @@ final class OutboundWriter {
     }
 
     OutboundQueue.Admission enqueueProtected(List<OutboundQueue.Frame> batch) {
-        discardSuperseded();
-        var admitted = queue.offerProtected(batch);
+        var admitted = offerProtected(batch);
         if (admitted == OutboundQueue.Admission.ACCEPTED) wake();
         return admitted;
     }
 
     OutboundQueue.Admission enqueueUpdate(long generation, OutboundQueue.Frame frame) {
-        discardSuperseded();
-        var admitted = queue.offerUpdate(generation, frame);
+        var admitted = offerUpdate(generation, frame);
         if (admitted == OutboundQueue.Admission.ACCEPTED) wake();
         return admitted;
+    }
+
+    OutboundQueue.Admission offerProtected(List<OutboundQueue.Frame> batch) {
+        discardSuperseded();
+        return queue.offerProtected(batch);
+    }
+
+    OutboundQueue.Admission offerUpdate(long generation, OutboundQueue.Frame frame) {
+        discardSuperseded();
+        return queue.offerUpdate(generation, frame);
     }
 
     private void discardSuperseded() {
@@ -59,7 +67,7 @@ final class OutboundWriter {
         driver.stop();
     }
 
-    private void wake() {
+    void wake() {
         synchronized (this) {
             if (stopped || scheduled || inFlight != null) return;
             scheduled = true;

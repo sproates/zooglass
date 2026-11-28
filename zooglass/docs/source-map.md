@@ -302,6 +302,32 @@ flowchart LR
 See the [operator guide](operational-logging.md) for event meanings and the explicit
 boundary between ZooGlass records and framework/vendor logging.
 
+## Experimental parallel output ownership
+
+On the multicore integration branch, `RuntimeConfiguration.OutputExecution`
+selects inline output or the explicitly bounded `parallelOutput` implementation.
+`ParallelOutputProfile` rejects unsupported storage and strategy combinations;
+timeline profile admission rejects native output workers. Inline serialization is
+unchanged, and no performance qualification is implied.
+
+```mermaid
+flowchart LR
+  config["runtime/RuntimeConfiguration.java"] -->|limits and profile| profile["runtime/ParallelOutputProfile.java"]
+  broadcaster["delivery/SnapshotBroadcaster.java"] -->|detached snapshots and ordered controls| pending["delivery/ParallelOutput.java"]
+  pending -->|owned graph bounds| capture["delivery/OutputCapture.java"]
+  pending -->|bounded jobs| workers["delivery/OutputWorkers.java"]
+  workers -->|public conversion and bounded serialization| codec["delivery/PreparedOutputCodec.java"]
+  codec -->|prepared frame or terminal result| pending
+  pending -->|ordered exact-byte admission| writer["delivery/OutboundWriter.java"]
+  writer -->|existing queue policy| queue["delivery/OutboundQueue.java"]
+```
+
+Pending quotas include retiring sessions until owned work stops. A resource job
+shares one result between reserved recipients. Workers cannot read live runtime
+state or send to sockets. Completion admits a contiguous prefix and wakes writers
+outside the pending-state lock. The additional preparation allowance deliberately
+changes overload timing; it is separate from the ready queue's exact byte budget.
+
 ## Application, snapshots and delivery
 
 `ZooGlassApplication` starts Spring and WebSocket support. `runtime/RuntimeEndpoints`

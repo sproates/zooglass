@@ -25,6 +25,11 @@ public final class ViewerLog {
         REQUEST("delivery.failed", Level.WARN, "requestFailed", "Could not process a viewer request.", "request", "unexpected"),
         CLOSE("delivery.failed", Level.WARN, "closeFailed", "Could not complete a transport close.", "close", "transport"),
         FULL("delivery.close_requested", Level.WARN, "queueFull", "Queue admission returned FULL; requested closure."),
+        PENDING_FULL("delivery.close_requested", Level.WARN, "pendingFull", "Pending output quota exhausted."),
+        CAPTURE_LIMIT("delivery.close_requested", Level.WARN, "captureLimit", "Output capture exceeded its representation limit."),
+        PREPARED_LIMIT("delivery.close_requested", Level.WARN, "preparedLimit", "Encoded output exceeded its preparation limit."),
+        SESSION_LIMIT("delivery.close_requested", Level.WARN, "sessionLimit", "Output session quota exhausted."),
+        OUTPUT_EXECUTOR("delivery.failed", Level.ERROR, "outputExecutor", "Output executor unavailable.", "update", "unexpected"),
         TOO_LARGE("delivery.close_requested", Level.WARN, "tooLarge", "Protected batch or frame exceeded queue capacity; requested closure."),
         WRITE("delivery.close_requested", Level.WARN, "writerFailed", "The outbound writer failed and requested closure.");
 

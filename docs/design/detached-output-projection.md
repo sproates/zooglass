@@ -162,3 +162,6 @@ subsequent multicore proposal must identify useful independent work whose cost
 exceeds capture, dispatch and ordering overhead. If there is no such evidence,
 report that limitation rather than start another worker campaign automatically.
 The existing real-service qualification gate remains separate and unchanged.
+
+The [proposed finite cost protocol](projection-cost-comparison.md) specifies the
+original/projected comparison. It requires separate acceptance before execution.

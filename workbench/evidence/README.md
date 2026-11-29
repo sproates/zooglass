@@ -209,3 +209,9 @@ python3 -m unittest discover -s test -p evidence_archive_test.py
 
 Packing preserves exact file bytes with fixed archive metadata, excludes no files,
 and rejects symlinks. Review source contents before publishing an archive.
+
+## Inline projection cost comparison
+
+The [29 November manifest](projection-cost-20261129.md) records the completed
+matched inline comparison, Release asset and artifact/checksum identities. This
+component result is separate from deterministic timeline and service qualification.

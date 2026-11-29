@@ -20,9 +20,11 @@ experiment. [PR #221](https://github.com/sproates/zooglass/pull/221) completed t
 component experiment correctly but neither worker arm qualified. The
 [retained results](https://github.com/sproates/zooglass/blob/7c741d026dc354ce0a9f6b6e1eab44fb4376ab1d/workbench/evidence/output-component-v2-20261128.md)
 show regressions in every workload. The implementation remains unmerged; stop
-this candidate before real-service qualification. The proposed next design is
-[direct detached public projection](detached-output-projection.md). Historical
-priorities below record the experiment, not authority to repeat it.
+this candidate before real-service qualification. The subsequent
+[direct detached public projection](detached-output-projection.md) passed its
+[inline cost comparison](../../workbench/docs/projection-cost-20261129.md).
+Further parallelism work on this output path is stopped. Historical priorities
+below record the experiment, not authority to repeat it.
 
 ## What is serial today
 

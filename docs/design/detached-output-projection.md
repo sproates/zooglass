@@ -3,8 +3,9 @@
 Status: accepted through [PR #222](https://github.com/sproates/zooglass/pull/222),
 29 November 2026. This design follows the completed
 [output component experiment](https://github.com/sproates/zooglass/blob/7c741d026dc354ce0a9f6b6e1eab44fb4376ab1d/workbench/evidence/output-component-v2-20261128.md).
-The synchronous implementation is under review against the multicore integration branch.
-No measurement or performance gain is claimed here.
+The synchronous implementation and its [completed cost comparison](../../workbench/docs/projection-cost-20261129.md)
+are merged into the integration branch. The component gate passed; this is not
+a multicore-scaling or end-to-end service-throughput result.
 
 ## What the experiment changed
 
@@ -164,5 +165,5 @@ exceeds capture, dispatch and ordering overhead. If there is no such evidence,
 report that limitation rather than start another worker campaign automatically.
 The existing real-service qualification gate remains separate and unchanged.
 
-The [proposed finite cost protocol](projection-cost-comparison.md) specifies the
-original/projected comparison. It requires separate acceptance before execution.
+The [accepted finite cost protocol](projection-cost-comparison.md) specifies the
+completed original/projected comparison. No further invocation is authorised.

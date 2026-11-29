@@ -6,8 +6,10 @@ This is a **new opt-in delivery contract**, not a transparent optimisation of th
 existing queue. The [implementation experiment](https://github.com/sproates/zooglass/pull/221)
 remains unmerged and found no qualifying candidate under its separately accepted
 128-batch amendment. The original protocol below is retained as the historical
-contract; it does not authorise another invocation. See the proposed
-[copy-reduction design](detached-output-projection.md) for the next decision.
+contract; it does not authorise another invocation. Further work on this parallel
+output candidate is stopped. The subsequent synchronous
+[copy reduction](detached-output-projection.md) passed its
+[component comparison](../../workbench/docs/projection-cost-20261129.md).
 
 ## The decision
 

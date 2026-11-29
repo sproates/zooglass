@@ -100,17 +100,20 @@ delivery date:
   six attempts but was inconclusive. The accepted
   [measurement correction](workbench/docs/multicore-correction-20261128.md) also
   stopped at its headroom screening gate; the concurrency refactor remains gated.
-  A [proposed pipeline strategy](docs/design/multicore-pipeline-strategy.md)
-  prioritises bounded parallel live-frame encoding and a shorter ordered commit
+  A subsequent [pipeline experiment](docs/design/multicore-pipeline-strategy.md)
+  investigated bounded parallel live-frame encoding and a shorter ordered commit
   path. Its [accepted delivery contract](docs/design/multicore-delivery-contract.md)
   makes the additional pending-work limits and changed overload behaviour explicit.
   The completed [component experiment](https://github.com/sproates/zooglass/pull/221)
   found no qualifying worker configuration. The accepted
   [copy-reduction design](docs/design/detached-output-projection.md) removes redundant
-  public-output copying before further concurrency decisions; its synchronous
-  implementation is under review, with no measured gain claimed.
-  Entity preparation remains a separate candidate. No scaling
-  result is claimed. Broader HA profiles and distributing work across machines
+  public-output copying. Its synchronous implementation passed the
+  [fixed component comparison](workbench/docs/projection-cost-20261129.md):
+  balanced-history median elapsed time fell 10.98% and counted allocations fell
+  19.72%. Latest-value results were mixed. Further parallelism work on this output
+  path is stopped; the unsuccessful worker implementation remains unmerged.
+  Entity preparation remains a separate, gated candidate. Neither multicore
+  scaling nor end-to-end service throughput is established by this result. Broader HA profiles and distributing work across machines
   remain separate decisions.
 
 Broader replay, query and distributed-storage

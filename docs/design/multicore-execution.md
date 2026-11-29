@@ -5,10 +5,13 @@ The first [feasibility diagnostic](../../workbench/docs/multicore-feasibility.md
 completed its six local attempts with an [inconclusive result](../../workbench/docs/multicore-feasibility-20261128.md).
 The concurrency refactor remains gated. No multicore execution capability or scaling result is delivered.
 
-A [proposed pipeline strategy](multicore-pipeline-strategy.md) reassesses where
-cores can contribute, prioritising ordered capture and parallel live-frame
-encoding before entity preparation. It does not change the retained diagnostic
-results or authorise the preparation refactor.
+The subsequent [pipeline experiment](multicore-pipeline-strategy.md) found no
+qualifying parallel-output candidate. Its worker implementation remains unmerged,
+and that output-path investigation is closed. A separate [direct projection change](detached-output-projection.md)
+passed its [inline component comparison](../../workbench/docs/projection-cost-20261129.md)
+and is retained without a concurrency claim. The entity-preparation design below
+remains unimplemented and gated; neither result authorises its implementation or
+another performance campaign.
 
 ## Outcome
 

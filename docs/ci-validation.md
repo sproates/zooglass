@@ -1,7 +1,8 @@
 # CI checks
 
-CI runs when a pull request is opened or updated. It uses the changed files to
-choose the checks needed. Documentation edits don't need browser tests.
+CI runs when a pull request is opened, reopened, receives commits or changes its
+target branch. It uses the changed files to choose the checks needed. Documentation
+edits don't need browser tests.
 
 ## Branch shortcuts
 
@@ -55,3 +56,24 @@ In GitHub Actions, open **Validation**, choose **Run workflow**, select the bran
 and leave the scope as **full**. This works even on shortcut branches.
 
 Manual runs report `manual-validation`; they don't replace a PR's required gate.
+
+## PR text edits and failure diagnosis
+
+Editing a PR title or description without changing its target branch starts no
+validation runners and does not cancel an active validation run. GitHub still
+records the event as a skipped workflow under its own concurrency group. The gate
+name expression selects `metadata-validation`, and GitHub can display that expression
+unevaluated for a skipped job. Neither name is `validation-gate`, so the skipped
+event cannot replace the required check.
+Target-branch changes still validate the new comparison, including moves to main.
+Edits with no recognised title/body change also retain validation.
+
+This separation matters because GitHub treats [skipped jobs as passing](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-jobs-with-conditions).
+Manual runs continue to use their separate `manual-validation` check.
+
+Before pushing an exception-handling change, include existing storage, access,
+request-error and cleanup tests around that boundary, not just its new tests.
+When CI fails, inspect the failed step and its evidence before retrying. Distinguish
+a product regression, test synchronisation error and external-service failure;
+a timeout by itself does not establish a flaky test. Keep assertions and required
+checks intact. Superseded or metadata-skipped runs are not test failures.

@@ -19,16 +19,19 @@ permissions:
   contents: read
 
 concurrency:
-  group: validation-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  # Metadata edits must neither cancel nor queue ahead of code validation.
+  group: validation-${{ github.event_name }}-${{ (github.event_name == 'pull_request' && github.event.action == 'edited' && !github.event.changes.base && (github.event.changes.title || github.event.changes.body)) && format('metadata-{0}', github.run_id) || github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   select:
-    # no-ci starts no runners. Main PRs and explicit manual runs always take precedence.
+    # Title/body-only edits start no runners. Retargeting still validates.
+    # Main PRs and explicit manual runs override branch shortcuts.
     if: >-
-      github.event_name == 'workflow_dispatch' || github.base_ref == 'main' ||
-      (!contains(format('/{0}/', github.head_ref), '/no-ci/') &&
-       !contains(format('/{0}/', github.base_ref), '/no-ci/'))
+      !(github.event_name == 'pull_request' && github.event.action == 'edited' && !github.event.changes.base && (github.event.changes.title || github.event.changes.body)) &&
+      (github.event_name == 'workflow_dispatch' || github.base_ref == 'main' ||
+       (!contains(format('/{0}/', github.head_ref), '/no-ci/') &&
+        !contains(format('/{0}/', github.base_ref), '/no-ci/')))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -66,8 +69,9 @@ jobs:
       plan: ${{ needs.select.outputs.plan }}
 
   validation-gate:
-    # Manual selected runs must never satisfy the PR's required gate context.
-    name: ${{ github.event_name == 'workflow_dispatch' && 'manual-validation' || 'validation-gate' }}
+    # Skipped jobs count as passing: metadata edits need a different check name.
+    # Manual runs also never satisfy the PR's required gate context.
+    name: ${{ github.event_name == 'workflow_dispatch' && 'manual-validation' || (github.event_name == 'pull_request' && github.event.action == 'edited' && !github.event.changes.base && (github.event.changes.title || github.event.changes.body)) && 'metadata-validation' || 'validation-gate' }}
     needs: [select, java, workbench]
     if: always() && needs.select.result != 'skipped'
     runs-on: ubuntu-latest

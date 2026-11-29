@@ -141,5 +141,5 @@ The [category designs and support comparison](docs/design/integrations/support-p
 cover seven incoming system categories and three consumer roles. They are accepted
 designs, not verified connectors. The first support delivery is a bounded
 [Node publication client and durable-outbox example](docs/design/integrations/publication-client.md).
-Its shared JSON/package foundation is in review; the publication API and example
-remain unimplemented. No external provider or public package release is selected.
+Its shared JSON/package foundation is delivered. The publication API is implemented
+and under review; the durable application/outbox example remains next. No external provider or public package release is selected.

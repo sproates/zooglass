@@ -2,8 +2,9 @@
 
 Accepted first implementation design, following the
 [support comparison](https://github.com/sproates/zooglass/blob/445e175/docs/design/integrations/support-priorities.md).
-The shared JSON/package foundation is in [PR #239](https://github.com/sproates/zooglass/pull/239).
-The publication API and durable outbox example are not implemented yet. Runtime
+The shared JSON/package foundation was delivered in [PR #239](https://github.com/sproates/zooglass/pull/239).
+The [publication API](../../../clients/node/README.md) is implemented and under review.
+The durable outbox example is not implemented yet. Runtime
 contract baseline: `299348c`.
 
 Deliver a small Node/TypeScript client for standalone SQLite publication and a

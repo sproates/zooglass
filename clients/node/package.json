@@ -7,6 +7,10 @@
     "node": ">=26 <27"
   },
   "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
     "./internal/lossless": {
       "types": "./dist/lossless.d.ts",
       "import": "./dist/lossless.js"
@@ -21,6 +25,10 @@
   },
   "devDependencies": {
     "@types/node": "^26.0.0",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "@types/ws": "8.18.2"
+  },
+  "dependencies": {
+    "ws": "8.22.0"
   }
 }

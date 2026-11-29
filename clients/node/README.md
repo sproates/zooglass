@@ -22,6 +22,8 @@ Build output is ignored by Git. Source, manifests and executed output are covere
 by current HA preparation; timeline identity includes the resolved parser bytes.
 Old timeline evidence will correctly fail strict identity comparison after this
 move. Historical evidence and its format-1 HA audit inventory remain unchanged.
+The [resumable performance campaign](../../workbench/docs/performance-campaign.md)
+includes this entire package directory in its installed-dependency hash.
 
 ## Source map
 
@@ -32,4 +34,5 @@ flowchart LR
     manifest["workbench/src/timeline/manifest.ts"] -->|hash executed parser| parser
     fixture["workbench/src/ha-fixture/client-package.ts"] -->|stage built package for isolated sidecar| parser
     prepared["workbench/src/ha-cases/prepared.ts"] -->|seal package source and runtime| parser
+    campaign["workbench/src/benchmark/campaign/identity.ts"] -->|hash repository-local package tree| parser
 ```

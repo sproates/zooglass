@@ -1,9 +1,10 @@
 # Publication client and outbox contract
 
-Proposed first implementation design, following the
+Accepted first implementation design, following the
 [support comparison](https://github.com/sproates/zooglass/blob/445e175/docs/design/integrations/support-priorities.md).
-No library or example is implemented;
-this proposal requires acceptance before implementation. Runtime baseline: `299348c`.
+The shared JSON/package foundation is in [PR #239](https://github.com/sproates/zooglass/pull/239).
+The publication API and durable outbox example are not implemented yet. Runtime
+contract baseline: `299348c`.
 
 Deliver a small Node/TypeScript client for standalone SQLite publication and a
 separate application-owned durable-outbox example. The client handles bounded
@@ -18,13 +19,13 @@ Propose `clients/node/` for a repository-local ESM package, and
 initially. Export through a deliberate package entry point; no imports from Workbench
 scenario modules. Public registry publication and browser support are separate work.
 
-| Existing code | Decision |
-| --- | --- |
-| `workbench/src/execution/publication-receipt.ts` | Keep as a scenario helper. It reserialises events and checks broad statuses; do not export it as a durable SDK. |
-| `workbench/src/service/ha/producer.ts` | Reuse the immutable-input, bounded-attempt and identity-check patterns. Keep its hello/incarnation/generation/PostgreSQL protocol and public API unchanged. |
-| `workbench/src/service/ha/transport.ts` | Use its bounded frames, fatal UTF-8 and cleanup tests as references. It negotiates an HA profile, so do not make the standalone client depend on it. |
-| `workbench/src/service/ha/recovery.ts` | Keep HA behaviour. A small standalone attempt loop owns its own terminal/transient classification; no general recovery framework is needed. |
-| `workbench/src/json/lossless.ts` | Extract the pure bounded exact-JSON implementation once into the client package with an internal export for Workbench. Keep the old Workbench path as a forwarding module so Decimal identity and existing imports survive. Preserve parser semantics and tests. |
+| Existing code                                    | Decision                                                                                                                                                                                                                                                         |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `workbench/src/execution/publication-receipt.ts` | Keep as a scenario helper. It reserialises events and checks broad statuses; do not export it as a durable SDK.                                                                                                                                                  |
+| `workbench/src/service/ha/producer.ts`           | Reuse the immutable-input, bounded-attempt and identity-check patterns. Keep its hello/incarnation/generation/PostgreSQL protocol and public API unchanged.                                                                                                      |
+| `workbench/src/service/ha/transport.ts`          | Use its bounded frames, fatal UTF-8 and cleanup tests as references. It negotiates an HA profile, so do not make the standalone client depend on it.                                                                                                             |
+| `workbench/src/service/ha/recovery.ts`           | Keep HA behaviour. A small standalone attempt loop owns its own terminal/transient classification; no general recovery framework is needed.                                                                                                                      |
+| `workbench/src/json/lossless.ts`                 | Extract the pure bounded exact-JSON implementation once into the client package with an internal export for Workbench. Keep the old Workbench path as a forwarding module so Decimal identity and existing imports survive. Preserve parser semantics and tests. |
 
 Before moving JSON code, check every caller and the build/test dependency graph.
 The client package must build before Workbench imports its output; update repository

@@ -18,7 +18,7 @@ import {
   loadavg,
   freemem,
 } from "node:os";
-import { join, relative, resolve, isAbsolute } from "node:path";
+import { dirname, join, relative, resolve, isAbsolute } from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
@@ -51,7 +51,30 @@ export async function treeHash(
   root: string,
   checkpoint = noCheckpoint,
 ): Promise<string> {
-  const base = await realpath(root);
+  return hashInstalledTree(await realpath(root), checkpoint);
+}
+
+/** npm links this repository-local dependency. Seal its tree as a second root. */
+export async function installedDependenciesHash(
+  workbench: string,
+  checkpoint = noCheckpoint,
+): Promise<string> {
+  const repositoryWorkbench = await realpath(workbench);
+  const base = await realpath(join(repositoryWorkbench, "node_modules"));
+  const link = join(base, "@zooglass/node");
+  const target = join(dirname(repositoryWorkbench), "clients/node");
+  if ((await realpath(link)) !== target)
+    throw new Error(
+      "Installed @zooglass/node must resolve to this checkout's clients/node",
+    );
+  return hashInstalledTree(base, checkpoint, { link, target });
+}
+
+async function hashInstalledTree(
+  base: string,
+  checkpoint: Checkpoint,
+  client?: { link: string; target: string },
+): Promise<string> {
   async function visit(path: string): Promise<string> {
     const entries = await readdir(path, { withFileTypes: true });
     const records: string[][] = [];
@@ -61,7 +84,17 @@ export async function treeHash(
       await checkpoint();
       const child = join(path, entry.name);
       if (entry.isSymbolicLink()) {
-        const target = relative(base, await realpath(child));
+        const resolved = await realpath(child);
+        if (child === client?.link && resolved === client.target) {
+          records.push([
+            entry.name,
+            "repository-package",
+            await readlink(child),
+            await treeHash(resolved, checkpoint),
+          ]);
+          continue;
+        }
+        const target = relative(base, resolved);
         if (target === ".." || target.startsWith("../") || isAbsolute(target))
           throw new Error(
             "Executable input link leaves the frozen tree: " + child,
@@ -133,8 +166,8 @@ export async function executionIdentity(
       checkpoint,
     ),
     dependencyLock: digest(lock),
-    dependencies: await treeHash(
-      join(workbenchDirectory, "node_modules"),
+    dependencies: await installedDependenciesHash(
+      workbenchDirectory,
       checkpoint,
     ),
     node: process.version,

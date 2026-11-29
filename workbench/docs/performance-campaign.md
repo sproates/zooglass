@@ -18,6 +18,8 @@ JAR, code, dependencies and JVM settings unchanged across sessions.
 From `workbench/`:
 
 ```sh
+npm ci
+npm run prepare:client
 npm run prepare:service
 npm run benchmark:campaign -- create /absolute/path/new-campaign \
   --max-attempts 3 \
@@ -34,6 +36,12 @@ identity, versions and hashes separately. Host identity is hashed. Set `JAVA_HOM
 consistently if you use it. The campaign fixes the heap at 512 MiB minimum and
 maximum. Environment flags that can silently change Java or Node execution are
 rejected. Changing recorded inputs or execution identity requires a new campaign.
+
+The dependency hash covers installed Workbench packages. The local
+`@zooglass/node` link must resolve to this checkout's `clients/node`. The hash
+covers that entire directory, including its compiled parser, source and installed
+development dependencies. Changes to any of those files invalidate resume.
+Other links must resolve within the tree being hashed.
 
 The create directory must not exist. Resume uses the same directory. The optional
 attempt count limits this invocation, not the whole campaign. Without it, the

@@ -61,8 +61,10 @@ Manual runs report `manual-validation`; they don't replace a PR's required gate.
 
 Editing a PR title or description without changing its target branch starts no
 validation runners and does not cancel an active validation run. GitHub still
-records the event as a skipped workflow, under its own concurrency group and a
-separate `metadata-validation` check name. It cannot replace `validation-gate`.
+records the event as a skipped workflow under its own concurrency group. The gate
+name expression selects `metadata-validation`, and GitHub can display that expression
+unevaluated for a skipped job. Neither name is `validation-gate`, so the skipped
+event cannot replace the required check.
 Target-branch changes still validate the new comparison, including moves to main.
 Edits with no recognised title/body change also retain validation.
 

@@ -1,6 +1,7 @@
 # Cost of direct public projection
 
-Status: proposed, 29 November 2026. This is the finite cost decision following
+Status: accepted through [PR #224](https://github.com/sproates/zooglass/pull/224),
+29 November 2026. This is the finite cost decision following
 [direct detached projection](detached-output-projection.md). Accept the protocol
 before building and running its measured invocation. No performance gain is
 established by the copy-count correctness test.
@@ -141,3 +142,9 @@ CPU/allocation totals, missing writer completion and interrupted child cleanup.
 Checkpoint the reviewed source, fixtures, expected values and hashes before the
 single invocation. Keep raw archives in Release assets and their manifest/hash in
 Git. This protocol does not authorise merging an implementation or promoting main.
+
+## Completed invocation
+
+The [29 November result](../../workbench/docs/projection-cost-20261129.md) passes
+the predefined component gate. The authorised invocation is complete; it does not
+authorise additional attempts or establish multicore scaling.

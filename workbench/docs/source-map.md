@@ -27,7 +27,7 @@ own folders. These modules use ordinary imports; there is no plugin loading mech
 ## Shared exact JSON dependency
 
 `json/lossless.ts` now forwards to the repository-local
-[Node client foundation](../../clients/node/README.md). It and `timeline/json.ts`
+[Node publication client](../../clients/node/README.md). It and `timeline/json.ts`
 share one `Decimal` constructor. The explicit `prepare:client` setup step builds that dependency
 before TypeScript or tests run. Timeline identity hashes the resolved runtime parser;
 HA fixture staging copies real package files, and format-2 preparation seals the

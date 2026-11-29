@@ -6,7 +6,8 @@ bytes, interprets receipts and retries ambiguous transport failures within finit
 limits. It has no disk store or background queue. The application owns durable
 intent, sequence allocation, required-target policy and recovery decisions.
 
-The SQLite application/outbox example remains future work. This package is private;
+The separate [durable order outbox](../../examples/order-outbox/README.md) demonstrates
+application transactions and crash recovery; its delivery is under review. This package is private;
 it is not published to npm. HA, remote/TLS endpoints, browser use, facts, progress
 and retirement commands are outside this client profile.
 

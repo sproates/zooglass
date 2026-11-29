@@ -1,0 +1,19 @@
+{
+  "name": "zooglass-order-outbox-example",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=26 <27"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@zooglass/node": "file:../../clients/node",
+    "better-sqlite3": "13.2.0"
+  },
+  "devDependencies": {
+    "ws": "8.22.0"
+  }
+}

@@ -3,8 +3,11 @@
 Accepted first implementation design, following the
 [support comparison](https://github.com/sproates/zooglass/blob/445e175/docs/design/integrations/support-priorities.md).
 The shared JSON/package foundation was delivered in [PR #239](https://github.com/sproates/zooglass/pull/239).
-The [publication API](../../../clients/node/README.md) is implemented and under review.
-The durable outbox example is not implemented yet. Runtime
+The [publication API](../../../clients/node/README.md) was delivered in
+[PR #240](https://github.com/sproates/zooglass/pull/240). The separate
+[durable outbox example](../../../examples/order-outbox/README.md) is implemented and
+under review. It pins better-sqlite3 13.2.0, retains finite command evidence to
+capacity and uses exclusive local application database ownership. Runtime
 contract baseline: `299348c`.
 
 Deliver a small Node/TypeScript client for standalone SQLite publication and a

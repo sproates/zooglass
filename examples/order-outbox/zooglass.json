@@ -1,0 +1,20 @@
+{
+  "contractVersion": 2,
+  "storage": "sqlite",
+  "maxStreams": 128,
+  "identityWindow": 1000,
+  "maxHistoryEntries": 1000,
+  "sources": [{ "id": "orders", "epoch": "example-1" }],
+  "views": [
+    {
+      "id": "orders",
+      "fields": {
+        "status": {
+          "sourceId": "orders",
+          "type": "order-status",
+          "mode": "latestBySequence"
+        }
+      }
+    }
+  ]
+}

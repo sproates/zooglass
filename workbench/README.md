@@ -109,8 +109,9 @@ Restart, SQLite and protected serving are not admitted by this timeline profile.
 
 ## Run a scenario
 
-Use Node 26 and install dependencies with `npm ci`, then run `npm run prepare:client`. Connected runs and the full
-test suite also need JDK 25. Run `npm run prepare:service` once before connected
+Use Node 26 and install dependencies with `npm ci`, then run `npm run prepare:client`.
+Core and full test suites also require `npm run prepare:outbox`.
+Connected runs and the full test suite need JDK 25. Run `npm run prepare:service` once before connected
 runs, demos or service tests, and again after changing Java sources, resources or
 dependencies. This explicit Maven build creates `../zooglass/target/zooglass.jar`.
 Preparation may download dependencies; session startup runs `java -jar` and never
@@ -815,8 +816,11 @@ resource framework.
 
 ## Independent core verification
 
-With Node 26 and JDK 25, run `npm ci`, `npm run prepare:client`, `npm run prepare:service`, then
-`npm run test:core`. This command has
+With Node 26 and JDK 25, run `npm ci`, `npm run prepare:client`,
+`npm run prepare:outbox` and `npm run prepare:service`, then `npm run test:core`.
+The [durable order outbox](../examples/order-outbox/README.md) proof in
+`test/order-outbox.test.ts` uses the prepared service JAR and application database binding.
+The core suite has
 no browser build hook and needs no installed browser engines. It includes real
 ZooGlass scenarios, protocol/concurrency checks, controller lifecycle checks,
 and host/bridge checks using Node sockets or controlled clients. Vehicle scenario

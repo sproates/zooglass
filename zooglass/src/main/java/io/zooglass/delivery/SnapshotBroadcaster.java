@@ -3,6 +3,7 @@ package io.zooglass.delivery;
 import io.zooglass.access.AccessGrant;
 import io.zooglass.access.ActiveViewGrants;
 import io.zooglass.access.AdmissionAccess;
+import io.zooglass.api.ViewSnapshot;
 import io.zooglass.access.GrantRenewals;
 import io.zooglass.access.ViewResource;
 import io.zooglass.access.ViewerHandshake;
@@ -21,6 +22,7 @@ import tools.jackson.databind.ObjectMapper;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
@@ -79,7 +81,10 @@ public class SnapshotBroadcaster implements AutoCloseable {
         this.objectMapper = objectMapper;
         this.coordinator = coordinator;
         this.settings = coordinator.delivery();
-        this.detach = coordinator.listen(subscriptions::hasRecipients, this::sendUpdate);
+        this.detach = coordinator.listenProjected(
+                subscriptions::hasRecipients,
+                this::sendUpdate,
+                (viewId, entityId) -> updateFailed(subscriptions.recipients(viewId, entityId)));
         this.renewals = grants == null ? null : new GrantRenewals(grants);
     }
 
@@ -140,7 +145,12 @@ public class SnapshotBroadcaster implements AutoCloseable {
             if (!permitted.getAsBoolean()) {
                 return Admission.REFUSED;
             }
-            var snapshot = coordinator.snapshot(viewId, entityId);
+            Optional<ViewSnapshot> snapshot;
+            try {
+                snapshot = coordinator.projectedSnapshot(viewId, entityId);
+            } catch (ViewCoordinator.SnapshotProjectionFailure failure) {
+                return openingFailed(session);
+            }
             if (snapshot.isEmpty()) {
                 return permitted.getAsBoolean() ? Admission.UNKNOWN_VIEW : Admission.REFUSED;
             }
@@ -151,9 +161,7 @@ public class SnapshotBroadcaster implements AutoCloseable {
                                 .map(this::frame)
                                 .toList();
             } catch (RuntimeException failure) {
-                defer(ViewerLog.Event.OPENING, session);
-                removeSession(session);
-                return Admission.FAILED;
+                return openingFailed(session);
             }
             // Preparation may take time. Admit the ack and baseline only under a current grant.
             if (!permitted.getAsBoolean()) {
@@ -169,6 +177,12 @@ public class SnapshotBroadcaster implements AutoCloseable {
             enqueue(session, writer -> writer.enqueueProtected(admitted));
             return Admission.ADMITTED;
         }
+    }
+
+    private Admission openingFailed(WebSocketSession session) {
+        defer(ViewerLog.Event.OPENING, session);
+        removeSession(session);
+        return Admission.FAILED;
     }
 
     public void refuseSubscription(
@@ -238,17 +252,13 @@ public class SnapshotBroadcaster implements AutoCloseable {
         }
     }
 
-    private void sendUpdate(ViewCoordinator.Snapshot snapshot) {
+    private void sendUpdate(ViewSnapshot snapshot) {
         var recipients = subscriptions.recipients(snapshot.viewId(), snapshot.entityId());
         OutboundQueue.Frame shared;
         try {
             shared = frame(ViewUpdate.from(snapshot));
         } catch (RuntimeException exception) {
-            log.deferred(ViewerLog.Event.UPDATE, null);
-            for (var session : recipients.keySet()) {
-                removeSession(session);
-                requestClose(session, CloseStatus.SERVER_ERROR);
-            }
+            updateFailed(recipients);
             return;
         }
         recipients.forEach(
@@ -265,6 +275,14 @@ public class SnapshotBroadcaster implements AutoCloseable {
                                                                         snapshot.entityId()),
                                                                 List.of(shared))
                                                         .getFirst())));
+    }
+
+    private void updateFailed(Map<WebSocketSession, Long> recipients) {
+        log.deferred(ViewerLog.Event.UPDATE, null);
+        for (var session : recipients.keySet()) {
+            removeSession(session);
+            requestClose(session, CloseStatus.SERVER_ERROR);
+        }
     }
 
     private void send(WebSocketSession session, Object message) {

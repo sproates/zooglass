@@ -2,7 +2,7 @@ package io.zooglass.delivery;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 
-import io.zooglass.runtime.ViewCoordinator;
+import io.zooglass.api.ViewSnapshot;
 
 import java.util.List;
 
@@ -13,7 +13,7 @@ public enum FreshSnapshot {
 
     public static final String MODE = "freshSnapshot";
 
-    List<Object> openingMessages(ViewCoordinator.Snapshot baseline) {
+    List<Object> openingMessages(ViewSnapshot baseline) {
         return List.of(
                 new Acknowledgement("subscribed", baseline.viewId(), baseline.entityId(), MODE),
                 ViewUpdate.from(baseline));

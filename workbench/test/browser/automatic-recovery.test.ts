@@ -12,6 +12,7 @@ import {
 async function fixture(
   timeoutMs = 30_000,
   onRequest?: Parameters<typeof peer>[1],
+  pauseClock = false,
 ) {
   const upstream = await peer(false, onRequest);
   const browser = await startVehicleBrowserSession(upstream.url, {
@@ -29,6 +30,12 @@ async function fixture(
   upstream.snapshot("live-map", { position });
   upstream.snapshot("trip-history", { positions: [position] });
   await browser.page.locator("#history li").waitFor();
+  if (pauseClock) {
+    await browser.page.clock.install({
+      time: new Date("2026-01-01T00:00:00Z"),
+    });
+    await browser.page.clock.pauseAt(new Date("2026-01-01T00:01:00Z"));
+  }
   browser.host.publish({ kind: "expect-data-fault", timeoutMs });
   await browser.page
     .locator("#activity li")
@@ -206,13 +213,16 @@ test(
   "an open replacement connection cannot satisfy recovery without both snapshots",
   { timeout: 15_000 },
   async () => {
-    const f = await fixture(1800);
+    const f = await fixture(1800, undefined, true);
     try {
-      // Hold the browser deadline while arranging the partial recovery; CPU load
-      // must not decide whether the first snapshot arrives before expiry.
-      await f.browser.page.clock.install();
-      await f.browser.page.clock.pauseAt(new Date());
+      // Advancing before the asynchronous close cannot schedule a retry. The
+      // interruption must be observed before advancing its newly created timer.
+      await f.browser.page.clock.runFor(500);
       await f.fault("break");
+      await f.browser.page
+        .locator("#activity li")
+        .filter({ hasText: "Recovery: interrupted" })
+        .waitFor();
       await f.fault("restore");
       await f.browser.page.clock.runFor(500);
       await f.browser.page

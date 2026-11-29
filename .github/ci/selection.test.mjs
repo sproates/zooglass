@@ -348,3 +348,21 @@ test("shared client package changes retain complete validation", () => {
     assert.deepEqual(selected([path]), suites);
   }
 });
+
+test("every fresh Workbench job prepares the local client before running code", () => {
+  const workflow = readFileSync(
+    new URL("../workflows/workbench.yml", import.meta.url),
+    "utf8",
+  );
+  const installs = [...workflow.matchAll(/      - run: npm ci\n/g)];
+  assert.equal(installs.length, 6);
+  for (const install of installs) {
+    assert.ok(
+      workflow
+        .slice(install.index)
+        .startsWith(
+          "      - run: npm ci\n      - run: npm run prepare:client\n",
+        ),
+    );
+  }
+});

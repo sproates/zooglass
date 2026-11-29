@@ -13,6 +13,7 @@ if its executable JAR has not been built from the current Java sources:
 
 ```sh
 npm ci
+npm run prepare:client
 npm run prepare:service
 npm run integrate -- --fast scenarios/vehicle-fleet-contracts.json
 ```

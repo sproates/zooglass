@@ -16,6 +16,7 @@ export async function workbenchIdentity() {
       .filter((name) => extname(name) === extension)
       .map((name) => `scenario/${name}`),
     `service/runtime-configuration${extension}`,
+    `json/lossless${extension}`,
   ].sort();
   for (const name of paths) {
     const bytes = await readFile(join(directory, "..", name));

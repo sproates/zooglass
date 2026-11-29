@@ -7,6 +7,7 @@ import {
   mkdir,
   cp,
   readFile,
+  readdir,
   writeFile,
   appendFile,
   rm,
@@ -36,6 +37,14 @@ test("isolated sidecar imports the staged package and timeline identity seals it
   const fixture = await mkdtemp(join(tmpdir(), "client-package-"));
   try {
     await stageClientPackage(fixture);
+    assert.deepEqual(
+      (await readdir(join(fixture, "node_modules/@zooglass/node"))).sort(),
+      ["dist", "package.json"],
+    );
+    assert.deepEqual(
+      await readdir(join(fixture, "node_modules/@zooglass/node/dist")),
+      ["lossless.js"],
+    );
     await writeFile(join(fixture, "package.json"), '{"type":"module"}');
     for (const dir of ["timeline", "scenario", "service", "json"])
       await mkdir(join(fixture, dir));
@@ -74,10 +83,16 @@ test("isolated sidecar imports the staged package and timeline identity seals it
     const before = (await run()).stdout.trim();
     assert.match(before, /^[a-f0-9]{64}$/);
     await appendFile(
+      join(fixture, "json/lossless.js"),
+      "\n// changed forwarding module\n",
+    );
+    const forwarded = (await run()).stdout.trim();
+    assert.notEqual(forwarded, before);
+    await appendFile(
       join(fixture, "node_modules/@zooglass/node/dist/lossless.js"),
       "\n// changed executed dependency\n",
     );
-    assert.notEqual((await run()).stdout.trim(), before);
+    assert.notEqual((await run()).stdout.trim(), forwarded);
     const manifest = JSON.parse(
       await readFile(
         join(fixture, "node_modules/@zooglass/node/package.json"),

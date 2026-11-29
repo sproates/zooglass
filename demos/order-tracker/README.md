@@ -8,7 +8,7 @@ acceptance case exercises scoped access and revocation over HTTPS/WSS.
 
 ## Run the live demo
 
-From `workbench/`, install dependencies with `npm ci`. Prepare ZooGlass once with
+From `workbench/`, install dependencies with `npm ci`, then run `npm run prepare:client`. Prepare ZooGlass once with
 `npm run prepare:service` if a current `zooglass/target/zooglass.jar` is not already
 available. Preparation is explicit; the demo and its tests never build the service.
 

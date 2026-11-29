@@ -105,7 +105,7 @@ Prepare Java once, then run tests without builds:
 # From zooglass/
 ./mvnw --batch-mode -DskipTests package
 python3 scripts/test-postgresql.py
-# After npm ci in workbench/, using the same prepared JAR:
+# After npm ci and npm run prepare:client in workbench/, using the same prepared JAR:
 python3 scripts/test-postgresql.py --node-client
 ```
 

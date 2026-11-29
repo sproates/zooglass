@@ -67,6 +67,7 @@ root:
 ```sh
 cd workbench
 npm ci
+npm run prepare:client
 npm run prepare:service
 npm run demo -- vehicle-tracker --continuous
 ```

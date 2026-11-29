@@ -13,7 +13,7 @@ evidence. Neither acceptance nor qualification promises a production failover ti
 ## Prepare once, then run
 
 Use JDK 25, Node.js 26, Python 3, OpenSSL and Docker. Install Workbench dependencies
-with `npm ci`. Prepare Java explicitly from `zooglass/`, with no other Maven run
+with `npm ci`, then run `npm run prepare:client`. Prepare Java explicitly from `zooglass/`, with no other Maven run
 using that checkout:
 
 ```sh

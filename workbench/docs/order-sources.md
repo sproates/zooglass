@@ -8,7 +8,7 @@ The [Order design](../../docs/plans/order-tracker.md) describes the complete sco
 
 ## Run the verification
 
-From `workbench`, after `npm ci` and `npm run prepare:service`:
+From `workbench`, after `npm ci`, `npm run prepare:client` and `npm run prepare:service`:
 
 ```sh
 npx tsx --test test/scenarios/order-simulation.test.ts test/scenarios/order-producer-lifecycle.test.ts

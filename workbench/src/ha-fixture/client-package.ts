@@ -17,8 +17,9 @@ export async function stageClientPackage(fixture: string): Promise<void> {
     join(clientPackageRoot, "package.json"),
     join(target, "package.json"),
   );
-  await cp(join(clientPackageRoot, "dist"), join(target, "dist"), {
-    recursive: true,
-    dereference: true,
-  });
+  await mkdir(join(target, "dist"), { recursive: true });
+  await cp(
+    join(clientPackageRoot, "dist/lossless.js"),
+    join(target, "dist/lossless.js"),
+  );
 }

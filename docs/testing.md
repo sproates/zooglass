@@ -268,6 +268,7 @@ From `workbench`:
 
 ```sh
 npm ci
+npm run prepare:client
 npm run prepare:service
 npm run test:coverage
 npx playwright install chromium
@@ -749,7 +750,7 @@ the controlled cases are not substitutes for those integration checks.
 | `npm run test:browser` | Real browser transport and demo rendering integration | Yes | Chromium |
 
 Verified on 25 October 2026 in a fresh checkout before any vehicle build:
-`npm ci`, then `PLAYWRIGHT_BROWSERS_PATH=<fresh-absolute-directory> npm run test:core`.
+`npm ci` and `npm run prepare:client`, then `PLAYWRIGHT_BROWSERS_PATH=<fresh-absolute-directory> npm run test:core`.
 All 95 core tests passed. The temporary browser directory was empty before and
 after the run, and `demos/vehicle-tracker/dist` did not exist before or after.
 No browser executable path or branded channel bypass occurs in the core execution

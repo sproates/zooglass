@@ -57,6 +57,7 @@ From the repository root, install Workbench dependencies:
 ```sh
 cd workbench
 npm ci
+npm run prepare:client
 ```
 
 The [prototype guide](zooglass/README.md) describes the service and
@@ -197,6 +198,7 @@ For Workbench, from the repository root:
 ```sh
 cd workbench
 npm ci
+npm run prepare:client
 npm run prepare:service
 npm run lint
 npm run format:check

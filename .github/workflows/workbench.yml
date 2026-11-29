@@ -38,9 +38,12 @@ jobs:
             zooglass/simulation-host/pom.xml
 
       - run: npm ci
+      - run: npm run prepare:client
       - name: Build ZooGlass once before service tests
         if: fromJSON(inputs.plan).core || (fromJSON(inputs.plan).reconnect && !fromJSON(inputs.plan).browser)
         run: npm run prepare:service
+      - run: npm run test:client
+        if: fromJSON(inputs.plan).static
       - run: npm run lint
         if: fromJSON(inputs.plan).static
       - run: npm run format:check
@@ -100,6 +103,7 @@ jobs:
           cache: maven
           cache-dependency-path: zooglass/pom.xml
       - run: npm ci
+      - run: npm run prepare:client
       - name: Prepare service and launch-only fault agent explicitly
         run: |
           npm run prepare:service
@@ -145,6 +149,7 @@ jobs:
             zooglass/pom.xml
             zooglass/simulation-host/pom.xml
       - run: npm ci
+      - run: npm run prepare:client
       - name: Prepare ZooGlass and simulation host for this shard
         run: npm run prepare:timeline
       - name: Check packaging and Java host behaviour once
@@ -183,6 +188,7 @@ jobs:
           cache: maven
           cache-dependency-path: zooglass/pom.xml
       - run: npm ci
+      - run: npm run prepare:client
       - name: Build ZooGlass once before service tests
         run: npm run prepare:service
       - name: Align container home ownership for Firefox
@@ -227,6 +233,7 @@ jobs:
           cache: maven
           cache-dependency-path: zooglass/pom.xml
       - run: npm ci
+      - run: npm run prepare:client
       - name: Build ZooGlass once before service tests
         run: npm run prepare:service
       - run: npx playwright install chromium
@@ -276,6 +283,7 @@ jobs:
           cache: maven
           cache-dependency-path: zooglass/pom.xml
       - run: npm ci
+      - run: npm run prepare:client
       - name: Build ZooGlass once before service tests
         run: npm run prepare:service
       - name: Align container home ownership for Firefox

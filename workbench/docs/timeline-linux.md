@@ -10,6 +10,7 @@ Use a separate clean checkout with its own dependencies and build outputs:
 ```sh
 docker build --platform=linux/arm64 -f workbench/scripts/linux-timeline.Dockerfile -t zooglass-timeline-linux workbench/scripts
 docker run --rm --platform=linux/arm64 -v /ABSOLUTE/CHECKOUT:/workspace zooglass-timeline-linux npm ci --ignore-scripts
+docker run --rm --platform=linux/arm64 -v /ABSOLUTE/CHECKOUT:/workspace zooglass-timeline-linux npm run prepare:client
 docker run --rm --platform=linux/arm64 -v /ABSOLUTE/CHECKOUT:/workspace zooglass-timeline-linux npm run prepare:timeline
 docker run --rm --platform=linux/arm64 -v /ABSOLUTE/CHECKOUT:/workspace zooglass-timeline-linux npm run test:timeline
 docker run --rm --platform=linux/arm64 -v /ABSOLUTE/CHECKOUT:/workspace -v /ABSOLUTE/NEW_EVIDENCE_PARENT:/evidence zooglass-timeline-linux npm run timeline:document-repeat -- /evidence/campaign

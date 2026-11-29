@@ -1,3 +1,4 @@
+import { clientPackageRoot } from "../ha-fixture/client-package.js";
 import { createHash } from "node:crypto";
 import { execFile } from "node:child_process";
 import { access, readFile, readdir, writeFile } from "node:fs/promises";
@@ -27,7 +28,7 @@ async function files(root: string, extension?: string): Promise<string[]> {
   return result.sort();
 }
 export interface PreparedIdentity {
-  format: 1;
+  format: 2;
   node: string;
   platform: string;
   arch: string;
@@ -54,6 +55,17 @@ async function identity(): Promise<PreparedIdentity> {
       for (const path of [source, output])
         hashes[relative(workbenchRoot, path)] = await sha256(path);
     }
+  }
+  for (const name of [
+    "src/lossless.ts",
+    "dist/lossless.js",
+    "package.json",
+    "package-lock.json",
+    "tsconfig.json",
+  ]) {
+    hashes[`dependency/@zooglass/node/${name}`] = await sha256(
+      join(clientPackageRoot, name),
+    );
   }
   const require = createRequire(import.meta.url),
     ws = dirname(require.resolve("ws/package.json"));
@@ -100,7 +112,7 @@ async function identity(): Promise<PreparedIdentity> {
     timeout: 5000,
   });
   return {
-    format: 1,
+    format: 2,
     node: process.version,
     platform: process.platform,
     arch: process.arch,

@@ -11,9 +11,9 @@
     "prebuild": "node scripts/check-node-version.js",
     "build": "tsc -p tsconfig.json && npm run build:browser",
     "prelint": "node scripts/check-node-version.js",
-    "lint": "eslint . && cd ../demos/vehicle-tracker && eslint . && cd ../order-tracker && eslint . && cd ../live-sports && eslint .",
-    "format": "prettier --write . ../demos/vehicle-tracker ../demos/order-tracker ../demos/live-sports",
-    "format:check": "prettier --check . ../demos/vehicle-tracker ../demos/order-tracker ../demos/live-sports",
+    "lint": "eslint . && cd ../demos/vehicle-tracker && eslint . && cd ../order-tracker && eslint . && cd ../live-sports && eslint . && cd ../../clients/node && ../../workbench/node_modules/.bin/eslint .",
+    "format": "prettier --write . ../demos/vehicle-tracker ../demos/order-tracker ../demos/live-sports ../clients/node",
+    "format:check": "prettier --check . ../demos/vehicle-tracker ../demos/order-tracker ../demos/live-sports ../clients/node",
     "predev": "node scripts/check-node-version.js",
     "dev": "tsx watch src/cli/simulate.ts",
     "presimulate": "node scripts/check-node-version.js",
@@ -87,7 +87,9 @@
     "ha:run": "node dist/ha-cases/run.js",
     "test:ha-fixture": "node --import tsx --test test/ha-fixture.test.ts test/ha-runner.test.ts test/ha-proxy-health.test.ts test/ha-policy-delay.test.ts",
     "prepare:projection-cost": "node --import tsx scripts/prepare-projection-cost.js",
-    "benchmark:projection-cost": "node --import tsx src/benchmark/projection-cost/cli.ts"
+    "benchmark:projection-cost": "node --import tsx src/benchmark/projection-cost/cli.ts",
+    "test:client": "npm test --prefix ../clients/node",
+    "prepare:client": "npm ci --prefix ../clients/node && npm run build --prefix ../clients/node"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -109,6 +111,7 @@
     "leaflet": "1.9.4",
     "playwright": "1.64.1",
     "ws": "8.22.0",
-    "yauzl": "3.4.0"
+    "yauzl": "3.4.0",
+    "@zooglass/node": "file:../clients/node"
   }
 }

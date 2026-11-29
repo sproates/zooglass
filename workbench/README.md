@@ -109,7 +109,7 @@ Restart, SQLite and protected serving are not admitted by this timeline profile.
 
 ## Run a scenario
 
-Use Node 26 and install dependencies with `npm ci`. Connected runs and the full
+Use Node 26 and install dependencies with `npm ci`, then run `npm run prepare:client`. Connected runs and the full
 test suite also need JDK 25. Run `npm run prepare:service` once before connected
 runs, demos or service tests, and again after changing Java sources, resources or
 dependencies. This explicit Maven build creates `../zooglass/target/zooglass.jar`.
@@ -130,6 +130,7 @@ From this directory, run the example with:
 
 ```sh
 npm ci
+npm run prepare:client
 npm run simulate -- scenarios/live-match.json
 ```
 
@@ -452,6 +453,7 @@ vehicle page over a separate control connection and step through the twenty-posi
 
 ```sh
 npm ci
+npm run prepare:client
 npm run prepare:service
 npx playwright install chromium
 npm run demo -- vehicle-tracker
@@ -813,7 +815,7 @@ resource framework.
 
 ## Independent core verification
 
-With Node 26 and JDK 25, run `npm ci`, `npm run prepare:service`, then
+With Node 26 and JDK 25, run `npm ci`, `npm run prepare:client`, `npm run prepare:service`, then
 `npm run test:core`. This command has
 no browser build hook and needs no installed browser engines. It includes real
 ZooGlass scenarios, protocol/concurrency checks, controller lifecycle checks,

@@ -16,6 +16,7 @@ Install Node 26 and JDK 25, with `java` on your PATH. From the repository root:
 ```sh
 cd workbench
 npm ci
+npm run prepare:client
 npm run prepare:service
 npm run demo -- vehicle-tracker --continuous
 ```

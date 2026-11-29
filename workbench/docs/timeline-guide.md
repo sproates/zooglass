@@ -12,6 +12,7 @@ Use a checkout containing the timeline commands, Node 26 and JDK 25. From `workb
 
 ```sh
 npm ci
+npm run prepare:client
 npm run prepare:timeline
 node scripts/check-timeline-artifacts.js
 run_dir="$(mktemp -d)"

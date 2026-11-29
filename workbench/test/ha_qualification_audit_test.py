@@ -17,6 +17,18 @@ def digest(value):
 
 
 class QualificationAuditTest(unittest.TestCase):
+    def test_current_parser_closure_is_versioned(self):
+        identity = dict(self.identity)
+        identity['format'] = 2
+        identity['files'] = {name: digest(name) for name in AUDIT.PREPARED_FILES_V2}
+        AUDIT.check_identity(identity)
+        del identity['files']['dependency/@zooglass/node/dist/lossless.js']
+        with self.assertRaises(ValueError):
+            AUDIT.check_identity(identity)
+        identity['format'] = 1
+        with self.assertRaises(ValueError):
+            AUDIT.check_identity(identity)
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)

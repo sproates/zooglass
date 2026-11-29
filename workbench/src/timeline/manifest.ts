@@ -16,6 +16,7 @@ export async function workbenchIdentity() {
       .filter((name) => extname(name) === extension)
       .map((name) => `scenario/${name}`),
     `service/runtime-configuration${extension}`,
+    `json/lossless${extension}`,
   ].sort();
   for (const name of paths) {
     const bytes = await readFile(join(directory, "..", name));
@@ -23,5 +24,12 @@ export async function workbenchIdentity() {
       .update(`${Buffer.byteLength(name)}:${name}${bytes.length}:`)
       .update(bytes);
   }
+  const parserName = "dependency/@zooglass/node/internal/lossless.js";
+  const parser = await readFile(
+    fileURLToPath(import.meta.resolve("@zooglass/node/internal/lossless")),
+  );
+  hash
+    .update(`${Buffer.byteLength(parserName)}:${parserName}${parser.length}:`)
+    .update(parser);
   return hash.digest("hex");
 }

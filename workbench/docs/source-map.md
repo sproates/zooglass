@@ -24,6 +24,16 @@ composition, resource ownership, asset binding and rendered-page observer.
 Shared scenario execution, browser transport and playback controls have their
 own folders. These modules use ordinary imports; there is no plugin loading mechanism.
 
+## Shared exact JSON dependency
+
+`json/lossless.ts` now forwards to the repository-local
+[Node client foundation](../../clients/node/README.md). It and `timeline/json.ts`
+share one `Decimal` constructor. The explicit `prepare:client` setup step builds that dependency
+before TypeScript or tests run. Timeline identity hashes the resolved runtime parser;
+HA fixture staging copies real package files, and format-2 preparation seals the
+package source, executed JavaScript and manifests. The historical format-1 audit
+closure remains intact. The package's source map shows these dependencies.
+
 ## Source folders
 
 ```text

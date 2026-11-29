@@ -338,3 +338,31 @@ test("offline explanation modules use the timeline checks", () => {
     "core",
   ]);
 });
+
+test("shared client package changes retain complete validation", () => {
+  for (const path of [
+    "clients/node/src/lossless.ts",
+    "clients/node/package.json",
+    "clients/node/test/json.test.mjs",
+  ]) {
+    assert.deepEqual(selected([path]), suites);
+  }
+});
+
+test("every fresh Workbench job prepares the local client before running code", () => {
+  const workflow = readFileSync(
+    new URL("../workflows/workbench.yml", import.meta.url),
+    "utf8",
+  );
+  const installs = [...workflow.matchAll(/      - run: npm ci\n/g)];
+  assert.equal(installs.length, 6);
+  for (const install of installs) {
+    assert.ok(
+      workflow
+        .slice(install.index)
+        .startsWith(
+          "      - run: npm ci\n      - run: npm run prepare:client\n",
+        ),
+    );
+  }
+});

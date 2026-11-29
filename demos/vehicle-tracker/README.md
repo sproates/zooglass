@@ -103,6 +103,7 @@ Then install and run:
 
 ```sh
 npm ci
+npm run prepare:client
 npm run prepare:service
 npx playwright install chromium
 npm run demo -- vehicle-tracker

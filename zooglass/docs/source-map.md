@@ -307,9 +307,13 @@ boundary between ZooGlass records and framework/vendor logging.
 `ZooGlassApplication` starts Spring and WebSocket support. `runtime/RuntimeEndpoints`
 registers source/control sockets, HTTP snapshots and dynamic view registration.
 `delivery/SnapshotSubscriptions` validates subscription requests;
-`delivery/SnapshotBroadcaster` admits them under the coordinator monitor and queues
-committed snapshots. `api/ViewSnapshot` exposes selected values and separate
-publication metadata without leaking retained storage envelopes.
+`delivery/SnapshotBroadcaster` admits them under the coordinator monitor, encodes
+detached public snapshots and queues the resulting frames. `api/ViewSnapshot` exposes selected values and separate
+publication metadata without leaking retained storage envelopes. For standalone
+WebSocket openings and updates, the coordinator projects directly from the pinned
+installed image, copying emitted JSON once. Raw snapshot/listener APIs, HTTP,
+explanations and HA keep their existing paths. Projection failures use the
+broadcaster's delivery cleanup, never change an already committed receipt.
 
 ```mermaid
 flowchart LR
@@ -317,11 +321,12 @@ flowchart LR
   http["runtime/RuntimeEndpoints"] --> coordinator
   subscriptions["delivery/SnapshotSubscriptions"] --> broadcaster["delivery/SnapshotBroadcaster"]
   broadcaster -->|capture under same monitor| coordinator
-  coordinator -->|installed snapshots| broadcaster
+  coordinator -->|one defensive public projection per interested listener| dto["api/ViewSnapshot"]
+  dto -->|detached baseline or committed update| broadcaster
   broadcaster -->|prepare acknowledgement and baseline| recovery["delivery/FreshSnapshot"]
   recovery -->|baseline| update["delivery/ViewUpdate"]
   broadcaster -->|later revisions| update
-  update -->|project public snapshot| dto["api/ViewSnapshot"]
+  update -->|wrap already projected value| dto
   broadcaster --> index["delivery/SubscriptionIndex"]
   broadcaster -->|bounded queue per session| writer["delivery/OutboundWriter"]
   writer -->|admit and drain frames| queue["delivery/OutboundQueue"]
@@ -805,3 +810,12 @@ flowchart TB
   test["src/test/java/io/zooglass/runtime/PostgresFenceControlsIT.java"] -->|run reference and both prepared overrides| scenario["src/test/java/io/zooglass/runtime/PostgresFenceScenario.java"]
   scenario -->|independent real-database capture assertions| checks
 ```
+
+## Projection comparison tooling
+
+The separate [projection harness](../projection-proof/README.md) compares two
+prepared runtime classifiers through their common inline APIs. Its source map
+shows the fixture oracle, controlled writer and timing boundaries. It is a thin
+external JAR: none of these classes ships in the service, and no production
+measurement hooks are added. The [Workbench runner](../../workbench/docs/source-map.md#matched-projection-cost-comparison)
+owns artifact verification, process limits and the paired assessment.

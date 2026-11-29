@@ -1,7 +1,17 @@
 # Multicore execution within one runtime
 
-Status: proposed design, 28 November 2026. No multicore execution capability or
-scaling result is delivered by this document.
+Status: accepted design, 28 November 2026, delivered in [PR #217](https://github.com/sproates/zooglass/pull/217).
+The first [feasibility diagnostic](../../workbench/docs/multicore-feasibility.md)
+completed its six local attempts with an [inconclusive result](../../workbench/docs/multicore-feasibility-20261128.md).
+The concurrency refactor remains gated. No multicore execution capability or scaling result is delivered.
+
+The subsequent [pipeline experiment](multicore-pipeline-strategy.md) found no
+qualifying parallel-output candidate. Its worker implementation remains unmerged,
+and that output-path investigation is closed. A separate [direct projection change](detached-output-projection.md)
+passed its [inline component comparison](../../workbench/docs/projection-cost-20261129.md)
+and is retained without a concurrency claim. The entity-preparation design below
+remains unimplemented and gated; neither result authorises its implementation or
+another performance campaign.
 
 ## Outcome
 

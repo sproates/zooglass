@@ -1575,3 +1575,53 @@ gate controls connectivity without inventing a database outcome. The cluster
 launches this prepared entry point as a process, rather than importing it into the
 runner. The barrier file protocol coordinates the separately prepared Java agent
 shown in the [ZooGlass source map](../../zooglass/docs/source-map.md#ha-test-tooling).
+
+## Multicore feasibility diagnostic
+
+The [finite diagnostic](multicore-feasibility.md) measures the serial service before
+any parallel-runtime implementation. It uses a prepared JAR and has no build path.
+
+```mermaid
+flowchart LR
+  cli["benchmark/multicore/cli.ts"] -->|cancellation and output path| runner["multicore/runner.ts"]
+  runner -->|frozen shapes and configuration| workload["multicore/workload.ts"]
+  runner -->|owned prepared JVM| session["service/zooglass-session.ts"]
+  runner -->|fixed batches| driver["multicore/driver.ts"]
+  driver -->|bounded sockets| connections["benchmark/connections.ts"]
+  driver -->|independent expected values| workload
+  runner -->|owns external fixture process| calibration["multicore/calibration.ts"]
+  calibration -->|IPC lifecycle| child["multicore/calibration-worker.ts"]
+  child -->|full wire fixture| server["multicore/calibration-server.ts"]
+  server -->|authored immutable prefixes| cache["multicore/precomputed.ts"]
+  driver -->|bounded expected prefixes| cache
+  runner -->|fixed slots and early-stop thresholds| schedule["multicore/correction-schedule.ts"]
+  runner -->|method cohort and sample interpretation| recording["multicore/recording.ts"]
+```
+
+Workers are not added by this tool. The calibration fixture supplies authored
+frames for driver headroom checks; it is never evidence of runtime reconciliation.
+
+## Matched projection cost comparison
+
+The [fixed protocol](../../docs/design/projection-cost-comparison.md) compares
+original and projected inline delivery using one external harness. It does not
+change runtime configuration or establish a service throughput claim.
+
+```mermaid
+flowchart LR
+  cli["benchmark/projection-cost/cli.ts"] -->|owns cancellation and invocation| runner["projection-cost/runner.ts"]
+  runner -->|checks prepared identities and correctness proofs| artifact["projection-cost/artifact.ts"]
+  artifact -->|rejects JVM overrides| environment["projection-cost/environment.ts"]
+  prepare["scripts/prepare-projection-cost.js"] -->|builds explicit artifacts and verifies both arms| artifact
+  runner -->|fixed process order and limits| protocol["projection-cost/protocol.ts"]
+  runner -->|launches and reaps each JVM| child["projection-cost/process.ts"]
+  child -->|same harness with selected runtime| host["zooglass/projection-proof: ProjectionProofHost.java"]
+  runner -->|validates counters and completed work| report["projection-cost/report.ts"]
+  runner -->|paired decision using exact thresholds| assessment["projection-cost/assessment.ts"]
+  runner -->|bounded files and checksums| evidence["projection-cost/evidence.ts"]
+```
+
+Java artifact preparation is explicit and separate. The runner executes prepared
+artifacts; it never builds Java. Runtime JARs differ between arms while the harness
+and dependency JARs are shared. Raw evidence belongs in Release assets, with its
+manifest and checksum retained in Git.

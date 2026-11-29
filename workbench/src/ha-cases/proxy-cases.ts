@@ -25,7 +25,11 @@ import {
   waitFor,
 } from "./context.js";
 import { next, rawGet, signal } from "./wire.js";
-import { probeRefusalObserved } from "../ha-fixture/proxy-health.js";
+import {
+  probeRefusalObserved,
+  type ProxyHealth,
+} from "../ha-fixture/proxy-health.js";
+import type { NodeName } from "../ha-fixture/types.js";
 
 class DelayedHttp implements Transport {
   private held?: { reply: HttpReply; resolve: (reply: HttpReply) => void };
@@ -115,6 +119,32 @@ async function proxySnapshot(ctx: CaseContext): Promise<Envelope> {
     20000,
   );
 }
+export async function waitForRestoredProxy(
+  health: () => Promise<ProxyHealth[]>,
+  owner: NodeName,
+  caseSignal: AbortSignal,
+): Promise<void> {
+  // Reload returns before the new worker has checked both backends. One trusted
+  // request can succeed while the next connection is still routed differently.
+  await waitFor(
+    async () => {
+      const rows = await health();
+      const active = rows.find((row) => row.node === owner);
+      const standby = rows.find((row) => row.node !== owner);
+      return active?.status === "UP" &&
+        active.checkStatus === "L7OK" &&
+        active.checkCode === "200" &&
+        standby?.status === "DOWN" &&
+        standby.checkStatus === "L7STS" &&
+        standby.checkCode === "503"
+        ? true
+        : undefined;
+    },
+    "restored owner and standby proxy health checks",
+    caseSignal,
+  );
+}
+
 async function stableTakeover(ctx: CaseContext): Promise<void> {
   await ctx.cluster.policy("allow", 5000);
   const owner = await ctx.cluster.readyOwner(),
@@ -357,6 +387,11 @@ export async function case14(ctx: CaseContext): Promise<void> {
     });
   }
   await ctx.cluster.proxy.configureProbe();
+  await waitForRestoredProxy(
+    ctx.cluster.proxy.health,
+    ctx.cluster.nodes[owner.index].name,
+    ctx.signal,
+  );
   assertScore((await proxySnapshot(ctx)).payload, 3);
   const untrusted = new NodeTransport({
     origins: [ctx.cluster.proxy.origin],

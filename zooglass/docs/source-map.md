@@ -810,3 +810,12 @@ flowchart TB
   test["src/test/java/io/zooglass/runtime/PostgresFenceControlsIT.java"] -->|run reference and both prepared overrides| scenario["src/test/java/io/zooglass/runtime/PostgresFenceScenario.java"]
   scenario -->|independent real-database capture assertions| checks
 ```
+
+## Projection comparison tooling
+
+The separate [projection harness](../projection-proof/README.md) compares two
+prepared runtime classifiers through their common inline APIs. Its source map
+shows the fixture oracle, controlled writer and timing boundaries. It is a thin
+external JAR: none of these classes ships in the service, and no production
+measurement hooks are added. The [Workbench runner](../../workbench/docs/source-map.md#matched-projection-cost-comparison)
+owns artifact verification, process limits and the paired assessment.

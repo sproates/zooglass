@@ -21,9 +21,17 @@ jobs:
           distribution: temurin
           java-version: "25"
           cache: maven
-          cache-dependency-path: zooglass/pom.xml
+          cache-dependency-path: |
+            zooglass/pom.xml
+            zooglass/projection-proof/pom.xml
 
       - run: ./mvnw --batch-mode verify
+      - name: Prepare isolated projection harness from the verified runtime
+        run: |
+          ./mvnw --batch-mode install:install-file -Dfile=target/zooglass-runtime.jar -DpomFile=pom.xml -Dclassifier=runtime
+          ./mvnw --batch-mode -f projection-proof/pom.xml -DskipTests package
+      - name: Verify projection harness using prepared classes
+        run: ./mvnw --batch-mode -f projection-proof/pom.xml surefire:test
       - name: Verify PostgreSQL storage using prepared test classes
         run: python3 scripts/test-postgresql.py
       - name: Check preparation rejects stale evidence
@@ -44,4 +52,5 @@ jobs:
             zooglass/target/ha-fence-controls/manifest.json
             zooglass/target/ha-fence-controls/results.json
             zooglass/target/surefire-reports/
+            zooglass/projection-proof/target/surefire-reports/
           if-no-files-found: warn

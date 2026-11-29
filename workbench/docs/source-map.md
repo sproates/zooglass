@@ -1600,3 +1600,28 @@ flowchart LR
 
 Workers are not added by this tool. The calibration fixture supplies authored
 frames for driver headroom checks; it is never evidence of runtime reconciliation.
+
+## Matched projection cost comparison
+
+The [fixed protocol](../../docs/design/projection-cost-comparison.md) compares
+original and projected inline delivery using one external harness. It does not
+change runtime configuration or establish a service throughput claim.
+
+```mermaid
+flowchart LR
+  cli["benchmark/projection-cost/cli.ts"] -->|owns cancellation and invocation| runner["projection-cost/runner.ts"]
+  runner -->|checks prepared identities and correctness proofs| artifact["projection-cost/artifact.ts"]
+  artifact -->|rejects JVM overrides| environment["projection-cost/environment.ts"]
+  prepare["scripts/prepare-projection-cost.js"] -->|builds explicit artifacts and verifies both arms| artifact
+  runner -->|fixed process order and limits| protocol["projection-cost/protocol.ts"]
+  runner -->|launches and reaps each JVM| child["projection-cost/process.ts"]
+  child -->|same harness with selected runtime| host["zooglass/projection-proof: ProjectionProofHost.java"]
+  runner -->|validates counters and completed work| report["projection-cost/report.ts"]
+  runner -->|paired decision using exact thresholds| assessment["projection-cost/assessment.ts"]
+  runner -->|bounded files and checksums| evidence["projection-cost/evidence.ts"]
+```
+
+Java artifact preparation is explicit and separate. The runner executes prepared
+artifacts; it never builds Java. Runtime JARs differ between arms while the harness
+and dependency JARs are shared. Raw evidence belongs in Release assets, with its
+manifest and checksum retained in Git.

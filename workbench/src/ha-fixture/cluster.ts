@@ -1,3 +1,4 @@
+import { stageClientPackage } from "./client-package.js";
 import { randomBytes } from "node:crypto";
 import { access, cp, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -205,6 +206,7 @@ export class HaCluster {
       join(this.directory, "node_modules/ws"),
       { recursive: true },
     );
+    await stageClientPackage(this.directory);
     await cp(opts.jar, join(this.directory, "service.jar"));
     if (opts.faultAgent)
       await cp(opts.faultAgent, join(this.directory, "ha-fault-agent.jar"));

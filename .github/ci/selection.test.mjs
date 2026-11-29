@@ -338,3 +338,13 @@ test("offline explanation modules use the timeline checks", () => {
     "core",
   ]);
 });
+
+test("shared client package changes retain complete validation", () => {
+  for (const path of [
+    "clients/node/src/lossless.ts",
+    "clients/node/package.json",
+    "clients/node/test/json.test.mjs",
+  ]) {
+    assert.deepEqual(selected([path]), suites);
+  }
+});

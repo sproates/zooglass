@@ -23,6 +23,11 @@ PREPARED_FILES = ({f'{root}/{component}/{name}.{extension}'
                   for root, extension in [('src', 'ts'), ('dist', 'js')]}
                  | {f'dependency/ws/{name}' for name in WS_FILES}
                  | {'package-lock.json', 'tsconfig.json', 'scripts/prepare-ha.js'})
+# Format 1 remains the frozen historical qualification closure.
+PREPARED_FILES_V2 = (PREPARED_FILES
+    | {'src/ha-fixture/client-package.ts', 'dist/ha-fixture/client-package.js'}
+    | {f'dependency/@zooglass/node/{name}' for name in
+       ('src/lossless.ts', 'dist/lossless.js', 'package.json', 'package-lock.json', 'tsconfig.json')})
 ORACLE_SOURCES = {'PostgresFenceControlsIT', 'PostgresFenceScenario',
                   'PostgresTestDatabase', 'HaStaticProfileTests'}
 ORACLE_CLASSES = ({f'{name}.class' for name in ORACLE_SOURCES}
@@ -65,14 +70,14 @@ def check_identity(identity):
     require(isinstance(identity, dict) and set(identity) == {
         'format', 'node', 'platform', 'arch', 'head', 'images', 'files', 'service', 'faultAgent'},
         "Incomplete prepared identity")
-    require(type(identity['format']) is int and identity['format'] == 1, "Unknown prepared identity format")
+    require(type(identity['format']) is int and identity['format'] in (1, 2), "Unknown prepared identity format")
     require(isinstance(identity['head'], str) and re.fullmatch(r'[0-9a-f]{40}', identity['head']), "Invalid prepared commit")
     require(isinstance(identity['node'], str) and re.fullmatch(r'v26\.[0-9]+\.[0-9]+', identity['node']), "Invalid captured Node version")
     require(identity['platform'] in ('darwin', 'linux', 'win32') and identity['arch'] in ('arm64', 'x64'), "Invalid captured platform or architecture")
     require(isinstance(identity['images'], dict) and set(identity['images']) == {'postgres', 'jre', 'node', 'haproxy'}, "Incomplete image identities")
     for image in identity['images'].values():
         require(isinstance(image, str) and re.fullmatch(r'[a-z0-9][a-z0-9./:_-]*@sha256:[0-9a-f]{64}', image), "Invalid pinned image digest")
-    require(isinstance(identity['files'], dict) and set(identity['files']) == PREPARED_FILES,
+    require(isinstance(identity['files'], dict) and set(identity['files']) == (PREPARED_FILES if identity['format'] == 1 else PREPARED_FILES_V2),
             "Prepared file closure differs from the qualification inventory")
     require(all(valid_hash(value) for value in identity['files'].values()), "Invalid prepared file digest")
     for name in ('service', 'faultAgent'):

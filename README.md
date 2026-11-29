@@ -178,3 +178,7 @@ Report suspected vulnerabilities privately using [SECURITY.md](SECURITY.md).
 
 ZooGlass is licensed under the [MIT licence](LICENSE).
 Copyright (c) 2026 Ian Sproates.
+
+Integration planning now includes [source and consumer guide designs](docs/design/integrations/support-priorities.md)
+and an accepted [publication client/outbox contract](docs/design/integrations/publication-client.md).
+These describe the next support work; they do not claim implemented connectors.

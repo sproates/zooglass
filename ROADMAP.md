@@ -1,6 +1,6 @@
 # ZooGlass roadmap
 
-Last reviewed: 28 November 2026.
+Last reviewed: 29 November 2026.
 
 We are building configurable ways to maintain useful live views when events
 arrive late, go missing, conflict or are corrected, and when services or clients
@@ -134,3 +134,12 @@ The [product explanation](docs/what-is-zooglass.md) describes the ambition, and 
 ZooGlass removes. Follow [open PRs](https://github.com/sproates/zooglass/pulls)
 and [merged changes](https://github.com/sproates/zooglass/pulls?q=is%3Apr+is%3Amerged)
 for progress, or [CI runs](https://github.com/sproates/zooglass/actions) for check results.
+
+## Integration guides and client support
+
+The [category designs and support comparison](docs/design/integrations/support-priorities.md)
+cover seven incoming system categories and three consumer roles. They are accepted
+designs, not verified connectors. The first support delivery is a bounded
+[Node publication client and durable-outbox example](docs/design/integrations/publication-client.md).
+Its shared JSON/package foundation is in review; the publication API and example
+remain unimplemented. No external provider or public package release is selected.

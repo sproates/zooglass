@@ -1,6 +1,6 @@
 # Making ZooGlass integrations easier
 
-Proposal based on main `299348c` and the reviewed category designs linked below.
+Accepted comparison, originally based on main `299348c` and the category designs linked below.
 Those designs are not merged implementations or verified connectors. This document
 compares the work they expose and recommends one bounded first delivery.
 
@@ -8,7 +8,10 @@ compares the work they expose and recommends one bounded first delivery.
 reference application.** Together they would remove repeated protocol work and
 show how a real business transaction survives interrupted delivery. A client alone
 would leave the hardest responsibility, durable intent, to an unexplained callback.
-This is a recommendation for acceptance, not a claim that the work has started.
+The recommendation was accepted. The [publication client](../../../clients/node/README.md)
+is delivered; the [durable order outbox](../../../examples/order-outbox/README.md) is
+implemented and under review. The original comparison below records the scope and
+reasons for that choice.
 
 ## What the designs have in common
 
@@ -19,18 +22,18 @@ receiver accepts responsibility into an inbox; a broker coordinates its checkpoi
 a batch importer validates a complete plan. One generic acknowledgement callback
 would conceal those differences.
 
-| Reviewed foundation | Repeated work worth supplying | Work that remains source/application-specific |
-| --- | --- | --- |
-| [Application producers](https://github.com/sproates/zooglass/blob/8e6a2b06c45a029b50249086a472172cff0aa52d/docs/design/integrations/application-producers.md) | Publication client and durable-outbox example | Business transaction, sequence allocation, required target policy |
-| [Brokers/logs](https://github.com/sproates/zooglass/blob/43be55035f0fe8aca1bc25ef6a73aa7e8c352434/docs/design/integrations/brokers-and-logs.md) | Same client plus journal/checkpoint recipe | Partition ownership, logical identity and safe upstream acknowledgement |
-| [Databases](https://github.com/sproates/zooglass/blob/535e3d689c2d3daab332dd24af785886ed8b9460/docs/design/integrations/databases.md) | Capture-engine example, assignment journal and bootstrap report | Consistent snapshot/change boundary, schema, source resource limits |
-| [Webhooks](https://github.com/sproates/zooglass/blob/8c72855031482a246c84478aab44bb16176e9821/docs/design/integrations/webhooks.md) | Verified receiver/inbox example and client | Signed identity/account binding, provider retry and fetch semantics |
-| [APIs](https://github.com/sproates/zooglass/blob/61d7298ffcff8998d68b41eeeff48954aec0ee25/docs/design/integrations/apis.md) | Bounded polling and observation journal | Sampling, absence, API revision and request-completion policy |
-| [Telemetry](https://github.com/sproates/zooglass/blob/d54895799874d519b5abae321b64b4fefb2a32c0/docs/design/integrations/telemetry.md) | Gateway/envelope recipe and client | Device persistence, authenticated acceptance, boot order and loss policy |
-| [Batches](https://github.com/sproates/zooglass/blob/bdf1d02f5aefb35aee41bec86e36630494fc49a9/docs/design/integrations/batches.md) | Manifest validator and resumable importer | Source completeness, lineage, membership/deletion scope |
-| [UI consumers](https://github.com/sproates/zooglass/blob/b2e19b823e72216e16a41284fcebadd174229b7c/docs/design/integrations/consumers.md) | Package existing baseline/recovery behaviour | Rendering and authorised offline-display policy |
-| Application services, same consumer design | Typed read/outcome helper | Business approval, cache access scope, transaction with authoritative system |
-| Downstream processors, same consumer design | Destination-specific reconciliation example | Side-effect idempotency/fencing, purge and every-transition requirements |
+| Reviewed foundation                                                                                                                                           | Repeated work worth supplying                                   | Work that remains source/application-specific                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| [Application producers](https://github.com/sproates/zooglass/blob/8e6a2b06c45a029b50249086a472172cff0aa52d/docs/design/integrations/application-producers.md) | Publication client and durable-outbox example                   | Business transaction, sequence allocation, required target policy            |
+| [Brokers/logs](https://github.com/sproates/zooglass/blob/43be55035f0fe8aca1bc25ef6a73aa7e8c352434/docs/design/integrations/brokers-and-logs.md)               | Same client plus journal/checkpoint recipe                      | Partition ownership, logical identity and safe upstream acknowledgement      |
+| [Databases](https://github.com/sproates/zooglass/blob/535e3d689c2d3daab332dd24af785886ed8b9460/docs/design/integrations/databases.md)                         | Capture-engine example, assignment journal and bootstrap report | Consistent snapshot/change boundary, schema, source resource limits          |
+| [Webhooks](https://github.com/sproates/zooglass/blob/8c72855031482a246c84478aab44bb16176e9821/docs/design/integrations/webhooks.md)                           | Verified receiver/inbox example and client                      | Signed identity/account binding, provider retry and fetch semantics          |
+| [APIs](https://github.com/sproates/zooglass/blob/61d7298ffcff8998d68b41eeeff48954aec0ee25/docs/design/integrations/apis.md)                                   | Bounded polling and observation journal                         | Sampling, absence, API revision and request-completion policy                |
+| [Telemetry](https://github.com/sproates/zooglass/blob/d54895799874d519b5abae321b64b4fefb2a32c0/docs/design/integrations/telemetry.md)                         | Gateway/envelope recipe and client                              | Device persistence, authenticated acceptance, boot order and loss policy     |
+| [Batches](https://github.com/sproates/zooglass/blob/bdf1d02f5aefb35aee41bec86e36630494fc49a9/docs/design/integrations/batches.md)                             | Manifest validator and resumable importer                       | Source completeness, lineage, membership/deletion scope                      |
+| [UI consumers](https://github.com/sproates/zooglass/blob/b2e19b823e72216e16a41284fcebadd174229b7c/docs/design/integrations/consumers.md)                      | Package existing baseline/recovery behaviour                    | Rendering and authorised offline-display policy                              |
+| Application services, same consumer design                                                                                                                    | Typed read/outcome helper                                       | Business approval, cache access scope, transaction with authoritative system |
+| Downstream processors, same consumer design                                                                                                                   | Destination-specific reconciliation example                     | Side-effect idempotency/fencing, purge and every-transition requirements     |
 
 ## Compare the candidates
 
@@ -39,17 +42,17 @@ language, one bounded example and reuse of existing protocol evidence. New provi
 constraints can change them. A PR is a coherent review unit, not a target for splitting
 otherwise inseparable changes.
 
-| Candidate | Benefit | Main cost/risk | Initial size / likely PRs | Position |
-| --- | --- | --- | --- | --- |
-| Publication client + outbox example | Shared input foundation plus one demonstrable business-to-view integration | Must preserve persistence ownership and avoid overstating duplicate/durability guarantees | Medium, 3–4 | Recommended first |
-| Viewer/read package | Removes repeated generation, baseline and access-state handling | Browser and HA profiles differ; extraction must preserve current qualification | Medium, 2–3 for one selected profile | Strong next alternative |
-| One webhook receiver | Concrete external-system use case and reusable inbox pattern | Provider authentication/replay semantics; public endpoint and credentials | Medium–large, 3–5 | First external connector candidate after foundation |
-| One broker connector | Useful durable feed with clear failure tests | Ownership/rebalance and checkpoint semantics exceed a send wrapper | Large, 4–6 | Select when a concrete broker use case exists |
-| API polling helper | Covers periodic refresh and webhook hydration | Easy to hide sampling/absence errors or grow into request orchestration | Medium, 2–4 | Follow an explicit API contract |
-| Batch importer | Useful onboarding/bootstrap with resumable evidence | Completeness, expanded plans, lineage and partial visibility | Medium–large, 3–5 | Useful when export-based onboarding is prioritised |
-| Database capture example | High-value connection to existing data | Snapshot handover, privileges, log retention and schema evolution | Large, 4–6 | Integrate an established capture engine; avoid a new decoder |
-| Telemetry gateway example | Shows offline/reboot behaviour and durable acceptance | Device/firmware qualification and protocol-specific ack ownership | Large, 4–6 | Needs a chosen device contract |
-| Downstream reconciler / durable every-change output | Enables destinations or transition-driven processing | Different scopes: destination fencing versus new replay/retention runtime contracts | Large; scope before estimating | Separate design decision |
+| Candidate                                           | Benefit                                                                    | Main cost/risk                                                                            | Initial size / likely PRs            | Position                                                     |
+| --------------------------------------------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------ | ------------------------------------------------------------ |
+| Publication client + outbox example                 | Shared input foundation plus one demonstrable business-to-view integration | Must preserve persistence ownership and avoid overstating duplicate/durability guarantees | Medium, 3–4                          | Recommended first                                            |
+| Viewer/read package                                 | Removes repeated generation, baseline and access-state handling            | Browser and HA profiles differ; extraction must preserve current qualification            | Medium, 2–3 for one selected profile | Strong next alternative                                      |
+| One webhook receiver                                | Concrete external-system use case and reusable inbox pattern               | Provider authentication/replay semantics; public endpoint and credentials                 | Medium–large, 3–5                    | First external connector candidate after foundation          |
+| One broker connector                                | Useful durable feed with clear failure tests                               | Ownership/rebalance and checkpoint semantics exceed a send wrapper                        | Large, 4–6                           | Select when a concrete broker use case exists                |
+| API polling helper                                  | Covers periodic refresh and webhook hydration                              | Easy to hide sampling/absence errors or grow into request orchestration                   | Medium, 2–4                          | Follow an explicit API contract                              |
+| Batch importer                                      | Useful onboarding/bootstrap with resumable evidence                        | Completeness, expanded plans, lineage and partial visibility                              | Medium–large, 3–5                    | Useful when export-based onboarding is prioritised           |
+| Database capture example                            | High-value connection to existing data                                     | Snapshot handover, privileges, log retention and schema evolution                         | Large, 4–6                           | Integrate an established capture engine; avoid a new decoder |
+| Telemetry gateway example                           | Shows offline/reboot behaviour and durable acceptance                      | Device/firmware qualification and protocol-specific ack ownership                         | Large, 4–6                           | Needs a chosen device contract                               |
+| Downstream reconciler / durable every-change output | Enables destinations or transition-driven processing                       | Different scopes: destination fencing versus new replay/retention runtime contracts       | Large; scope before estimating       | Separate design decision                                     |
 
 The client/outbox pair wins on breadth and demonstrability, not because source
 connectors become trivial afterwards. A viewer package is attractive but mostly
@@ -169,7 +172,5 @@ fencing, unbounded entity churn, and request-generation completeness are not sup
 by a client library. Record concrete demand before promoting any to runtime work.
 Do not disguise these gaps with callbacks or imply that examples prove them solved.
 
-Accepting the recommendation would authorise the scoped client/outbox design work
-next, subject to normal implementation and merge decisions. All category proposals
-and this comparison remain proposals until accepted. Source providers, a public
-package release and additional runtime capabilities are unselected.
+The accepted client/outbox pair is the first delivery. Source providers, a public
+package release and additional runtime capabilities remain unselected.

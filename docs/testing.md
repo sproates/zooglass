@@ -269,6 +269,7 @@ From `workbench`:
 ```sh
 npm ci
 npm run prepare:client
+npm run prepare:outbox
 npm run prepare:service
 npm run test:coverage
 npx playwright install chromium

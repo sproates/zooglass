@@ -366,3 +366,13 @@ test("every fresh Workbench job prepares the local client before running code", 
     );
   }
 });
+
+test("outbox example changes select complete validation", () => {
+  for (const path of [
+    "examples/order-outbox/src/store.mjs",
+    "examples/order-outbox/package-lock.json",
+    "examples/order-outbox/test/store.test.mjs",
+  ]) {
+    assert.deepEqual(selected([path]), suites);
+  }
+});

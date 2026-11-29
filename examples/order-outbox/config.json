@@ -1,0 +1,8 @@
+{
+  "origin": "http://127.0.0.1:8081",
+  "sourceId": "orders",
+  "epoch": "example-1",
+  "viewId": "orders",
+  "field": "status",
+  "continuity": "local-demo-history-1"
+}

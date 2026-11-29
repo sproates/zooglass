@@ -11,9 +11,9 @@
     "prebuild": "node scripts/check-node-version.js",
     "build": "tsc -p tsconfig.json && npm run build:browser",
     "prelint": "node scripts/check-node-version.js",
-    "lint": "eslint . && cd ../demos/vehicle-tracker && eslint . && cd ../order-tracker && eslint . && cd ../live-sports && eslint . && cd ../../clients/node && ../../workbench/node_modules/.bin/eslint .",
-    "format": "prettier --write . ../demos/vehicle-tracker ../demos/order-tracker ../demos/live-sports ../clients/node",
-    "format:check": "prettier --check . ../demos/vehicle-tracker ../demos/order-tracker ../demos/live-sports ../clients/node",
+    "lint": "eslint . && cd ../demos/vehicle-tracker && eslint . && cd ../order-tracker && eslint . && cd ../live-sports && eslint . && cd ../../clients/node && ../../workbench/node_modules/.bin/eslint . && cd ../../examples/order-outbox && ../../workbench/node_modules/.bin/eslint .",
+    "format": "prettier --write . ../demos/vehicle-tracker ../demos/order-tracker ../demos/live-sports ../clients/node ../examples/order-outbox",
+    "format:check": "prettier --check . ../demos/vehicle-tracker ../demos/order-tracker ../demos/live-sports ../clients/node ../examples/order-outbox",
     "predev": "node scripts/check-node-version.js",
     "dev": "tsx watch src/cli/simulate.ts",
     "presimulate": "node scripts/check-node-version.js",
@@ -89,7 +89,9 @@
     "prepare:projection-cost": "node --import tsx scripts/prepare-projection-cost.js",
     "benchmark:projection-cost": "node --import tsx src/benchmark/projection-cost/cli.ts",
     "test:client": "npm test --prefix ../clients/node",
-    "prepare:client": "npm ci --prefix ../clients/node && npm run build --prefix ../clients/node"
+    "prepare:client": "npm ci --prefix ../clients/node && npm run build --prefix ../clients/node",
+    "prepare:outbox": "npm ci --prefix ../examples/order-outbox",
+    "test:outbox": "npm test --prefix ../examples/order-outbox"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

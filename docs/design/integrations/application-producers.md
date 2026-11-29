@@ -1,8 +1,10 @@
 # Integrating application-owned producers
 
-Design proposal, based on ZooGlass main `299348c`. This is the first category in
-an integration-guide programme. The recipe and supporting library below are not
-implemented or verified examples yet.
+Accepted category design, originally based on ZooGlass main `299348c`. The
+[Node publication client](../../../clients/node/README.md) is delivered. Its bounded
+[durable order outbox example](../../../examples/order-outbox/README.md) is implemented
+and under review, with transaction, process-crash and protected-service evidence.
+Broader integrations described here still require their own qualification.
 
 An order service already knows when an order changes. It can publish that change
 to ZooGlass, which maintains an order-status view for a UI. The application owns
@@ -70,7 +72,7 @@ For order `order-42`, a business transaction allocates sequence 17 and stores:
   "sourceEntityId": "order-42",
   "publicationSequence": 17,
   "type": "order.updated",
-  "payload": {"status": "dispatched"}
+  "payload": { "status": "dispatched" }
 }
 ```
 
@@ -132,12 +134,12 @@ After the retry budget is exhausted, retain it and alert; recovery is an explici
 operator action. A malformed or mismatched receipt also leaves it unresolved.
 Do not automatically retry configuration, identity or capacity rejections forever.
 
-| Outcome | Application action |
-| --- | --- |
-| `identityConflict` | Stop dispatch and investigate reused identity with different type/content. JSON key order or numeric spelling alone is not a conflict. |
-| `outsideRetention` | Stop dispatch and reconcile. A new sequence is not a safe generic retry. |
-| Unknown source/epoch, invalid envelope | Fix the producer/configuration contract; retain evidence. |
-| Stream/history/progress capacity limit | Resolve the configured limit or workload; don't discard the row. |
+| Outcome                                                             | Application action                                                                                                                            |
+| ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `identityConflict`                                                  | Stop dispatch and investigate reused identity with different type/content. JSON key order or numeric spelling alone is not a conflict.        |
+| `outsideRetention`                                                  | Stop dispatch and reconcile. A new sequence is not a safe generic retry.                                                                      |
+| Unknown source/epoch, invalid envelope                              | Fix the producer/configuration contract; retain evidence.                                                                                     |
+| Stream/history/progress capacity limit                              | Resolve the configured limit or workload; don't discard the row.                                                                              |
 | Admitted publication with rejected/missing required target or field | Record ingestion separately from the unmet delivery requirement and stop dispatch. Repeating the identity returns the same original outcomes. |
 
 A target failure may coexist with successful effects in other views. Repair must
@@ -190,11 +192,11 @@ and a fresh baseline for consumers; it must not use the durable completion promi
 These are candidates for comparison with the remaining integration categories,
 not a commitment to build a general connector framework.
 
-| Candidate | Developer work removed | Boundary and cost |
-| --- | --- | --- |
-| Small publication client | Envelope validation, receipt correlation, retained bytes, bounded transport retry and typed unresolved outcomes | Caller supplies identity and durable state. Target-success policy stays explicit. Requires language choice, versioned protocol tests and maintenance. |
-| Durable-outbox reference example | A proven transaction/dispatcher/restart recipe rather than prose alone | One selected database/language, with crash-boundary tests. It is not a portable transaction abstraction. |
-| Configuration and diagnosis recipe | Show source/view mappings, receipt decisions and pending delivery clearly | Reuse existing config and explanation tools. Keep application business policy outside ZooGlass. |
+| Candidate                          | Developer work removed                                                                                          | Boundary and cost                                                                                                                                     |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Small publication client           | Envelope validation, receipt correlation, retained bytes, bounded transport retry and typed unresolved outcomes | Caller supplies identity and durable state. Target-success policy stays explicit. Requires language choice, versioned protocol tests and maintenance. |
+| Durable-outbox reference example   | A proven transaction/dispatcher/restart recipe rather than prose alone                                          | One selected database/language, with crash-boundary tests. It is not a portable transaction abstraction.                                              |
+| Configuration and diagnosis recipe | Show source/view mappings, receipt decisions and pending delivery clearly                                       | Reuse existing config and explanation tools. Keep application business policy outside ZooGlass.                                                       |
 
 The likely useful first pair is a small client plus one outbox example. The client
 alone cannot close the business-commit/publish gap. Don't expose an API that accepts

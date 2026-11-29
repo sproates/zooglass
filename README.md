@@ -183,5 +183,7 @@ Copyright (c) 2026 Ian Sproates.
 Integration planning now includes [source and consumer guide designs](docs/design/integrations/support-priorities.md)
 and an accepted [publication client/outbox contract](docs/design/integrations/publication-client.md).
 The [Node publication client](clients/node/README.md) implements the bounded
-standalone transport and receipt policy; its durable application example is next.
+standalone transport and receipt policy. Its separate
+[durable order outbox example](examples/order-outbox/README.md) demonstrates
+application-owned transactions and crash recovery.
 These describe the next support work; they do not claim implemented connectors.

@@ -39,6 +39,10 @@ jobs:
 
       - run: npm ci
       - run: npm run prepare:client
+      - run: npm run prepare:outbox
+        if: fromJSON(inputs.plan).static || fromJSON(inputs.plan).core
+      - run: npm run test:outbox
+        if: fromJSON(inputs.plan).static
       - name: Build ZooGlass once before service tests
         if: fromJSON(inputs.plan).core || (fromJSON(inputs.plan).reconnect && !fromJSON(inputs.plan).browser)
         run: npm run prepare:service

@@ -172,7 +172,8 @@ fencing, unbounded entity churn, and request-generation completeness are not sup
 by a client library. Record concrete demand before promoting any to runtime work.
 Do not disguise these gaps with callbacks or imply that examples prove them solved.
 
-The accepted client/outbox pair is delivered. The next proposed programme is
-[Kafka input](kafka-adapters.md). It recommends RabbitMQ as an alternative upstream
-source without selecting a second implementation. Kafka output and runtime output
-storage are outside this programme. Public package release remains unselected.
+The accepted client/outbox pair is delivered. The selected next design scope is
+[Kafka and RabbitMQ upstream adapters](kafka-and-rabbitmq-adapters.md), with separate
+contracts and acceptance for replayable logs and acknowledged queues. Neither is
+implemented. Downstream adapters and runtime output storage are excluded from this
+programme. Public package release remains a separate decision.

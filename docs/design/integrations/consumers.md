@@ -171,7 +171,7 @@ write completing is not a safe purge. Persist this recovery obligation across re
 
 Every-transition output would need a separately designed durable log/outbox, consumer
 positions, acknowledgement/replay and retention contracts, plus side-effect recovery.
-The [Kafka upstream adapter proposal](kafka-adapters.md) does not include this
+The [Kafka and RabbitMQ upstream adapter proposal](kafka-and-rabbitmq-adapters.md) does not include this
 capability. Durable downstream output remains a separate, unscheduled scope decision.
 Audit requirements may instead belong
 at the source's authoritative event log. Don't promote a live-view callback into a

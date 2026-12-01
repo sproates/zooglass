@@ -145,8 +145,8 @@ Its shared JSON/package foundation and publication API are delivered. The
 [durable order outbox example](examples/order-outbox/README.md) is delivered in
 PR #241, with process-crash recovery and protected-service checks.
 
-The [Kafka upstream adapter proposal](docs/design/integrations/kafka-adapters.md)
-plans Kafka input into ZooGlass, using publication and journal contracts. Kafka
-output and new runtime output capabilities are outside this programme. RabbitMQ
-is recommended as another upstream candidate, not selected for implementation.
-No Kafka connector is implemented. Public package release is a separate decision.
+The [Kafka and RabbitMQ upstream adapter proposal](docs/design/integrations/kafka-and-rabbitmq-adapters.md)
+plans both sources feeding ZooGlass, with separate offset and acknowledgement
+contracts, recovery proofs and guides. Neither adapter is implemented. Downstream
+adapters and new runtime output storage are excluded. Public package release is
+an independent decision.

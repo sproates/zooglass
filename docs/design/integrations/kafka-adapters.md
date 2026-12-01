@@ -1,64 +1,47 @@
-# Kafka adapters in both directions
+# Kafka upstream adapter
 
-Proposal, 1 December 2026, based on ZooGlass `c66a76b`. This plans Kafka input
-and output as part of the integration programme. Neither adapter nor the durable
-output facility described here exists yet. The publication client and durable
-application-outbox example are delivered in PRs #240 and #241.
+Proposal, revised 1 December 2026, based on ZooGlass `c66a76b`. This programme
+covers Kafka → ZooGlass only. No Kafka adapter is implemented yet. The publication
+client and durable application-outbox example are delivered in PRs #240 and #241.
 
 A company should be able to feed order, payment and delivery records from Kafka
-into ZooGlass, then publish the resulting order views to Kafka for other systems
-to consume. ZooGlass owns reconciliation. The adapters own Kafka transport,
-translation and delivery coordination. A resulting view is information, not an
-instruction to charge a card or dispatch an order.
+into ZooGlass and consume the reconciled views through its existing interfaces.
+ZooGlass owns reconciliation; the adapter owns Kafka consumption, translation and
+checkpoint coordination. The proposed guarantee is at-least-once delivery of
+admitted records with stable publication identity and durable required-target
+confirmation before offsets advance, within the stated ownership and retention bounds.
 
-## Delivery choice
-
-Build Kafka input first, then a durable runtime output facility and Kafka output.
-Keep both directions in one programme, with separately useful delivery gates.
-Do not call a WebSocket forwarding example the downstream adapter: a disconnected
-subscriber cannot recover intermediate changes. A latest-state mirror remains a
-possible separate product, but is not the proposed downstream guarantee.
-
-| Direction        | Proposed first guarantee                                                                                                                       | Existing foundation                                                 | Work required                                                                         |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Kafka → ZooGlass | At-least-once delivery of admitted records, with stable publication identity and durable required-target confirmation before advancing offsets | Publication client, SQLite receipts and application journal pattern | Kafka consumer, durable assignment/resolution journal, mapping and recovery controls  |
-| ZooGlass → Kafka | At-least-once delivery of each committed selected view revision after an explicit activation boundary, with stable output identity             | Runtime storage transactions and view-change calculation            | Atomic output journal, retained cursor protocol, Kafka producer and recovery controls |
-
-Neither direction promises an atomic transaction spanning Kafka and ZooGlass.
-Kafka transactions do not include ZooGlass storage. Duplicate delivery is explicit;
-applications acting on output need durable deduplication and their own side-effect
-contract. See [Kafka's delivery semantics](https://kafka.apache.org/42/design/design/).
+Durable downstream output remains a separate, unscheduled decision under the
+[consumer design](consumers.md). Input recovery must coordinate two durable systems.
+Kafka transactions do not make consumer offsets atomic with ZooGlass storage; see [Kafka's delivery semantics](https://kafka.apache.org/42/design/design/).
 
 ## Packaging and first supported profile
 
-Supply runnable adapters, configuration validation, health/status commands,
-recovery instructions and a combined example. Keep Kafka dependencies outside the
-ZooGlass runtime. Proposed layout is `adapters/kafka/`, with separate input and
-output entry points and cohesive mapping, journal and transport modules. Shared
-code should cover actual common responsibilities, not a generic connector framework.
+Supply a runnable adapter, configuration validation, health/status commands,
+recovery instructions and an order example. Keep Kafka dependencies outside the
+ZooGlass runtime. Proposed layout is `adapters/kafka/`, with cohesive mapping,
+journal and consumer-transport modules. Do not introduce a generic connector framework.
 
-Start with one adapter process per direction on the ZooGlass operator host, one
-standalone SQLite runtime, fixed configured views and bounded source/entity counts.
-Use the existing protected loopback operator boundary, not an exposed proxy for
-`/events`. Kafka itself can be remote, with TLS, hostname verification and explicitly
-configured SASL/ACL credentials. Secrets are supplied separately from configuration
-and never stored in evidence or payload logs. Memory and HA runtime profiles are
-excluded from the initial durability guarantee.
+Start with one adapter process on the ZooGlass operator host, one standalone SQLite
+runtime, fixed configured views and bounded source/entity counts. Use the existing
+protected loopback operator boundary, not an exposed proxy for `/events`. Kafka can
+be remote, with TLS, hostname verification and explicitly configured SASL/ACL
+credentials. Secrets are supplied separately and never stored in evidence or payload
+logs. Memory and HA runtime profiles are excluded from this durability guarantee.
 
 **Packaging gate before implementation:** compare a standalone Node adapter using
 the existing publication client, a standalone Java adapter using Apache's client,
-and Kafka Connect plugins. Prefer Node if a maintained client exposes the required
-position metadata, integer precision, bounded buffering and producer recovery
-behaviour. Otherwise propose Java with a small reviewed wire-client boundary;
-do not duplicate reconciliation or hide a Java bridge inside the Node package.
-Pin client, broker and runtime versions only after this compatibility exercise.
+and a Kafka Connect sink plugin. Prefer Node if a maintained client exposes the
+required next-position metadata, integer precision, bounded fetch buffering and
+consumer recovery behaviour. Otherwise propose Java with a small reviewed wire-client
+boundary. Do not duplicate reconciliation or hide a Java bridge inside the Node
+package. Pin client, broker and runtime versions after this compatibility exercise.
 
-Kafka Connect is attractive for companies already operating it. From Connect's
-perspective, input to ZooGlass would be a _sink connector_, and output from ZooGlass
-a _source connector_. Distributed task movement cannot inherit the sole-owner
-assumption below. Connect packaging therefore needs its own ownership/offset proof;
-it is not included simply by wrapping the first adapter. The packaging decision
-must record that trade-off against deployment needs before code starts.
+Kafka Connect is attractive for existing Connect deployments. Kafka → ZooGlass is
+a sink connector in Connect terminology. Distributed task movement cannot inherit
+the sole-owner assumption below; it requires its own ownership and offset proof.
+The packaging decision must record this trade-off before code starts. Distributed
+Connect operation is not included simply by wrapping the first adapter.
 
 ```mermaid
 flowchart LR
@@ -67,11 +50,7 @@ flowchart LR
     I -->|Publications| Z[ZooGlass runtime]
     Z -->|Durable required-target receipts| I
     I -->|Resolved next positions| K
-    Z -->|One storage transaction| S[View state and output journal]
-    S -->|Protected retained output API| O[Kafka output adapter]
-    O -->|Keyed view revision envelopes| T[Kafka output topic]
-    T -->|Confirmed transaction commit| O
-    O -->|Acknowledge resolved prefix| S
+    Z -->|Existing snapshots and live views| A[Application consumers]
 ```
 
 ## Input: identity, order and checkpoint ownership
@@ -155,179 +134,94 @@ fetch limits, including any client behaviour that admits an oversized first batc
 A packaging spike must demonstrate bounded memory and shutdown while ZooGlass is
 blocked. Input waiting time, broker lag and ZooGlass receipt age are separate metrics.
 
-## Output: a runtime capability, then an adapter
-
-The first output is a retained stream of full selected view/entity revisions.
-It includes changed data, provenance, readiness and freshness status whenever a
-new visible revision is committed. No-change publications and duplicate admission
-do not invent output revisions. Rejections and decision explanations remain separate
-from the view stream. This is every committed selected revision, not every input,
-every physical deadline or a business audit log.
-
-### Atomic durable intent
-
-Add an opt-in storage transaction that commits view changes and immutable output
-records together. The existing `ViewCoordinator` installs state before notifying
-live consumers; attaching an output write to that notification leaves a crash gap.
-Refactor the storage boundary, not just `publishChanges`.
-
-The storage design must cover publication changes, timer-driven freshness changes
-and recovery-time reconciliation. Include a mutation-path inventory and demonstrate
-that no admitted path can commit a selected visible revision without its output.
-The initial output profile may exclude facts, progress, retirement and dynamic view
-creation, but must reject those combinations explicitly and retain ordinary and
-freshness-driven changes. Deterministic tests should exercise this real production
-commit path. They cannot substitute for real Kafka/process failure tests.
-
-Use a persistent output-history identity, a monotonically allocated journal cursor
-and a per-transaction ordinal. Allocate them in the same commit as state and bytes.
-An output envelope includes schema version, output ID, view/entity identity, view
-version, configuration identity, change kind and the exact full snapshot. Use an
-unambiguous encoded composite key for deployment history/view/entity. A view version
-alone is not globally unique or safe across rebuilds. Bind each output ID to one
-immutable byte sequence. Replay uses that sequence even if configuration or
-wall time has changed.
-
-Fresh installations begin capture before inputs are admitted. Enabling capture on
-an existing store requires a bounded, atomic baseline-and-cursor cut with input and
-timer mutations coordinated. If that cannot fit the supported bounds, refuse
-activation and require a separately planned rebuild. Historical revisions before
-activation are not reconstructed. Persist activation state so restart cannot repeat
-it as a new history. Empty data is an explicit snapshot value, never an inferred
-Kafka tombstone or access-refusal deletion.
-
-### Retention, capacity and access
-
-Expose a protected loopback output read/ack interface for one configured destination,
-with bounded pages and an explicit oldest/newest cursor. Acknowledgement covers only
-records whose Kafka transaction has committed, and advances only a contiguous
-prefix. After a lost acknowledgement response, read the durable acknowledged
-position for the same history and destination before retrying. Reject wrong
-generations and unknown or out-of-range positions. No runtime file access by the
-adapter. Proposed endpoints and wire/schema details belong to the output contract
-slice before implementation; this document does not reserve API paths.
-
-Unacknowledged records cannot expire silently. Capacity exhaustion must prevent the
-associated state transaction rather than commit state without output. Timer-driven
-changes need the same rule: retain the due work, avoid a busy loop, mark the runtime
-unavailable for fresh reads/receipts and resume reconciliation when capacity returns.
-Do not keep claiming freshness while its required transition cannot commit. This
-also applies at startup. SQLite can reconcile stale views before the runtime becomes
-ready. If the journal is full, its owner must still admit protected reads and
-acknowledgements of already committed outputs while normal service stays unavailable.
-Draining those rows must allow the blocked recovery transaction to finish.
-Prove that each admitted atomic batch fits an empty journal, including batches
-that change several entities at once. A batch that exceeds this bound needs an
-explicit stop and recovery policy. The storage contract must settle these cases
-before output implementation.
-
-Bound journal bytes/rows, record size, unacknowledged age, read batches and producer
-buffers. Match the largest encoded output record to the producer and topic size
-limits before admission. Reclaim acknowledged rows through a crash-safe retention
-transaction, keeping a durable floor that rejects stale acknowledgements/replays. Acknowledged
-output is not an indefinite replay archive; Kafka retention and consumer lag decide
-how long downstream consumers can recover. An optional compacted latest-state topic
-would have different history semantics and is outside the first output profile.
-
-This export is an operator-authorised data release to a configured Kafka destination,
-not a viewer subscription whose grants follow each reader. Use an explicit view
-allowlist, Kafka producer ACLs and documented destination retention. Revoking export
-credentials stops new attempts but cannot retract records already in Kafka. A required
-purge needs a separate downstream data-governance contract. Never log full snapshots,
-Kafka secrets or bearer credentials.
-
-### Kafka append and recovery
-
-Use a keyed, delete-only output topic with fixed partition count, broker/topic
-identity checks, `acks=all`, compatible durability policy and idempotence enabled.
-Freeze the key encoding and partitioner so each resource keeps its partition. Pin and verify
-broker replication/minimum-ISR settings for the qualified profile; a single-broker
-local fixture proves process logic, not broker-loss durability. Require consumers
-to process stable output IDs and preserve per-key order; there is no cross-key Kafka
-ordering promise or atomic multi-view visibility.
-
-One output is outstanding globally in the first adapter. Save or retain its original
-bytes until Kafka confirms the transaction commit, then acknowledge the runtime
-cursor. A crash between transaction commit and cursor acknowledgement can append
-the same output ID again after restart. Consumers must handle this explicitly.
-Producer idempotence helps transport retries within its supported session; it does not make application replay after a
-restart exactly once. See [producer configuration](https://kafka.apache.org/42/configuration/producer-configs/).
-
-Before implementing output, qualify a stable `transactional.id` unique to the
-logical exporter and destination. Recovery must fence the previous producer and
-settle its transactions. Downstream consumers use `read_committed`. A successful individual
-send callback still leaves the cursor pending. On a commit timeout, retry that
-commit within the client's recovery contract or close the producer and initialise
-its replacement under the same transactional ID before replaying. A replay can
-duplicate a committed output ID. See the [Kafka producer transaction contract](https://kafka.apache.org/42/javadoc/org/apache/kafka/clients/producer/KafkaProducer.html).
-Do not send a later output while an older request could subsequently become
-visible. If the selected client cannot
-prove this boundary, stop the adapter with retained work rather than progress on
-a timeout. Kafka fencing does not fence a stale worker's ZooGlass acknowledgements;
-the protected acknowledgement protocol also needs a persistent worker generation.
-
-Replacement workers require exclusive local ownership; cross-host automatic
-failover remains excluded even with Kafka producer fencing. Storage rollback,
-cloning or restored Kafka checkpoints require an operator stop and reconciliation
-of both histories. A new output-history ID alone does not repair downstream state
-or rediscover output lost in a restore. Source/output topics must be disjoint and
-configuration must reject direct feedback loops; cross-system loops remain an
-explicit deployment responsibility.
-
 ## Delivery slices and stop conditions
 
-These are planning ranges, not automatic implementation or merge authority. Aim for
-one design PR now, then approximately 7–10 implementation/contract PRs, with each
-accepted slice useful and independently verified. Re-estimate after client selection
-and the output storage design; avoid starting a general streaming platform.
+Plan one design PR, then approximately 3–5 further PRs. Re-estimate after client
+qualification. These are review units, not implementation or merge authorisation.
 
-| Slice                             | Deliverable and completion gate                                                                                                                                        | Indicative PRs |
-| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
-| Contract and client qualification | Pin versions, language, packaging, bounds, ownership and exact input mapping; prove metadata/precision/buffering and producer ambiguity handling with a finite fixture | 1              |
-| Kafka input                       | Journal, mapping, explicit offsets, pause/recovery and protected publication; real restart/checkpoint failure proof and operator guide                                 | 2–3            |
-| Durable output contract           | Storage/mutation inventory, activation, schema, cursor/ack generation, quota and freshness-unavailability semantics; independent review before code                    | 1              |
-| Runtime output facility           | Atomic storage and recovery, protected read/ack path, capacity behaviour and deterministic boundary tests                                                              | 1–2            |
-| Kafka output                      | Producer fencing, stable envelopes, acknowledgements and crash/duplicate proof                                                                                         | 1–2            |
-| Combined acceptance               | Runnable order/payment/delivery example, downstream consumer with durable deduplication, security/recovery guide and evidence map                                      | 1              |
+| Slice                                   | Deliverable and completion gate                                                                                                                               | Indicative PRs |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| Client and input contract qualification | Pin versions, packaging, bounds, ownership and exact mapping; verify next-position metadata, precision, buffering and consumer recovery with a finite fixture | 1              |
+| Kafka input implementation              | Durable journal, mapping, explicit offsets, pause/recovery and protected publication; real process/checkpoint failure proof                                   | 1–2            |
+| Acceptance and guide                    | Runnable three-topic order example, security/restore instructions, support matrix and independent developer walkthrough                                       | 1–2            |
 
-The durable output contract also scopes the relevant part of the existing downstream
-stream/output direction. It is not a separate hidden programme or an obligation to
-support arbitrary destinations immediately. Input can be accepted and shipped while
-output remains under design. Publish a support matrix for each delivered direction.
+Stop and reassess if the selected client cannot meet the contract, the intended
+source cannot supply the admitted order/identity rules, or the sole-owner finite
+profile is unsuitable for the first adopter. Do not quietly add distributed
+ownership or an unbounded retention abstraction to make the example fit.
 
 ## Verification and useful completion
 
-Use independently expected record identities, Kafka offsets, ZooGlass receipts and
-snapshots, output IDs and downstream state. Inject failures at observed boundaries,
-not sleeps chosen to make a race likely. Use prepared ZooGlass JARs; integration tests
-must not build them. Pin a local Kafka fixture; no paid cloud environment is needed
-for the first correctness qualification. CI selects Kafka tests only where relevant.
+Use independently expected Kafka record identities and offsets, ZooGlass receipts
+and snapshots. Inject failures at observed boundaries. Use prepared ZooGlass JARs;
+integration tests must not build them. Pin a local Kafka fixture; no paid cloud
+setup is needed for the first correctness qualification. A single-broker fixture
+does not qualify broker-loss durability. Select Kafka CI tests where relevant.
 
-- Input: crash before journal commit, after ZooGlass commit before receipt save,
-  after local resolution before Kafka checkpoint, and after checkpoint acknowledgement
-  loss. Verify original bytes and no checkpoint ahead of required effects.
-- Identity/order: interleaved entities, offset gaps, large exact offsets and overflow,
-  repeated business events at new positions, wrong partition, recreated topic,
-  changed mapping, retention loss and explicit starts with incomplete history.
-- Ownership/security: second worker, denied Kafka ACLs, invalid TLS credentials,
-  revoked ZooGlass access, stopped input with bounded fetch memory and clean shutdown.
-- Output: state/output transaction rollback, crash after commit before read, Kafka
-  append with lost confirmation, producer replacement/fencing, stale cursor owner,
-  lost runtime acknowledgement response, duplicate output, restart and no older
-  output overtaking newer output for a key. While the relay is offline, commit
-  A → B → A for one key and require all three revision IDs after recovery.
-- Runtime: activation racing input/timer changes, no-change/duplicate input, freshness
-  changes without new input, output capacity exhaustion and resumed due work,
-  full journal at startup with several overdue entities, an atomic batch that cannot
-  fit, invalid cursor/floor, database restore and rejected unsupported profiles.
-- End to end: combine three source topics into one order view, retain missing/stale
-  contribution status, interrupt both directions and compare a downstream consumer's
-  deduplicated revisions and final state with independent expected results. The
-  example consumer records each output ID and its local effect in one transaction
-  before advancing its Kafka position. Replay the same ID after a lost offset commit.
+- Crash before journal commit, after ZooGlass commit before receipt save, after
+  local resolution before Kafka checkpoint, and after a lost checkpoint response.
+  Require original bytes and no checkpoint ahead of required effects.
+- Exercise interleaved entities, offset gaps, exact large offsets and overflow,
+  repeated business events at new positions, wrong partitions, recreated topics,
+  changed mappings, retention loss and explicit starts with incomplete history.
+- Verify second-worker refusal, denied Kafka ACLs, invalid TLS credentials,
+  revoked ZooGlass access, bounded fetching while stopped and clean shutdown.
+- Cover journal capacity, memory-only receipts, rejected/missing required targets,
+  conflicting input and coordinated recovery after restoring an older target store.
+- Combine three source topics into an order view, including missing/stale contribution
+  status. Interrupt the adapter and service, then compare receipts and view state
+  with independent expectations through ZooGlass's existing viewer interfaces.
+- Have a developer outside the implementation team configure the example and recover
+  it from a lost receipt using the guide; record friction and unresolved assumptions.
 
-Complete the programme only when another developer can run both directions, reproduce
-recovery and understand what duplicates, retention and outages mean. Distributed
-Connect workers, automated failover, schema-registry formats, arbitrary transforms,
-compacted-input bootstrap, partition expansion and end-to-end exactly-once effects
-remain explicit follow-ons, not implied claims.
+Completion means another developer can run Kafka input, reproduce recovery and
+understand its limits. Distributed Connect workers, automated failover, schema-registry
+formats, arbitrary transforms, compacted-input bootstrap, partition expansion and
+unattended journal compaction remain separate follow-ons. Kafka output is outside
+this programme entirely.
+
+## Recommended alternative upstream source: RabbitMQ
+
+Recommend a **RabbitMQ queue adapter** as the next candidate alongside Kafka, not
+as a second implementation automatically added to this plan. It would exercise
+acknowledged-message delivery, complementing Kafka's replayable partitioned log.
+Both fit the accepted [broker and queue design](brokers-and-logs.md), while requiring
+different acknowledgement and recovery code.
+
+Bind a dedicated durable quorum queue to the relevant exchange and routing keys.
+Existing application workers keep consuming from their own queue. Coverage begins
+with messages routed to the adapter queue after its binding exists. A publisher
+confirm alone cannot establish that a message reached this particular queue.
+
+Use one local consumer, bounded prefetch and manual individual acknowledgements
+after durable required-target resolution. The producer assigns increasing positive
+revisions per entity across relevant event types. The source, epoch, entity and
+revision can identify a logical publication if retries preserve its identity and
+content. Delivery tags are channel-scoped,
+not publication identities. Redelivery after reconnect must use its current channel
+and tag. See [RabbitMQ acknowledgements](https://www.rabbitmq.com/docs/confirms) and
+[quorum queues](https://www.rabbitmq.com/docs/quorum-queues).
+
+Retain immutable publications and resolved evidence locally. The queue does not
+confirm each consumer acknowledgement, so recovery cannot wait indefinitely for
+proof that an acknowledgement arrived. Match redelivery to retained identity and
+content; never allocate a fresh sequence to repair uncertainty. Bound evidence,
+replay assumptions and lifetime streams explicitly. Producer confirms, queue
+replication, delivery limits, TTL, overflow, acknowledgement timeouts and dead-letter
+policies must be qualified together so a poison message or prolonged outage cannot
+silently become successful delivery. This is proposed scope, not a verified recipe.
+
+| Alternative                                        | Why it is useful                                                                      | Main trade-off                                                                          | Rough first delivery                                               |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| RabbitMQ queue                                     | Tests a second enterprise messaging model while reusing publication/receipt contracts | Needs stable producer identity/revisions and safe acknowledgement recovery              | Medium; about 3–5 PRs including contract, implementation and guide |
+| Business webhooks                                  | Adds a different integration category and public HTTP ingress                         | Requires a selected provider's signature, retry and event-order contract                | Medium–large; about 3–5 PRs                                        |
+| Database CDC through an established capture engine | Connects existing stored business data                                                | Snapshot/change handover, schema evolution and source resource management broaden scope | Large; about 4–6 PRs                                               |
+
+RabbitMQ is the preferred alternative for a team already publishing business
+events to AMQP exchanges. A dedicated queue gives ZooGlass its own delivery
+lifecycle and reuses the publication client and required-target policy. A named customer source would
+override this recommendation: choose webhooks or CDC if that is where their data
+actually lives. If the goal is to prove coverage across different categories rather
+than messaging models, webhooks are the stronger alternative. Estimates assume one
+bounded profile, real-interface recovery tests and a runnable guide. No RabbitMQ,
+webhook or CDC implementation is selected by this recommendation.

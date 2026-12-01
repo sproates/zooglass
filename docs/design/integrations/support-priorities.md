@@ -173,6 +173,6 @@ by a client library. Record concrete demand before promoting any to runtime work
 Do not disguise these gaps with callbacks or imply that examples prove them solved.
 
 The accepted client/outbox pair is delivered. The next proposed programme is
-[Kafka input and output](kafka-adapters.md), including the runtime durability needed
-for output. Kafka planning is selected; adapters, a public package release and
-new output capabilities are not yet implemented.
+[Kafka input](kafka-adapters.md). It recommends RabbitMQ as an alternative upstream
+source without selecting a second implementation. Kafka output and runtime output
+storage are outside this programme. Public package release remains unselected.

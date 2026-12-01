@@ -115,7 +115,7 @@ Kafka commits the next position to consume, not the last processed record. Use t
 client's next-position metadata for the resolved prefix, including when offsets
 have gaps. A rebalance can change ownership, so stop revoked work and do not commit
 for a partition no longer owned. See the [Kafka consumer contract](https://kafka.apache.org/42/javadoc/org/apache/kafka/clients/consumer/KafkaConsumer.html).
-Kafka now has a [bidirectional adapter proposal](kafka-adapters.md). That proposal
+Kafka now has an [upstream adapter proposal](kafka-adapters.md). That proposal
 selects a bounded input profile; no Kafka adapter is implemented yet.
 
 RabbitMQ delivery tags belong to a channel. Redelivery after reconnect can have a

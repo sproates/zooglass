@@ -115,7 +115,9 @@ Kafka commits the next position to consume, not the last processed record. Use t
 client's next-position metadata for the resolved prefix, including when offsets
 have gaps. A rebalance can change ownership, so stop revoked work and do not commit
 for a partition no longer owned. See the [Kafka consumer contract](https://kafka.apache.org/42/javadoc/org/apache/kafka/clients/consumer/KafkaConsumer.html).
-Kafka illustrates the log profile; it is not a selected first connector.
+The [upstream adapter proposal](kafka-and-rabbitmq-adapters.md) selects two
+bounded profiles, Kafka partitioned logs and RabbitMQ quorum queues. Both await
+implementation.
 
 RabbitMQ delivery tags belong to a channel. Redelivery after reconnect can have a
 new tag: match the application identity and acknowledge the current delivery on
@@ -180,14 +182,14 @@ log correlation/status/backlog without payloads or credentials.
 
 ## Support candidates
 
-Reuse the producer category's proposed small publication client for byte retention,
+Reuse the delivered publication client for byte retention,
 receipt correlation, target policy and bounded retry. It must not allocate broker
 identities or acknowledge upstream. A connector adds a provider-specific position/
 acknowledgement owner and durable journal with versioned translation. This boundary
 prevents a generic successful publication callback from advancing a whole partition.
 
-A log example and revision-carrying queue example exercise distinct contracts.
-Select one provider only after comparing categories. An ID-only queue ledger is a
+The selected Kafka log and revision-carrying RabbitMQ queue profiles exercise
+distinct contracts and need separate recovery tests. An ID-only queue ledger is a
 larger candidate: it must retain assignments across redelivery and explicitly
 explain that assigned sequences represent arrival order rather than business time.
 The admitted profiles need no new ingestion API, but they do not supply automated

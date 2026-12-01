@@ -186,4 +186,5 @@ The [Node publication client](clients/node/README.md) implements the bounded
 standalone transport and receipt policy. Its separate
 [durable order outbox example](examples/order-outbox/README.md) demonstrates
 application-owned transactions and crash recovery.
-These describe the next support work; they do not claim implemented connectors.
+The [Kafka and RabbitMQ upstream adapter proposal](docs/design/integrations/kafka-and-rabbitmq-adapters.md)
+plans both sources feeding ZooGlass. Neither connector is implemented yet.

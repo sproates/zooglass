@@ -1,6 +1,6 @@
 # ZooGlass roadmap
 
-Last reviewed: 29 November 2026.
+Last reviewed: 1 December 2026.
 
 We are building configurable ways to maintain useful live views when events
 arrive late, go missing, conflict or are corrected, and when services or clients
@@ -142,5 +142,11 @@ cover seven incoming system categories and three consumer roles. They are accept
 designs, not verified connectors. The first support delivery is a bounded
 [Node publication client and durable-outbox example](docs/design/integrations/publication-client.md).
 Its shared JSON/package foundation and publication API are delivered. The
-[durable order outbox example](examples/order-outbox/README.md) is implemented and
-under review, with process-crash recovery and protected-service checks. No external provider or public package release is selected.
+[durable order outbox example](examples/order-outbox/README.md) is delivered in
+PR #241, with process-crash recovery and protected-service checks.
+
+The [Kafka and RabbitMQ upstream adapter proposal](docs/design/integrations/kafka-and-rabbitmq-adapters.md)
+plans both sources feeding ZooGlass, with separate offset and acknowledgement
+contracts, recovery proofs and guides. Neither adapter is implemented. Downstream
+adapters and new runtime output storage are excluded. Public package release is
+an independent decision.

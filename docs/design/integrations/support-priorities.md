@@ -10,7 +10,7 @@ show how a real business transaction survives interrupted delivery. A client alo
 would leave the hardest responsibility, durable intent, to an unexplained callback.
 The recommendation was accepted. The [publication client](../../../clients/node/README.md)
 is delivered; the [durable order outbox](../../../examples/order-outbox/README.md) is
-implemented and under review. The original comparison below records the scope and
+delivered in PR #241. The original comparison below records the scope and
 reasons for that choice.
 
 ## What the designs have in common
@@ -172,5 +172,8 @@ fencing, unbounded entity churn, and request-generation completeness are not sup
 by a client library. Record concrete demand before promoting any to runtime work.
 Do not disguise these gaps with callbacks or imply that examples prove them solved.
 
-The accepted client/outbox pair is the first delivery. Source providers, a public
-package release and additional runtime capabilities remain unselected.
+The accepted client/outbox pair is delivered. The selected next design scope is
+[Kafka and RabbitMQ upstream adapters](kafka-and-rabbitmq-adapters.md), with separate
+contracts and acceptance for replayable logs and acknowledged queues. Neither is
+implemented. Downstream adapters and runtime output storage are excluded from this
+programme. Public package release remains a separate decision.

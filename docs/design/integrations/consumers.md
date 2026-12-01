@@ -171,7 +171,9 @@ write completing is not a safe purge. Persist this recovery obligation across re
 
 Every-transition output would need a separately designed durable log/outbox, consumer
 positions, acknowledgement/replay and retention contracts, plus side-effect recovery.
-No such capability is added or selected here. Audit requirements may instead belong
+The [Kafka adapter proposal](kafka-adapters.md) now plans that durable output
+capability as a prerequisite for Kafka delivery; implementation is still gated on
+its storage and recovery contract. Audit requirements may instead belong
 at the source's authoritative event log. Don't promote a live-view callback into a
 reliable notification or billing feed by example code.
 

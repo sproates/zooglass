@@ -2,8 +2,8 @@
 
 Accepted category design, originally based on ZooGlass main `299348c`. The
 [Node publication client](../../../clients/node/README.md) is delivered. Its bounded
-[durable order outbox example](../../../examples/order-outbox/README.md) is implemented
-and under review, with transaction, process-crash and protected-service evidence.
+[durable order outbox example](../../../examples/order-outbox/README.md) is delivered
+in PR #241, with transaction, process-crash and protected-service evidence.
 Broader integrations described here still require their own qualification.
 
 An order service already knows when an order changes. It can publish that change

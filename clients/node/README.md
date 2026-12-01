@@ -7,7 +7,7 @@ limits. It has no disk store or background queue. The application owns durable
 intent, sequence allocation, required-target policy and recovery decisions.
 
 The separate [durable order outbox](../../examples/order-outbox/README.md) demonstrates
-application transactions and crash recovery; its delivery is under review. This package is private;
+application transactions and crash recovery, delivered in PR #241. This package is private;
 it is not published to npm. HA, remote/TLS endpoints, browser use, facts, progress
 and retirement commands are outside this client profile.
 

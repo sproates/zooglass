@@ -186,4 +186,5 @@ The [Node publication client](clients/node/README.md) implements the bounded
 standalone transport and receipt policy. Its separate
 [durable order outbox example](examples/order-outbox/README.md) demonstrates
 application-owned transactions and crash recovery.
-These describe the next support work; they do not claim implemented connectors.
+The [Kafka adapter proposal](docs/design/integrations/kafka-adapters.md) plans the
+next support work in both directions. No Kafka connector is implemented yet.

@@ -29,6 +29,9 @@ Prepare Workbench dependencies and the ZooGlass service JAR separately, followin
 install packages or pull images. The adapter preparation builds its Java client in
 the same Maven reactor and compares the copied client JAR with the fresh artifact;
 it never installs snapshots into the local Maven repository or builds ZooGlass.
+Verification also checks the current Java-client source preparation and compares
+every copied client class with it, so a later client edit cannot silently reuse an
+older dependency.
 
 The proof uses an owned disposable broker and protected real SQLite-backed ZooGlass.
 It kills the adapter after observing the runtime commit but before releasing its

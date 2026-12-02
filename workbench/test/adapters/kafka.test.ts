@@ -26,6 +26,7 @@ test(
   { timeout: 60000 },
   async () => {
     await execute("python3", [join(root, "artifacts.py"), "--check"]);
+    await execute("python3", [join(root, "test/artifacts_test.py")]);
     const result = await java("journal.JournalContractTest", []);
     assert.match(result.stdout, /passed/i);
     assert.match((await java("MappingContractTest", [])).stdout, /passed/i);

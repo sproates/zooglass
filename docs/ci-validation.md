@@ -21,8 +21,9 @@ complete PR diff. This means nothing required is skipped, not that every test
 runs for every change.
 
 Main requires an up-to-date passing `validation-gate` before merging. There is
-no second automatic run after merge: the PR has already checked those changes
-against current main.
+no second automatic validation run after merge: the PR has already checked those
+changes against current main. Dependency-policy changes can start the separate
+cache warmer described below; it runs no builds or tests.
 
 ## The baseline
 
@@ -77,3 +78,39 @@ When CI fails, inspect the failed step and its evidence before retrying. Disting
 a product regression, test synchronisation error and external-service failure;
 a timeout by itself does not establish a flaky test. Keep assertions and required
 checks intact. Superseded or metadata-skipped runs are not test failures.
+
+## Maven dependency reuse
+
+Java jobs use [one setup action](../.github/actions/setup-maven/action.yml) and a
+checkout-relative `.ci-maven/repository`. Hosted Linux and browser containers use
+the same archive layout even though their home directories differ. Cache keys
+remain separate for each OS and architecture and include all POMs, wrapper settings
+and the cache policy. Changed inputs get a new exact key; a miss still downloads
+required dependencies normally.
+
+[Warm Maven dependencies](../.github/workflows/maven-cache.yml) runs on trusted
+`main` when those inputs change, or through manual dispatch on `main`. It resolves
+the core POM's external dependencies and plugins on Linux, macOS and Windows.
+It does not compile ZooGlass, run tests or create project JARs. Only this workflow
+writes dependency caches; PR jobs restore them read-only. GitHub allows PRs to
+restore default-branch caches, whereas one PR's cache cannot warm another PR.
+See [GitHub's cache scope rules](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching#restrictions-for-accessing-a-cache).
+
+Every consumer discards any restored `io/zooglass` artifacts before preparation.
+The warmer refuses to save if project artifacts appear. Each test job still builds
+its own current-checkout artifacts during explicit preparation. This change does
+not share compiled JARs, bypass artifact checks or make tests build the service.
+
+The first population must complete before a new PR can benefit. A failed warmer
+or an evicted cache does not weaken validation: jobs resolve missing dependencies
+and continue their normal checks. The core warm set does not promise an entirely
+offline build; adapter-specific dependencies and some plugin-time downloads can
+remain. It also cannot eliminate external repository outages on a cold cache.
+
+To verify adoption after merge, inspect the warmer's cache-save result and a fresh
+PR's setup action for the matching dependency-cache hit, including a browser
+container and the native jobs. Compare Maven download lines and preparation time
+separately from compilation and tests. A wrapper-only hit is not evidence that
+dependencies were reused. If a cache needs repopulation, remove that exact cache
+entry before dispatching the warmer; entries are immutable. Never use a cache hit
+as evidence that the build or tests passed.

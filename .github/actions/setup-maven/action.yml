@@ -1,0 +1,34 @@
+name: Set up cached Maven dependencies
+description: Share external dependencies across CI jobs without reusing project builds.
+inputs:
+  read-only:
+    description: Restore dependencies without saving them at job completion.
+    default: "true"
+outputs:
+  cache-hit:
+    description: Whether this job restored the exact dependency cache.
+    value: ${{ steps.java.outputs.cache-hit }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v6
+      id: java
+      with:
+        distribution: temurin
+        java-version: "25"
+        cache: maven
+        cache-read-only: ${{ inputs.read-only }}
+        # Relative paths also give hosted Linux and browser containers the same
+        # archive layout and cache version. setup-java separates OS/architecture.
+        # Consumer jobs cannot save their locally installed project artifacts.
+        cache-path: .ci-maven/repository
+        cache-dependency-path: |
+          **/pom.xml
+          **/.mvn/wrapper/maven-wrapper.properties
+          **/.mvn/extensions.xml
+          .github/actions/setup-maven/action.yml
+          .github/ci/maven-cache.mjs
+          .github/workflows/maven-cache.yml
+    - name: Select the CI repository and discard restored project artifacts
+      shell: bash
+      run: node "$GITHUB_WORKSPACE/.github/ci/maven-cache.mjs"

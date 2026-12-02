@@ -27,18 +27,8 @@ jobs:
           cache: npm
           cache-dependency-path: workbench/package-lock.json
 
-      - uses: actions/setup-java@v6
+      - uses: ./.github/actions/setup-maven
         if: fromJSON(inputs.plan).core || (fromJSON(inputs.plan).reconnect && !fromJSON(inputs.plan).browser)
-        with:
-          distribution: temurin
-          java-version: "25"
-          cache: maven
-          cache-dependency-path: |
-            zooglass/pom.xml
-            zooglass/simulation-host/pom.xml
-            clients/java/pom.xml
-            adapters/kafka/pom.xml
-            adapters/kafka/preparation/pom.xml
 
       - run: npm ci
       - run: npm run prepare:client
@@ -112,12 +102,7 @@ jobs:
           node-version-file: workbench/.nvmrc
           cache: npm
           cache-dependency-path: workbench/package-lock.json
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: "25"
-          cache: maven
-          cache-dependency-path: zooglass/pom.xml
+      - uses: ./.github/actions/setup-maven
       - run: npm ci
       - run: npm run prepare:client
       - name: Prepare service and launch-only fault agent explicitly
@@ -156,14 +141,7 @@ jobs:
           node-version-file: workbench/.nvmrc
           cache: npm
           cache-dependency-path: workbench/package-lock.json
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: "25"
-          cache: maven
-          cache-dependency-path: |
-            zooglass/pom.xml
-            zooglass/simulation-host/pom.xml
+      - uses: ./.github/actions/setup-maven
       - run: npm ci
       - run: npm run prepare:client
       - name: Prepare ZooGlass and simulation host for this shard
@@ -197,12 +175,7 @@ jobs:
           node-version-file: workbench/.nvmrc
           cache: npm
           cache-dependency-path: workbench/package-lock.json
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: "25"
-          cache: maven
-          cache-dependency-path: zooglass/pom.xml
+      - uses: ./.github/actions/setup-maven
       - run: npm ci
       - run: npm run prepare:client
       - name: Build ZooGlass once before service tests
@@ -242,12 +215,7 @@ jobs:
           node-version-file: workbench/.nvmrc
           cache: npm
           cache-dependency-path: workbench/package-lock.json
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: "25"
-          cache: maven
-          cache-dependency-path: zooglass/pom.xml
+      - uses: ./.github/actions/setup-maven
       - run: npm ci
       - run: npm run prepare:client
       - name: Build ZooGlass once before service tests
@@ -292,12 +260,7 @@ jobs:
           node-version-file: workbench/.nvmrc
           cache: npm
           cache-dependency-path: workbench/package-lock.json
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: "25"
-          cache: maven
-          cache-dependency-path: zooglass/pom.xml
+      - uses: ./.github/actions/setup-maven
       - run: npm ci
       - run: npm run prepare:client
       - name: Build ZooGlass once before service tests

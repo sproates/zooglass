@@ -38,7 +38,11 @@ final class Broker implements AutoCloseable {
         properties.put("default.api.timeout.ms", "5000");
         properties.put("request.timeout.ms", "3000");
         properties.put("allow.auto.create.topics", "false");
-        admin = Admin.create(Map.of("bootstrap.servers", config.bootstrap(), "default.api.timeout.ms", "5000", "request.timeout.ms", "3000"));
+        Map<String, Object> security = config.brokerSecurity() == null ? Map.of() : config.brokerSecurity().properties();
+        properties.putAll(security);
+        var adminProperties = new java.util.HashMap<String, Object>(security);
+        adminProperties.putAll(Map.of("bootstrap.servers", config.bootstrap(), "default.api.timeout.ms", "5000", "request.timeout.ms", "3000"));
+        admin = Admin.create(adminProperties);
         KafkaConsumer<byte[], byte[]> opened = null;
         try {
             verifyMetadata();

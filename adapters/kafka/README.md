@@ -1,20 +1,22 @@
-# Kafka input: local recovery profile
+# Kafka input: recovery and secure broker profiles
 
 This implementation consumes a fixed Kafka partition inventory, saves each input in
 an owned SQLite journal and publishes its original mapped bytes to ZooGlass. It
 advances Kafka's checkpoint only after saving a correlated durable receipt with
 accepted evidence for every required field.
 
-This is the local correctness slice of the [accepted adapter programme](../../docs/design/integrations/kafka-and-rabbitmq-adapters.md),
-not its final deployment qualification. The broker must be local, with all advertised
-endpoints under the operator's control. The configured bootstrap address is restricted
-to loopback; this does not fence Kafka's advertised endpoints. Remote TLS, SASL,
-ACL refusal checks, a measured blocked-fetch memory envelope and the full operator
-walkthrough remain required. RabbitMQ and downstream delivery are not implemented here.
+This is part of the [accepted adapter programme](../../docs/design/integrations/kafka-and-rabbitmq-adapters.md),
+not its final deployment qualification. The local recovery profile is delivered;
+this branch adds a remote broker profile using TLS and SCRAM authentication.
+The secure broker proof covers trust, authentication and permission refusals.
+A measured blocked-fetch memory envelope, remaining crash/restore checks and the
+full operator walkthrough remain required. RabbitMQ and downstream delivery are
+not implemented here.
 
 ## Prepare and test
 
-Java 25, Node 26, Python 3 and a running Docker service are needed for the proof.
+Java 25, Node 26, Python 3, the OpenSSL CLI and a running Docker service are
+needed for the proof.
 From the repository root:
 
 ```sh
@@ -42,7 +44,17 @@ Pure contract tests cover exact high offsets, quotas, second-process ownership,
 transaction rollback and real SQLite page-cap failure. This is not hardware
 power-loss or arbitrary broker-failure qualification.
 
-## Configure a local run
+The secure fixture verifies refusal of a wrong trust root, mismatched
+hostname, incorrect SCRAM password and missing topic `DESCRIBE_CONFIGS`. With
+group `READ` revoked, publication succeeded but its checkpoint was refused. The
+durable local resolution survived; restoring permission allowed checkpoint recovery
+without another publication. This finite pinned
+broker run does not establish multi-broker failover or complete deployment support.
+Local certificate checks also reject a mismatched pin, a non-CA or expired certificate,
+malformed PEM and multiple certificates. Credential sentinels are checked against
+adapter output, fixture output, broker logs and journal files.
+
+## Configure a run
 
 Copy [config.example.json](config.example.json) outside the checkout. Replace the
 cluster ID, topic UUID and complete partition inventory with observed broker values.
@@ -65,6 +77,64 @@ The `continuityDeclaration` is an operator attestation, not an automatic detecto
 store restoration. Confirm continuity of Kafka, this journal and ZooGlass together
 before every run. A matching address or configuration cannot prove that an older
 SQLite store has not replaced the original. Stop for reconciliation when uncertain.
+
+### Broker security
+
+For a remote broker, add this fragment to the configuration, replacing the example
+principal and fingerprint with the provisioned values:
+
+```json
+{
+  "bootstrap": "kafka.example.net:9093",
+  "brokerSecurity": {
+    "protocol": "SASL_SSL",
+    "mechanism": "SCRAM-SHA-256",
+    "principal": "zooglass-input",
+    "caSha256": "<64 lowercase hexadecimal characters>"
+  }
+}
+```
+
+Configure exactly one DNS name or IPv4 bootstrap address with an explicit port.
+IPv6 and comma-separated bootstrap lists are outside this profile. Kafka discovers
+the remaining advertised endpoints; keep those endpoints under the broker
+operator's control and give each a certificate valid for its advertised name or IP.
+Both the Admin client and consumer use the same principal, pinned trust certificate
+and mandatory hostname verification. Only `SASL_SSL` with `SCRAM-SHA-256` is accepted;
+there is no arbitrary Kafka-property or JAAS configuration passthrough.
+
+Supply secrets through the fixed environment variables `ZOOGLASS_KAFKA_PASSWORD`
+and `ZOOGLASS_KAFKA_CA_FILE`. Passwords must be nonempty, contain no control
+characters and fit within 4,096 Java string characters. The latter variable must
+be an absolute path to one PEM CA
+certificate, at most 64 KiB. The certificate must be currently valid and have CA
+constraints. `caSha256` is the SHA-256 of its DER encoding, not of the PEM file:
+
+```sh
+openssl x509 -in /absolute/kafka-ca.pem -outform DER | openssl dgst -sha256
+```
+
+Provision the SCRAM principal separately. Scope its permissions to `DESCRIBE` on
+the cluster, `READ` and `DESCRIBE_CONFIGS` on each configured topic, and `READ` on
+the configured consumer group. `READ` also permits description of that resource.
+The security fixture additionally keeps explicit group `DESCRIBE` while revoking
+group `READ` to test checkpoint denial. Topic creation, policy changes and producer
+permissions belong to separate administration; the adapter does not need them.
+
+The principal, protocol, mechanism and CA fingerprint are part of the journal's
+immutable configuration. Passwords and certificate paths are not. Rotate a password
+between stopped runs without changing the journal identity; moving the same pinned
+CA certificate to another file likewise preserves it. Changing the principal, CA,
+bootstrap or security profile requires coordinated reconciliation. Neither process
+restart nor a new credential establishes continuity of the three stores.
+
+Omitting `brokerSecurity` preserves the existing local profile and its journal
+digest. That profile accepts only a `127.0.0.1` bootstrap and uses plaintext;
+the restriction does not fence Kafka's advertised endpoints. Keep all such endpoints
+local and controlled. In either broker profile, ZooGlass remains on its protected
+loopback operator endpoint; remote Kafka support does not expose `/events`.
+
+### Start the adapter
 
 Supply the protected local operator bearer through `ZOOGLASS_OPERATOR_TOKEN`. From
 `adapters/kafka`, run the prepared classes (use `;` as the classpath separator on Windows):
@@ -140,7 +210,9 @@ promise a local hold: recovery still depends on Kafka retaining that input.
 ```mermaid
 flowchart LR
     config["AdapterConfig.java"] -->|"immutable declarations"| driver["KafkaInput.java"]
-    driver -->|"assignment / metadata / checkpoints"| broker["Broker.java"]
+    config -->|"principal and CA identity"| security["BrokerSecurity.java"]
+    security -->|"environment credentials / TLS settings"| broker["Broker.java"]
+    driver -->|"assignment / metadata / checkpoints"| broker
     driver -->|"one raw record"| mapping["InputMapping.java"]
     mapping -->|"original publication and policy"| journal["journal/Journal.java"]
     driver -->|"intent / resolution / observation"| journal

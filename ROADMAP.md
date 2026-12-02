@@ -146,7 +146,12 @@ Its shared JSON/package foundation and publication API are delivered. The
 PR #241, with process-crash recovery and protected-service checks.
 
 The [Kafka and RabbitMQ upstream adapter proposal](docs/design/integrations/kafka-and-rabbitmq-adapters.md)
-plans both sources feeding ZooGlass, with separate offset and acknowledgement
+is accepted in PR #242 and plans both sources feeding ZooGlass, with separate
+offset and acknowledgement
 contracts, recovery proofs and guides. Neither adapter is implemented. Downstream
 adapters and new runtime output storage are excluded. Public package release is
 an independent decision.
+
+[Kafka client qualification](docs/design/integrations/kafka-client-qualification.md)
+proposes the official Java client after finite local API checks. The adapter itself,
+protected publication boundary and combined recovery proof remain to be built.

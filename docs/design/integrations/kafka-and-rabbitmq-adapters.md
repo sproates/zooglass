@@ -1,6 +1,6 @@
 # Kafka and RabbitMQ upstream adapters
 
-Proposal, revised 1 December 2026, based on ZooGlass `c66a76b`. This programme
+Programme design accepted in PR #242 (`3a005b8`), 1 December 2026. This programme
 covers Kafka → ZooGlass and RabbitMQ → ZooGlass. Neither adapter is implemented
 yet. The publication client and durable application-outbox example are delivered in PRs #240 and #241.
 
@@ -30,6 +30,10 @@ runtime, fixed configured views and bounded source/entity counts. Use the existi
 protected loopback operator boundary, not an exposed proxy for `/events`. Brokers can
 be remote, with TLS, hostname verification and broker-specific credentials and permissions. Secrets are supplied separately and never stored in evidence or payload
 logs. Memory and HA runtime profiles are excluded from this durability guarantee.
+
+The [client qualification proposal](kafka-client-qualification.md) selects Apache
+Java 4.2.0 after finite local API checks; adapter integration and security acceptance
+remain outstanding. The comparison below records the original selection gate.
 
 **Kafka packaging gate:** compare a standalone Node adapter using
 the existing publication client, a standalone Java adapter using Apache's client,
@@ -67,7 +71,7 @@ flowchart LR
 ## Kafka: identity, order and checkpoint ownership
 
 The first example consumes three fixed topics, mapped to distinct configured
-sources for orders, payments and deliveries. JSON keys identify an order. One
+sources for orders, payments and deliveries. The strict UTF-8 key identifies the order; the value is a JSON object. One
 order stays in one partition within each source topic. The topics are independent;
 there is no order or atomic transaction across them. The view reports incomplete
 contributions until its configured requirements are met.

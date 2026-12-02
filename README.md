@@ -187,4 +187,6 @@ standalone transport and receipt policy. Its separate
 [durable order outbox example](examples/order-outbox/README.md) demonstrates
 application-owned transactions and crash recovery.
 The [Kafka and RabbitMQ upstream adapter proposal](docs/design/integrations/kafka-and-rabbitmq-adapters.md)
-plans both sources feeding ZooGlass. Neither connector is implemented yet.
+plans both sources feeding ZooGlass. The [Java publication client](clients/java/README.md)
+provides the bounded publication boundary for the selected Kafka Java client.
+Neither connector is implemented yet.

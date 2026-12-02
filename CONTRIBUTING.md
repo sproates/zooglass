@@ -201,6 +201,7 @@ cd workbench
 npm ci
 npm run prepare:client
 npm run prepare:outbox
+npm run prepare:java-client
 npm run prepare:service
 npm run lint
 npm run format:check

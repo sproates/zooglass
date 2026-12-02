@@ -1,6 +1,6 @@
 # Kafka client selection and first input contract
 
-Proposal, 1 December 2026, following the accepted
+Accepted in PR #243, 2 December 2026, following the accepted
 [Kafka and RabbitMQ programme](kafka-and-rabbitmq-adapters.md). This selects a
 standalone Java Kafka adapter and records a finite client API qualification.
 It does not deliver the adapter or qualify production deployment, authentication,
@@ -162,8 +162,10 @@ fixture errors were corrected before the reproducible passing run.
 ## Next implementation acceptance
 
 This slice chooses the client and defines the input boundary. It does not satisfy
-all programme acceptance by itself. Next build the separate Java publication boundary
-and durable adapter journal, then connect the broker and verify the combined system.
+all programme acceptance by itself. The separate [Java publication boundary](../../../clients/java/README.md)
+is implemented on this branch, pending merge, with prepared-service receipt and
+required-field checks. Next build the durable adapter journal, then connect the broker
+and verify the combined system.
 
 Required further evidence includes TLS/SASL/ACL denial, validated topic policies,
 actual input schema/size/sequence refusals, finite fetch-memory behaviour under blocked

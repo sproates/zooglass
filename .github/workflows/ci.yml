@@ -1,3 +1,4 @@
+# Temporary cross-PR Maven cache adoption probe; workflow behaviour is unchanged.
 name: Validation
 
 on:

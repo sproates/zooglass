@@ -376,3 +376,19 @@ test("outbox example changes select complete validation", () => {
     assert.deepEqual(selected([path]), suites);
   }
 });
+
+test("standalone Java client changes include core validation and explicit preparation", () => {
+  assert.deepEqual(
+    selected(["clients/java/src/main/java/io/zooglass/client/Producer.java"]),
+    suites,
+  );
+  const workflow = readFileSync(
+    new URL("../workflows/workbench.yml", import.meta.url),
+    "utf8",
+  );
+  const core = workflow.split("  ha-faults:")[0];
+  const preparation = core.indexOf("run: ../clients/java/prepare.sh");
+  assert.ok(
+    preparation >= 0 && preparation < core.indexOf("npm run test:core"),
+  );
+});

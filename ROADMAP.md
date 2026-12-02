@@ -1,6 +1,6 @@
 # ZooGlass roadmap
 
-Last reviewed: 1 December 2026.
+Last reviewed: 2 December 2026.
 
 We are building configurable ways to maintain useful live views when events
 arrive late, go missing, conflict or are corrected, and when services or clients
@@ -153,5 +153,7 @@ adapters and new runtime output storage are excluded. Public package release is
 an independent decision.
 
 [Kafka client qualification](docs/design/integrations/kafka-client-qualification.md)
-proposes the official Java client after finite local API checks. The adapter itself,
-protected publication boundary and combined recovery proof remain to be built.
+selected the official Java client in PR #243 after finite local API checks.
+The [Java publication boundary](clients/java/README.md) is implemented on this
+branch, pending merge. The adapter journal, consumer and combined recovery proof
+remain to be built.

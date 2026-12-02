@@ -36,6 +36,7 @@ jobs:
           cache-dependency-path: |
             zooglass/pom.xml
             zooglass/simulation-host/pom.xml
+            clients/java/pom.xml
 
       - run: npm ci
       - run: npm run prepare:client
@@ -46,6 +47,9 @@ jobs:
       - name: Build ZooGlass once before service tests
         if: fromJSON(inputs.plan).core || (fromJSON(inputs.plan).reconnect && !fromJSON(inputs.plan).browser)
         run: npm run prepare:service
+      - name: Prepare standalone Java publication client
+        if: fromJSON(inputs.plan).core
+        run: ../clients/java/prepare.sh
       - run: npm run test:client
         if: fromJSON(inputs.plan).static
       - run: npm run lint

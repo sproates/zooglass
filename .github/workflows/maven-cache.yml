@@ -35,7 +35,7 @@ jobs:
         id: maven
         with:
           read-only: "false"
-      - name: Resolve core external dependencies and plugins without building
+      - name: Resolve core and Kafka/client dependencies without building
         if: steps.maven.outputs.cache-hit != 'true'
         shell: bash
         run: node .github/ci/maven-cache.mjs --warm

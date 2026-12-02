@@ -90,7 +90,9 @@ required dependencies normally.
 
 [Warm Maven dependencies](../.github/workflows/maven-cache.yml) runs on trusted
 `main` when those inputs change, or through manual dispatch on `main`. It resolves
-the core POM's external dependencies and plugins on Linux, macOS and Windows.
+the core POM and client/Kafka reactor's external dependencies and plugins on Linux,
+macOS and Windows. Reactor artifacts are excluded from resolution, so the local
+client JAR is not downloaded or installed by the warmer.
 It does not compile ZooGlass, run tests or create project JARs. Only this workflow
 writes dependency caches; PR jobs restore them read-only. GitHub allows PRs to
 restore default-branch caches, whereas one PR's cache cannot warm another PR.
@@ -103,9 +105,9 @@ not share compiled JARs, bypass artifact checks or make tests build the service.
 
 The first population must complete before a new PR can benefit. A failed warmer
 or an evicted cache does not weaken validation: jobs resolve missing dependencies
-and continue their normal checks. The core warm set does not promise an entirely
-offline build; adapter-specific dependencies and some plugin-time downloads can
-remain. It also cannot eliminate external repository outages on a cold cache.
+and continue their normal checks. The warm set does not promise an entirely
+offline build; dependencies selected during other plugin execution can remain.
+It also cannot eliminate external repository outages on a cold cache.
 
 To verify adoption after merge, inspect the warmer's cache-save result and a fresh
 PR's setup action for the matching dependency-cache hit, including a browser
@@ -114,3 +116,12 @@ separately from compilation and tests. A wrapper-only hit is not evidence that
 dependencies were reused. If a cache needs repopulation, remove that exact cache
 entry before dispatching the warmer; entries are immutable. Never use a cache hit
 as evidence that the build or tests passed.
+
+The client/Kafka warm set was checked in an isolated checkout and empty Maven
+repository: `dependency:go-offline` with `excludeReactor=true` resolved the clean
+plugin and Kafka dependencies without producing classes or `io/zooglass` artifacts.
+The existing adapter preparation then succeeded with `MAVEN_ARGS=--offline` against
+that repository. This verifies the client/adapter preparation path, not every
+possible Maven goal. Neither stage built the ZooGlass service. A change to the
+warming script changes the cache key, so the expanded cache must be populated on
+main before subsequent PRs can reuse it.

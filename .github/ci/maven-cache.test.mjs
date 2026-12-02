@@ -102,17 +102,29 @@ test("warmer is restricted to main and invokes dependency resolution only on eac
     warm(environment, platform, execute);
   assert.deepEqual(
     calls.map(([command]) => command),
-    ["./mvnw", "./mvnw", "mvnw.cmd"],
+    ["./mvnw", "./mvnw", "./mvnw", "./mvnw", "mvnw.cmd", "mvnw.cmd"],
   );
-  for (const [, args, options] of calls) {
-    assert.deepEqual(args, [
-      "--batch-mode",
-      "org.apache.maven.plugins:maven-dependency-plugin:3.9.0:go-offline",
-    ]);
+  for (const [index, [, args, options]] of calls.entries()) {
+    assert.deepEqual(
+      args,
+      index % 2 === 0
+        ? [
+            "--batch-mode",
+            "org.apache.maven.plugins:maven-dependency-plugin:3.9.0:go-offline",
+          ]
+        : [
+            "--batch-mode",
+            "-f",
+            "../adapters/kafka/preparation/pom.xml",
+            "org.apache.maven.plugins:maven-dependency-plugin:3.9.0:go-offline",
+            "-DexcludeReactor=true",
+          ],
+    );
     assert.equal(options.cwd, join("/checkout", "zooglass"));
     assert.equal(options.env, environment);
   }
-  assert.equal(calls[2][2].shell, true);
+  assert.equal(calls[4][2].shell, true);
+  assert.equal(calls[5][2].shell, true);
   assert.throws(
     () =>
       warm(
@@ -122,7 +134,7 @@ test("warmer is restricted to main and invokes dependency resolution only on eac
       ),
     /trusted main/,
   );
-  assert.equal(calls.length, 3);
+  assert.equal(calls.length, 6);
   assert.throws(
     () => warm(environment, "linux", () => ({ status: 1 })),
     /warming failed/,
@@ -143,14 +155,40 @@ test("a warmer cannot save project artifacts even after dependency resolution su
     GITHUB_REF: "refs/heads/main",
     GITHUB_WORKSPACE: root,
   };
-  assert.throws(
-    () =>
-      warm(environment, "linux", () => {
-        mkdirSync(join(root, ".ci-maven/repository/io/zooglass"), {
-          recursive: true,
-        });
-        return { status: 0 };
-      }),
-    /must not contain project artifacts/,
-  );
+  for (const producingCall of [1, 2]) {
+    let count = 0;
+    assert.throws(
+      () =>
+        warm(environment, "linux", () => {
+          if (++count === producingCall) {
+            mkdirSync(join(root, ".ci-maven/repository/io/zooglass"), {
+              recursive: true,
+            });
+          }
+          return { status: 0 };
+        }),
+      /must not contain project artifacts/,
+    );
+    assert.equal(count, producingCall);
+    rmSync(join(root, ".ci-maven/repository/io/zooglass"), { recursive: true });
+  }
+});
+
+test("either failed dependency resolution prevents saving a partial warm result", () => {
+  const environment = {
+    GITHUB_ACTIONS: "true",
+    GITHUB_REF: "refs/heads/main",
+    GITHUB_WORKSPACE: "/checkout",
+  };
+  for (const failingCall of [1, 2]) {
+    let count = 0;
+    assert.throws(
+      () =>
+        warm(environment, "linux", () => ({
+          status: ++count === failingCall ? 1 : 0,
+        })),
+      /warming failed/,
+    );
+    assert.equal(count, failingCall);
+  }
 });

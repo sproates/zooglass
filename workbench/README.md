@@ -1006,3 +1006,12 @@ direct or stable origins. The [HA fault harness](docs/ha-fault-harness.md) suppl
 fourteen real two-process acceptance cases with PostgreSQL and HAProxy. Tests use
 explicitly prepared artifacts. The [finite qualification](docs/ha-qualification.md)
 records both normal and additional-pause passes, negative controls and retained evidence.
+
+### Local Kafka adapter proof
+
+The Kafka journal/consumer has a separate `npm run test:kafka` proof using an owned
+local broker and the prepared protected ZooGlass JAR. Run `npm run prepare:kafka`
+and explicitly pull the pinned fixture first; see the [adapter guide](../adapters/kafka/README.md).
+The ordinary core suite remains independent of Docker. CI runs this additional
+proof when core validation is selected. Remote broker security and complete adapter
+qualification remain outstanding.

@@ -210,7 +210,9 @@ npm run build
 ```
 
 For service/protocol work without a vehicle build or installed browsers, use
-`npm run test:core`. Demo-specific unit checks are separately available through
+`npm run test:core`. Kafka adapter changes also use `npm run prepare:kafka` and
+`npm run test:kafka`; the [local recovery guide](adapters/kafka/README.md) describes
+the explicitly prepared broker fixture. Demo-specific unit checks are separately available through
 `npm run test:demo-unit`; they build vehicle assets but launch no browser.
 `npm test` retains both groups and the standard coverage command retains its
 combined report.

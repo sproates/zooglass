@@ -37,6 +37,8 @@ jobs:
             zooglass/pom.xml
             zooglass/simulation-host/pom.xml
             clients/java/pom.xml
+            adapters/kafka/pom.xml
+            adapters/kafka/preparation/pom.xml
 
       - run: npm ci
       - run: npm run prepare:client
@@ -47,9 +49,9 @@ jobs:
       - name: Build ZooGlass once before service tests
         if: fromJSON(inputs.plan).core || (fromJSON(inputs.plan).reconnect && !fromJSON(inputs.plan).browser)
         run: npm run prepare:service
-      - name: Prepare standalone Java publication client
+      - name: Prepare Java publication client and Kafka input
         if: fromJSON(inputs.plan).core
-        run: ../clients/java/prepare.sh
+        run: npm run prepare:kafka
       - run: npm run test:client
         if: fromJSON(inputs.plan).static
       - run: npm run lint
@@ -66,6 +68,12 @@ jobs:
           PLAYWRIGHT_BROWSERS_PATH="$core_browser_cache" npx c8 --reports-dir=coverage/standard npm run test:core
           test ! -d ../demos/vehicle-tracker/dist
           test -z "$(ls -A "$core_browser_cache")"
+      - name: Prepare pinned local Kafka fixture
+        if: fromJSON(inputs.plan).core
+        run: docker pull apache/kafka@sha256:9516fb7634bad307d17c33b589fde9023003b0cb761374f500002b980a3149b9
+      - name: Verify Kafka journal and crash recovery
+        if: fromJSON(inputs.plan).core
+        run: npm run test:kafka
       - name: Verify offline HA qualification audit
         if: fromJSON(inputs.plan).static
         run: python3 -m unittest discover -s test -p ha_qualification_audit_test.py

@@ -1,0 +1,41 @@
+name: Warm Maven dependencies
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "**/pom.xml"
+      - "**/.mvn/wrapper/maven-wrapper.properties"
+      - "**/.mvn/extensions.xml"
+      - ".github/actions/setup-maven/**"
+      - ".github/ci/maven-cache.mjs"
+      - ".github/workflows/maven-cache.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: maven-dependencies-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  warm:
+    # Manual dispatch must not run arbitrary branch code as a trusted warmer.
+    if: github.ref == 'refs/heads/main'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-maven
+        id: maven
+        with:
+          read-only: "false"
+      - name: Resolve core external dependencies and plugins without building
+        if: steps.maven.outputs.cache-hit != 'true'
+        shell: bash
+        run: node .github/ci/maven-cache.mjs --warm

@@ -1,0 +1,2 @@
+# CI-only external Maven dependency cache; never project build output.
+/.ci-maven/

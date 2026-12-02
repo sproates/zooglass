@@ -16,14 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: "25"
-          cache: maven
-          cache-dependency-path: |
-            zooglass/pom.xml
-            zooglass/projection-proof/pom.xml
+      - uses: ./.github/actions/setup-maven
 
       - run: ./mvnw --batch-mode verify
       - name: Prepare isolated projection harness from the verified runtime

@@ -47,27 +47,36 @@ export function warm(
   ) {
     throw new Error("Dependency warming requires trusted main");
   }
-  const result = execute(
-    platform === "win32" ? "mvnw.cmd" : "./mvnw",
+  const goal =
+    "org.apache.maven.plugins:maven-dependency-plugin:3.9.0:go-offline";
+  // Resolve the reactor's external dependencies without installing its client
+  // artifact. The runtime classifier is deliberately not part of this warm set.
+  const requests = [
+    ["--batch-mode", goal],
     [
       "--batch-mode",
-      "org.apache.maven.plugins:maven-dependency-plugin:3.9.0:go-offline",
+      "-f",
+      "../adapters/kafka/preparation/pom.xml",
+      goal,
+      "-DexcludeReactor=true",
     ],
-    {
+  ];
+  for (const args of requests) {
+    const result = execute(platform === "win32" ? "mvnw.cmd" : "./mvnw", args, {
       cwd: join(environment.GITHUB_WORKSPACE, "zooglass"),
       env: environment,
       stdio: "inherit",
       shell: platform === "win32",
-    },
-  );
-  if (result.error) throw result.error;
-  if (result.status !== 0) throw new Error("Dependency warming failed");
-  if (
-    existsSync(
-      join(environment.GITHUB_WORKSPACE, ".ci-maven/repository/io/zooglass"),
-    )
-  ) {
-    throw new Error("Dependency cache must not contain project artifacts");
+    });
+    if (result.error) throw result.error;
+    if (result.status !== 0) throw new Error("Dependency warming failed");
+    if (
+      existsSync(
+        join(environment.GITHUB_WORKSPACE, ".ci-maven/repository/io/zooglass"),
+      )
+    ) {
+      throw new Error("Dependency cache must not contain project artifacts");
+    }
   }
 }
 

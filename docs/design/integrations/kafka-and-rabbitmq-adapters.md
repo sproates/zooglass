@@ -2,8 +2,10 @@
 
 Programme design accepted in PR #242 (`3a005b8`), 1 December 2026. This programme
 covers Kafka → ZooGlass and RabbitMQ → ZooGlass. The [Kafka local recovery profile](../../../adapters/kafka/README.md)
-implements the journal and fixed-assignment consumer on this branch, pending merge.
-Remote broker security and full deployment qualification remain required. RabbitMQ
+delivered the journal and fixed-assignment consumer in PR #245. This branch adds
+the remote TLS/SCRAM profile with pinned CA trust and hostname verification;
+security-refusal and checkpoint-recovery proofs pass, with merge pending.
+Full deployment qualification remains required. RabbitMQ
 is not implemented. Publication clients and the durable application-outbox example
 are delivered in PRs #240, #241 and #244.
 
@@ -35,8 +37,9 @@ be remote, with TLS, hostname verification and broker-specific credentials and p
 logs. Memory and HA runtime profiles are excluded from this durability guarantee.
 
 The [client qualification proposal](kafka-client-qualification.md) selects Apache
-Java 4.2.0 after finite local API checks; adapter integration and security acceptance
-remain outstanding. The comparison below records the original selection gate.
+Java 4.2.0 after finite local API checks. The local journal/recovery integration is
+delivered; secure broker proofs pass, while remaining deployment acceptance is
+still pending. The comparison below records the original selection gate.
 
 **Kafka packaging gate:** compare a standalone Node adapter using
 the existing publication client, a standalone Java adapter using Apache's client,

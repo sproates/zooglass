@@ -20,7 +20,9 @@ import tools.jackson.databind.json.JsonMapper;
 /** Explicit immutable ownership and mapping declarations; credentials remain outside this document. */
 public record AdapterConfig(String bootstrap, String clusterId, String groupId, String origin,
                             String mappingVersion, String continuityDeclaration, boolean dedicatedTopicsSinceCreation,
-                            int maxRecords, long maxBytes, int receiptBytes, int maxStreams, List<Topic> topics) {
+                            int maxRecords, long maxBytes, int receiptBytes, int maxStreams, List<Topic> topics,
+                            @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+                            BrokerSecurity brokerSecurity) {
     static final JsonMapper JSON = JsonMapper.builder(JsonFactory.builder()
                     .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION).build())
             .disable(DeserializationFeature.ACCEPT_FLOAT_AS_INT)
@@ -55,9 +57,18 @@ public record AdapterConfig(String bootstrap, String clusterId, String groupId, 
         }
     }
 
+    /** Preserve the initial local profile's source API and serialized journal identity. */
+    public AdapterConfig(String bootstrap, String clusterId, String groupId, String origin,
+                         String mappingVersion, String continuityDeclaration, boolean dedicatedTopicsSinceCreation,
+                         int maxRecords, long maxBytes, int receiptBytes, int maxStreams, List<Topic> topics) {
+        this(bootstrap, clusterId, groupId, origin, mappingVersion, continuityDeclaration,
+                dedicatedTopicsSinceCreation, maxRecords, maxBytes, receiptBytes, maxStreams, topics, null);
+    }
+
     public AdapterConfig {
-        if (bootstrap == null || !bootstrap.matches("127\\.0\\.0\\.1:[1-9][0-9]{0,4}")
-                || Integer.parseInt(bootstrap.substring(10)) > 65535) fail("First broker profile requires direct loopback host:port");
+        if (!BrokerSecurity.validBootstrap(bootstrap)) fail("Configure one explicit Kafka DNS name or IPv4 address and port");
+        if (brokerSecurity == null && !bootstrap.startsWith("127.0.0.1:"))
+            fail("Plaintext broker profile requires loopback; configure brokerSecurity for a remote broker");
         identifier(clusterId); identifier(groupId); identifier(mappingVersion); identifier(continuityDeclaration);
         new io.zooglass.client.ProducerSettings(origin, "configuration-validation-placeholder-token");
         if (!dedicatedTopicsSinceCreation) fail("Declare known topic policy history before intake");

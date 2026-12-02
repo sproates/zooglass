@@ -149,8 +149,10 @@ The [Kafka and RabbitMQ upstream adapter proposal](docs/design/integrations/kafk
 is accepted in PR #242 and plans both sources feeding ZooGlass, with separate
 offset and acknowledgement
 contracts, recovery proofs and guides. The [Kafka local recovery profile](adapters/kafka/README.md)
-is implemented on this branch, pending merge; remote security and complete deployment
-qualification remain outstanding. RabbitMQ is not implemented. Downstream
+merged in PR #245. This branch adds a remote TLS/SCRAM broker profile with
+security-refusal and checkpoint-recovery evidence, pending merge. Fetch-memory
+measurement, remaining crash/restore checks and the operator walkthrough still gate complete deployment qualification.
+RabbitMQ is not implemented. Downstream
 adapters and new runtime output storage are excluded. Public package release is
 an independent decision.
 

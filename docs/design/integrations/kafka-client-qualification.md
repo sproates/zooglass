@@ -163,14 +163,14 @@ fixture errors were corrected before the reproducible passing run.
 
 This slice chooses the client and defines the input boundary. It does not satisfy
 all programme acceptance by itself. The separate [Java publication boundary](../../../clients/java/README.md)
-is implemented on this branch, pending merge, with prepared-service receipt and
-required-field checks. Next build the durable adapter journal, then connect the broker
-and verify the combined system.
+merged in PR #244. The [local Kafka recovery profile](../../../adapters/kafka/README.md)
+adds the journal and consumer on this branch, pending merge, with a real broker and
+prepared-service proof. It covers observed commit/process-death recovery, required-field
+holds, input limits and checkpoint/policy refusal. It is not final deployment acceptance.
 
-Required further evidence includes TLS/SASL/ACL denial, validated topic policies,
-actual input schema/size/sequence refusals, finite fetch-memory behaviour under blocked
-ZooGlass, local journal ownership and disk failure, observed crash boundaries across
-all three durable systems, and the independent operator walkthrough. Revisit this
+Required further evidence includes TLS/SASL/ACL denial, finite fetch-memory behaviour
+under blocked ZooGlass, the remaining coordinated crash/restore boundaries across all
+three durable systems, and the independent operator walkthrough. Revisit this
 contract if those tests expose a profile that cannot be enforced. Do not broaden the
 support matrix simply because the Kafka-only probe passed.
 

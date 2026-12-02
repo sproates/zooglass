@@ -387,8 +387,27 @@ test("standalone Java client changes include core validation and explicit prepar
     "utf8",
   );
   const core = workflow.split("  ha-faults:")[0];
-  const preparation = core.indexOf("run: ../clients/java/prepare.sh");
+  const preparation = core.indexOf("run: npm run prepare:kafka");
   assert.ok(
     preparation >= 0 && preparation < core.indexOf("npm run test:core"),
   );
+});
+
+test("Kafka input selects validation and uses separately prepared broker artifacts", () => {
+  assert.deepEqual(
+    selected([
+      "adapters/kafka/src/main/java/io/zooglass/kafka/KafkaInput.java",
+    ]),
+    suites,
+  );
+  const workflow = readFileSync(
+    new URL("../workflows/workbench.yml", import.meta.url),
+    "utf8",
+  );
+  const core = workflow.split("  ha-faults:")[0];
+  assert.ok(
+    core.indexOf("docker pull apache/kafka@sha256:") <
+      core.indexOf("run: npm run test:kafka"),
+  );
+  assert.match(core, /run: npm run prepare:kafka/);
 });

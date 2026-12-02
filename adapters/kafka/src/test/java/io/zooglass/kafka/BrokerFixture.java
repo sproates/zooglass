@@ -1,0 +1,71 @@
+package io.zooglass.kafka;
+
+import java.time.Duration;
+import java.util.List;
+import java.util.Map;
+import java.util.Properties;
+import java.util.concurrent.TimeUnit;
+import org.apache.kafka.clients.admin.Admin;
+import org.apache.kafka.clients.admin.NewTopic;
+import org.apache.kafka.clients.admin.AlterConfigOp;
+import org.apache.kafka.clients.admin.ConfigEntry;
+import org.apache.kafka.common.config.ConfigResource;
+import org.apache.kafka.clients.producer.KafkaProducer;
+import org.apache.kafka.clients.producer.ProducerRecord;
+import org.apache.kafka.common.TopicPartition;
+import org.apache.kafka.clients.consumer.OffsetAndMetadata;
+import org.apache.kafka.common.serialization.ByteArraySerializer;
+
+/** Test-only broker control. No adapter logic supplies its expected offsets. */
+public final class BrokerFixture {
+    public static void main(String[] args) throws Exception {
+        String bootstrap = args[0], command = args[1], topic = args[2], group = args[3];
+        try (Admin admin = Admin.create(Map.of("bootstrap.servers", bootstrap, "default.api.timeout.ms", "5000", "request.timeout.ms", "3000"))) {
+            switch (command) {
+                case "create" -> {
+                    admin.createTopics(List.of(new NewTopic(topic, 2, (short) 1).configs(Map.of(
+                            "cleanup.policy", "delete", "compression.type", "uncompressed", "max.message.bytes", "65536"))))
+                            .all().get(5, TimeUnit.SECONDS);
+                    var cluster = admin.describeCluster().clusterId().get(5, TimeUnit.SECONDS);
+                    var id = admin.describeTopics(List.of(topic)).allTopicNames().get(5, TimeUnit.SECONDS).get(topic).topicId();
+                    System.out.println(AdapterConfig.JSON.writeValueAsString(Map.of("cluster", cluster, "topicId", id.toString())));
+                }
+                case "populate" -> {
+                    var properties = new Properties();
+                    properties.putAll(Map.of("bootstrap.servers", bootstrap, "key.serializer", ByteArraySerializer.class.getName(),
+                            "value.serializer", ByteArraySerializer.class.getName(), "transactional.id", topic + "-producer",
+                            "max.block.ms", "5000", "delivery.timeout.ms", "6000", "request.timeout.ms", "3000", "linger.ms", "0"));
+                    try (var producer = new KafkaProducer<byte[], byte[]>(properties)) {
+                        producer.initTransactions();
+                        for (int i = 0; i < 3; i++) {
+                            producer.beginTransaction();
+                            var metadata = producer.send(new ProducerRecord<>(topic, 0, "item".getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                                    ("{\"amount\":" + (i == 2 ? "9007199254740993" : i + 1) + "}").getBytes(java.nio.charset.StandardCharsets.UTF_8)))
+                                    .get(5, TimeUnit.SECONDS);
+                            if (metadata.offset() != i * 2) throw new AssertionError("Independent transaction offsets differ");
+                            if (i == 1) producer.abortTransaction(); else producer.commitTransaction();
+                        }
+                    }
+                    System.out.println("populated");
+                }
+                case "checkpoint" -> {
+                    var offsets = admin.listConsumerGroupOffsets(group).partitionsToOffsetAndMetadata().get(5, TimeUnit.SECONDS);
+                    System.out.println(AdapterConfig.JSON.writeValueAsString(Map.of("p0", offsets.get(new TopicPartition(topic, 0)).offset(),
+                            "p1", offsets.get(new TopicPartition(topic, 1)).offset())));
+                }
+                case "reset" -> {
+                    admin.alterConsumerGroupOffsets(group, Map.of(new TopicPartition(topic, 0), new OffsetAndMetadata(Long.parseLong(args[4]))))
+                            .all().get(5, TimeUnit.SECONDS);
+                    System.out.println("reset");
+                }
+                case "policy" -> {
+                    admin.incrementalAlterConfigs(Map.of(new ConfigResource(ConfigResource.Type.TOPIC, topic), List.of(
+                            new AlterConfigOp(new ConfigEntry("cleanup.policy", "compact"), AlterConfigOp.OpType.SET))))
+                            .all().get(5, TimeUnit.SECONDS);
+                    System.out.println("policy changed");
+                }
+                default -> throw new IllegalArgumentException("Unknown fixture command");
+            }
+        }
+    }
+}

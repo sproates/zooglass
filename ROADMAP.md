@@ -148,12 +148,14 @@ PR #241, with process-crash recovery and protected-service checks.
 The [Kafka and RabbitMQ upstream adapter proposal](docs/design/integrations/kafka-and-rabbitmq-adapters.md)
 is accepted in PR #242 and plans both sources feeding ZooGlass, with separate
 offset and acknowledgement
-contracts, recovery proofs and guides. Neither adapter is implemented. Downstream
+contracts, recovery proofs and guides. The [Kafka local recovery profile](adapters/kafka/README.md)
+is implemented on this branch, pending merge; remote security and complete deployment
+qualification remain outstanding. RabbitMQ is not implemented. Downstream
 adapters and new runtime output storage are excluded. Public package release is
 an independent decision.
 
 [Kafka client qualification](docs/design/integrations/kafka-client-qualification.md)
 selected the official Java client in PR #243 after finite local API checks.
-The [Java publication boundary](clients/java/README.md) is implemented on this
-branch, pending merge. The adapter journal, consumer and combined recovery proof
-remain to be built.
+The [Java publication boundary](clients/java/README.md) merged in PR #244. The first Kafka journal/consumer proof covers an observed runtime
+commit followed by adapter process death, held field rejection and checkpoint-reset
+refusal. It does not close the full Kafka acceptance programme.

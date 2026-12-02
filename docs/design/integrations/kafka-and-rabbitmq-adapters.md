@@ -1,8 +1,11 @@
 # Kafka and RabbitMQ upstream adapters
 
 Programme design accepted in PR #242 (`3a005b8`), 1 December 2026. This programme
-covers Kafka → ZooGlass and RabbitMQ → ZooGlass. Neither adapter is implemented
-yet. The publication client and durable application-outbox example are delivered in PRs #240 and #241.
+covers Kafka → ZooGlass and RabbitMQ → ZooGlass. The [Kafka local recovery profile](../../../adapters/kafka/README.md)
+implements the journal and fixed-assignment consumer on this branch, pending merge.
+Remote broker security and full deployment qualification remain required. RabbitMQ
+is not implemented. Publication clients and the durable application-outbox example
+are delivered in PRs #240, #241 and #244.
 
 A company should be able to feed order, payment and delivery records from Kafka
 or RabbitMQ into ZooGlass and consume the reconciled views through its existing interfaces.

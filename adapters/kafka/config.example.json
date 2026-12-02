@@ -1,0 +1,24 @@
+{
+  "bootstrap": "127.0.0.1:19092",
+  "clusterId": "REPLACE_WITH_CLUSTER_ID",
+  "groupId": "zooglass-orders",
+  "origin": "http://127.0.0.1:8090",
+  "mappingVersion": "orders-v1",
+  "continuityDeclaration": "Fresh dedicated topics and journal; unchanged target SQLite store",
+  "dedicatedTopicsSinceCreation": true,
+  "maxRecords": 1000,
+  "maxBytes": 67108864,
+  "receiptBytes": 65536,
+  "maxStreams": 1000,
+  "topics": [
+    {
+      "name": "orders",
+      "topicId": "REPLACE_WITH_TOPIC_UUID",
+      "sourceId": "orders",
+      "epoch": "orders-log-v1",
+      "type": "order",
+      "starts": [{ "partition": 0, "offset": 0 }],
+      "required": [{ "viewId": "orders", "field": "status" }]
+    }
+  ]
+}

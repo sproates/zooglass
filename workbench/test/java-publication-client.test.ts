@@ -276,9 +276,23 @@ test(
   { timeout: 20000 },
   async (t) => {
     let followed = 0;
-    const destination = await fixture(t, () => {
+    const destinationServer = createServer((_request, response) => {
       followed++;
+      response.end();
     });
+    destinationServer.on("upgrade", (_request, socket) => {
+      followed++;
+      socket.destroy();
+    });
+    destinationServer.listen(0, "127.0.0.1");
+    await once(destinationServer, "listening");
+    t.after(() => {
+      destinationServer.closeAllConnections();
+      destinationServer.close();
+    });
+    const destinationAddress = destinationServer.address();
+    assert.ok(destinationAddress && typeof destinationAddress !== "string");
+    const destination = `http://127.0.0.1:${destinationAddress.port}`;
     const server = createServer();
     server.on("upgrade", (_request, socket) =>
       socket.end(

@@ -56,10 +56,11 @@ export async function rows(directory: string) {
   }[];
 }
 
-export async function startBroker(t: TestContext) {
+export async function startBroker(t: TestContext, advertisedPort?: number) {
   const fixture = spawn("python3", [
     join(root, "test/broker.py"),
     String(await port()),
+    ...(advertisedPort === undefined ? [] : [String(advertisedPort)]),
   ]);
   let fixtureErrors = "";
   fixture.stderr.on("data", (chunk) => {

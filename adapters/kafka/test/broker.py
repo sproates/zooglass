@@ -14,7 +14,8 @@ def command(args, timeout=15):
 
 def main():
     port = int(sys.argv[1])
-    if not 1024 <= port <= 65535:
+    advertised_port = int(sys.argv[2]) if len(sys.argv) == 3 else port
+    if not 1024 <= port <= 65535 or not 1024 <= advertised_port <= 65535:
         raise ValueError('Invalid loopback port')
     command(['docker', 'image', 'inspect', IMAGE])
     name = 'zg-kafka-input-' + uuid.uuid4().hex[:12]
@@ -22,7 +23,7 @@ def main():
         'KAFKA_NODE_ID': '1',
         'KAFKA_PROCESS_ROLES': 'broker,controller',
         'KAFKA_LISTENERS': 'EXTERNAL://:9092,CONTROLLER://:9093,INTERNAL://:9094',
-        'KAFKA_ADVERTISED_LISTENERS': f'EXTERNAL://127.0.0.1:{port},INTERNAL://localhost:9094',
+        'KAFKA_ADVERTISED_LISTENERS': f'EXTERNAL://127.0.0.1:{advertised_port},INTERNAL://localhost:9094',
         'KAFKA_LISTENER_SECURITY_PROTOCOL_MAP': 'CONTROLLER:PLAINTEXT,EXTERNAL:PLAINTEXT,INTERNAL:PLAINTEXT',
         'KAFKA_INTER_BROKER_LISTENER_NAME': 'INTERNAL',
         'KAFKA_CONTROLLER_LISTENER_NAMES': 'CONTROLLER',

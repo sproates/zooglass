@@ -179,11 +179,15 @@ missing topic-policy permissions. A denied group checkpoint after local resoluti
 recovered without republishing once permission was restored. This finite proof
 is not complete deployment acceptance.
 
-This branch adds [blocked-delivery heap qualification](../../../adapters/kafka/README.md#blocked-delivery-heap-qualification):
+PR #250 delivered [blocked-delivery heap qualification](../../../adapters/kafka/README.md#blocked-delivery-heap-qualification):
 the actual driver handles a 192 MiB backlog across twelve partitions under a 64 MiB
 heap cap while a controlled endpoint withholds receipts. A retaining-consumer negative
 control exhausts the same cap. This is finite local plaintext heap evidence, not a
 total process-memory guarantee or multi-broker/TLS memory measurement.
+
+This branch adds [checkpoint interruption evidence](../../../adapters/kafka/README.md#checkpoint-interruption-and-recovery)
+for process death before OffsetCommit and after withholding its successful response,
+with recovery from retained resolution and no repeat publication.
 
 Required further evidence includes the remaining coordinated crash/restore boundaries
 across all three durable systems and the independent operator walkthrough. Revisit this

@@ -90,7 +90,7 @@
     "benchmark:projection-cost": "node --import tsx src/benchmark/projection-cost/cli.ts",
     "test:client": "npm test --prefix ../clients/node",
     "prepare:kafka": "../adapters/kafka/prepare.sh",
-    "test:kafka": "node --import tsx --test test/adapters/*.test.ts",
+    "test:kafka": "node --import tsx --test --test-concurrency=2 test/adapters/*.test.ts",
     "prepare:java-client": "../clients/java/prepare.sh",
     "prepare:client": "npm ci --prefix ../clients/node && npm run build --prefix ../clients/node",
     "prepare:outbox": "npm ci --prefix ../examples/order-outbox",

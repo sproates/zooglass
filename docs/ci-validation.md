@@ -51,6 +51,11 @@ host and scenario checks. The final gate rejects a missing, skipped, cancelled o
 failed timeline job when core checks were selected. This keeps the long timeline
 suite from consuming the ordinary checks' time budget without removing coverage.
 
+The Kafka adapter suite runs at most two test files concurrently. Each integration
+file owns a broker and launches JVMs; limiting overlap avoids oversubscribing the
+shared runner during startup and recovery. Scenario deadlines and all assertions
+remain unchanged. `npm run test:kafka` uses the same limit locally and in CI.
+
 ## Run everything manually
 
 In GitHub Actions, open **Validation**, choose **Run workflow**, select the branch

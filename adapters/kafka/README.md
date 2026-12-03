@@ -37,6 +37,10 @@ Verification also checks the current Java-client source preparation and compares
 every copied client class with it, so a later client edit cannot silently reuse an
 older dependency.
 
+The Kafka test command runs at most two test files concurrently to bound competing
+broker containers and JVM startups on shared CI runners. Each scenario retains its
+own finite deadlines and independent assertions.
+
 The proof uses an owned disposable broker and protected real SQLite-backed ZooGlass.
 It kills the adapter after observing the runtime commit but before releasing its
 receipt, then verifies identical-byte recovery and the independently expected view.

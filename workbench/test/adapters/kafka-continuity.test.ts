@@ -220,13 +220,20 @@ test(
         assert.deepEqual(await checkpoints(), { p0: 1, p1: 0 });
         const saved = await journalState(journal);
         if (mode === "recreated-topic") {
+          const originalPositions = JSON.parse(
+            (await fixture("checkpoint-detail")).stdout,
+          );
+          assert.ok(Number.isInteger(originalPositions[0].leaderEpoch));
           const replacement = JSON.parse((await fixture("recreate")).stdout);
           assert.equal(replacement.cluster, metadata.cluster);
           assert.notEqual(replacement.topicId, metadata.topicId);
           await fixture("populate");
-          // Restore the numerical positions deliberately: a missing checkpoint must not explain this refusal.
-          await fixture("reset-vector", ["1", "0"]);
-          assert.deepEqual(await checkpoints(), { p0: 1, p1: 0 });
+          // Preserve offsets AND epochs: neither missing checkpoints nor epoch loss may explain refusal.
+          await fixture("reset-vector", [JSON.stringify(originalPositions)]);
+          assert.deepEqual(
+            JSON.parse((await fixture("checkpoint-detail")).stdout),
+            originalPositions,
+          );
         } else if (mode === "changed-mapping") {
           config.mappingVersion = "2";
           config.topics[0].type = "different-reading";

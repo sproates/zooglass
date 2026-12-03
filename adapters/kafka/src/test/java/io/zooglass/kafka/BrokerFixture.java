@@ -78,10 +78,14 @@ public final class BrokerFixture {
                     System.out.println(AdapterConfig.JSON.writeValueAsString(Map.of("beginning", beginning, "end", end)));
                 }
                 case "reset-vector" -> {
-                    admin.alterConsumerGroupOffsets(group, Map.of(
-                            new TopicPartition(topic, 0), new OffsetAndMetadata(Long.parseLong(args[4])),
-                            new TopicPartition(topic, 1), new OffsetAndMetadata(Long.parseLong(args[5]))))
-                            .all().get(5, TimeUnit.SECONDS);
+                    var positions = new java.util.LinkedHashMap<TopicPartition, OffsetAndMetadata>();
+                    for (var saved : AdapterConfig.JSON.readTree(args[4])) {
+                        var epoch = saved.get("leaderEpoch");
+                        positions.put(new TopicPartition(topic, saved.get("partition").intValue()),
+                                new OffsetAndMetadata(saved.get("offset").longValue(),
+                                        epoch.isNull() ? java.util.Optional.empty() : java.util.Optional.of(epoch.intValue()), ""));
+                    }
+                    admin.alterConsumerGroupOffsets(group, positions).all().get(5, TimeUnit.SECONDS);
                     System.out.println("reset vector");
                 }
                 case "checkpoint" -> {

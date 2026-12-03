@@ -100,7 +100,7 @@ The [continuity proof](../../workbench/test/adapters/kafka-continuity.test.ts) r
 the actual adapter against a disposable Kafka broker and SQLite-backed ZooGlass:
 
 - A deleted and recreated topic has a different UUID. Even after deliberately
-  restoring the old numeric group positions on the replacement topic, the original
+  restoring the old group offsets and leader epochs on the replacement topic, the original
   adapter refuses it without changing its journal or publishing more data.
 - Changing the configured mapping version and event type refuses the existing
   journal. Restoring the original mapping resumes the retained input.

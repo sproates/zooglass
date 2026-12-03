@@ -192,9 +192,9 @@ with recovery from retained resolution and no repeat publication.
 PR #252 delivered a [coordinated cold-restore proof](../../../adapters/kafka/README.md#coordinated-cold-restore)
 from a nonempty aligned target/journal backup and recorded Kafka positions. It
 explicitly demonstrates that target-only rollback is not automatically detected.
-This branch adds [admission crash and target-refusal evidence](../../../adapters/kafka/README.md#admission-and-target-refusal).
-Identity/continuity qualification, the three-topic example and independent operator
-walkthrough remain required. Revisit this
+PR #253 delivered [admission crash and target-refusal evidence](../../../adapters/kafka/README.md#admission-and-target-refusal).
+This branch adds [identity and explicit-start evidence](../../../adapters/kafka/README.md#identity-and-explicit-history-boundaries), pending merge.
+The three-topic example and independent operator walkthrough remain required. Revisit this
 contract if those tests expose a profile that cannot be enforced. Do not broaden the
 support matrix simply because the Kafka-only probe passed.
 

@@ -1,6 +1,6 @@
 # ZooGlass roadmap
 
-Last reviewed: 2 December 2026.
+Last reviewed: 3 December 2026.
 
 We are building configurable ways to maintain useful live views when events
 arrive late, go missing, conflict or are corrected, and when services or clients
@@ -149,9 +149,10 @@ The [Kafka and RabbitMQ upstream adapter proposal](docs/design/integrations/kafk
 is accepted in PR #242 and plans both sources feeding ZooGlass, with separate
 offset and acknowledgement
 contracts, recovery proofs and guides. The [Kafka local recovery profile](adapters/kafka/README.md)
-merged in PR #245. This branch adds a remote TLS/SCRAM broker profile with
-security-refusal and checkpoint-recovery evidence, pending merge. Fetch-memory
-measurement, remaining crash/restore checks and the operator walkthrough still gate complete deployment qualification.
+merged in PR #245; TLS/SCRAM security-refusal and checkpoint-recovery evidence
+followed in PR #246. This branch adds full-inventory blocked-delivery heap
+qualification, pending merge. Remaining crash/restore checks and the operator
+walkthrough still gate complete deployment qualification.
 RabbitMQ is not implemented. Downstream
 adapters and new runtime output storage are excluded. Public package release is
 an independent decision.

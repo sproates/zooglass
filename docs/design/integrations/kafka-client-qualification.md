@@ -168,7 +168,7 @@ delivered the journal and consumer in PR #245, with a real broker and
 prepared-service proof. It covers observed commit/process-death recovery, required-field
 holds, input limits and checkpoint/policy refusal. It is not final deployment acceptance.
 
-This branch adds a bounded remote broker profile: `SASL_SSL` with `SCRAM-SHA-256`,
+PR #246 delivered a bounded remote broker profile: `SASL_SSL` with `SCRAM-SHA-256`,
 one DNS/IPv4 bootstrap, a pinned CA certificate and mandatory hostname verification
 for both Admin and consumer. The principal and CA identity are journal-bound;
 passwords and the CA file path come from fixed environment variables. The protected
@@ -179,9 +179,14 @@ missing topic-policy permissions. A denied group checkpoint after local resoluti
 recovered without republishing once permission was restored. This finite proof
 is not complete deployment acceptance.
 
-Required further evidence includes finite fetch-memory behaviour
-under blocked ZooGlass, the remaining coordinated crash/restore boundaries across all
-three durable systems, and the independent operator walkthrough. Revisit this
+This branch adds [blocked-delivery heap qualification](../../../adapters/kafka/README.md#blocked-delivery-heap-qualification):
+the actual driver handles a 192 MiB backlog across twelve partitions under a 64 MiB
+heap cap while a controlled endpoint withholds receipts. A retaining-consumer negative
+control exhausts the same cap. This is finite local plaintext heap evidence, not a
+total process-memory guarantee or multi-broker/TLS memory measurement.
+
+Required further evidence includes the remaining coordinated crash/restore boundaries
+across all three durable systems and the independent operator walkthrough. Revisit this
 contract if those tests expose a profile that cannot be enforced. Do not broaden the
 support matrix simply because the Kafka-only probe passed.
 

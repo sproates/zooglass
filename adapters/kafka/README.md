@@ -7,10 +7,10 @@ accepted evidence for every required field.
 
 This is part of the [accepted adapter programme](../../docs/design/integrations/kafka-and-rabbitmq-adapters.md),
 not its final deployment qualification. The local recovery profile is delivered;
-this branch adds a remote broker profile using TLS and SCRAM authentication.
+a remote broker profile using TLS and SCRAM authentication is also delivered.
 The secure broker proof covers trust, authentication and permission refusals.
-A measured blocked-fetch memory envelope, remaining crash/restore checks and the
-full operator walkthrough remain required. RabbitMQ and downstream delivery are
+This branch adds the blocked-delivery heap qualification below. Remaining crash/restore
+checks and the full operator walkthrough are still required. RabbitMQ and downstream delivery are
 not implemented here.
 
 ## Prepare and test
@@ -53,6 +53,32 @@ broker run does not establish multi-broker failover or complete deployment suppo
 Local certificate checks also reject a mismatched pin, a non-CA or expired certificate,
 malformed PEM and multiple certificates. Credential sentinels are checked against
 adapter output, fixture output, broker logs and journal files.
+
+### Blocked-delivery heap qualification
+
+The [memory proof](../../workbench/test/adapters/kafka-memory.test.ts) populates three topics and twelve partitions with 6,144 valid,
+uncompressed 32 KiB values: 192 MiB of payload, independently observed at Kafka.
+The actual adapter driver runs with a 64 MiB Java heap and production retry settings
+against a controlled WebSocket endpoint that accepts publications but withholds all
+receipts. This isolates delivery backpressure; it does not claim a ZooGlass outcome.
+The adjacent recovery proof above exercises the real runtime.
+
+The driver must survive the complete retry episode, send identical bytes on each
+attempt, retain exactly one held journal entry, leave all twelve checkpoints at zero
+and release its resources. The [test-only process probe](src/test/java/io/zooglass/kafka/BlockedMemoryProbe.java)
+records sampled peak heap use and elapsed time.
+A separate negative control uses the same configured Kafka consumer and heap cap but
+retains fetched values without receipt gating. It must demonstrate actual retention
+and then fail specifically with heap exhaustion. This checks that the workload can
+expose accumulation; it does not imply that removing `pause()` alone would leak.
+
+This is a finite heap qualification for the pinned client and admitted input profile,
+not a total process-memory bound or a minimum deployment RAM recommendation. Native
+buffers, threads, JVM metadata and TLS add memory outside the Java heap. The memory
+fixture uses one local plaintext broker; it does not measure multi-broker or TLS
+memory overhead. Keep the topic policies and inventory limits in place: Kafka fetch
+limits alone are not hard caps for an oversized first batch. The driver makes no
+further polls during synchronous receipt delivery, in addition to pausing assignment.
 
 ## Configure a run
 

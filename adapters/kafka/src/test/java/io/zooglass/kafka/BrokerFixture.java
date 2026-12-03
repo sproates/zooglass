@@ -53,8 +53,28 @@ public final class BrokerFixture {
                     System.out.println(AdapterConfig.JSON.writeValueAsString(Map.of("p0", offsets.get(new TopicPartition(topic, 0)).offset(),
                             "p1", offsets.get(new TopicPartition(topic, 1)).offset())));
                 }
+                case "checkpoint-detail" -> {
+                    var offsets = admin.listConsumerGroupOffsets(group).partitionsToOffsetAndMetadata().get(5, TimeUnit.SECONDS);
+                    var result = new java.util.ArrayList<Map<String, Object>>();
+                    for (int partition = 0; partition < 2; partition++) {
+                        var offset = offsets.get(new TopicPartition(topic, partition));
+                        var item = new java.util.LinkedHashMap<String, Object>();
+                        item.put("partition", partition);
+                        item.put("offset", offset.offset());
+                        item.put("leaderEpoch", offset.leaderEpoch().orElse(null));
+                        result.add(item);
+                    }
+                    System.out.println(AdapterConfig.JSON.writeValueAsString(result));
+                }
+                case "truncate" -> {
+                    long retainedFrom = admin.deleteRecords(Map.of(new TopicPartition(topic, 0),
+                            org.apache.kafka.clients.admin.RecordsToDelete.beforeOffset(Long.parseLong(args[4]))))
+                            .lowWatermarks().get(new TopicPartition(topic, 0)).get(5, TimeUnit.SECONDS).lowWatermark();
+                    System.out.println(retainedFrom);
+                }
                 case "reset" -> {
-                    admin.alterConsumerGroupOffsets(group, Map.of(new TopicPartition(topic, 0), new OffsetAndMetadata(Long.parseLong(args[4]))))
+                    admin.alterConsumerGroupOffsets(group, Map.of(new TopicPartition(topic, 0), new OffsetAndMetadata(Long.parseLong(args[4]),
+                            args.length == 6 ? java.util.Optional.of(Integer.parseInt(args[5])) : java.util.Optional.empty(), "")))
                             .all().get(5, TimeUnit.SECONDS);
                     System.out.println("reset");
                 }

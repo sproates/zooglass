@@ -10,8 +10,8 @@ not its final deployment qualification. The local recovery profile is delivered;
 a remote broker profile using TLS and SCRAM authentication is also delivered.
 The secure broker proof covers trust, authentication and permission refusals.
 The blocked-delivery heap qualification below is delivered. This branch adds
-checkpoint crash/lost-response evidence. Remaining crash/restore checks and the full
-operator walkthrough are still required. RabbitMQ and downstream delivery are
+coordinated cold-restore evidence. Checkpoint interruption is delivered in PR #251.
+Remaining acceptance checks and the full operator walkthrough are still required. RabbitMQ and downstream delivery are
 not implemented here.
 
 ## Prepare and test
@@ -73,8 +73,63 @@ view are unchanged. A trailing transaction-control marker grants no extra checkp
 
 This is local single-broker plaintext protocol-interruption evidence, not TLS
 interruption, broker failover or hardware power-loss qualification. Older-store
-restoration still requires coordinated operator recovery: a saved receipt cannot
-prove that ZooGlass's current store has not been replaced with an older copy.
+restoration requires the coordinated procedure below: a saved receipt cannot prove
+that ZooGlass's current store has not been replaced with an older copy.
+
+### Coordinated cold restore
+
+**Restoring ZooGlass alone is unsafe.** The current journal and Kafka checkpoint
+can still agree after target effects have been rolled back. Ordinary `run` may
+succeed without replaying anything, leaving an old view. The continuity declaration
+is an operator responsibility, not an automatic restoration detector.
+
+The [cold-restore proof](../../workbench/test/adapters/kafka-restore.test.ts) qualifies
+one stopped, aligned backup of a nonempty SQLite target and its journal. The fixture
+uses one source, `latestBySequence`, two partitions and retained transactional Kafka
+history. It rolls back from sequence 5 to an earlier proven sequence 1 boundary,
+then reconstructs the exact original payload and publication identity. It is a
+correctness example, not a backup utility or arbitrary multi-source disaster-recovery
+guarantee.
+
+1. Fence every adapter and other writer sharing the target, on every host. Keep
+   viewers disconnected throughout rollback and replay. Finish pending work; take
+   this kind of backup only when the journal has no pending or held entry and every
+   broker checkpoint exactly matches its observed, resolved position. Verify the
+   target view contains the effects at that boundary.
+2. Close ZooGlass and all journal owners cleanly. Preserve the **matching complete
+   stopped target and journal**, adapter/runtime configuration, cluster and topic
+   identities, and every partition's offset and leader epoch. Record file hashes
+   and the verified boundary together. Do not file-copy an active SQLite database,
+   even together with its WAL. This cold-only recipe requires cleanly closed stores
+   and absent WAL/SHM/rollback sidecars; online-backup procedures are outside this proof.
+3. Before recovery, verify backup integrity, unchanged configuration/ownership and
+   topic identity/policies. Confirm Kafka retains the original history from every
+   saved position. If evidence or retained history is missing, stop for a separate
+   rebuild plan. Do not manufacture a new epoch, skip an offset or edit journal rows.
+4. Preserve current stopped stores separately for investigation. Restore the paired
+   target and journal while all writers remain fenced. Preserve the existing local
+   `owner.lock`; do not replace a lock beneath any possible running process. A partial
+   restore is not a safe point to restart.
+5. With broker-administrator authority, reset the group's complete partition vector
+   to the recorded backup boundary, preserving recorded leader epochs where present,
+   and independently verify every readback. This explicitly authorised, offline
+   restoration is the exception to normal checkpoint progression. It does not make
+   arbitrary group resets safe. Do not run `init` against a restored journal.
+6. Start the same target configuration and run the adapter normally with the same
+   mapping, source, epoch and required-target policy. Check actual retained positions
+   and receipts, expected view data, and final broker/journal agreement before
+   returning viewers and other writers to service.
+
+The proof includes three negative cases: target-only restoration silently leaves the
+older view; restoring the matching journal with Kafka still ahead refuses intake;
+and a recorded boundary outside retained Kafka history refuses replay. Only the aligned reset and replay reconstruct the later value; replay uses
+byte-identical publications. The earlier journal receipt is preserved. New receipt
+timestamps and delivery chronology need not match the original run.
+
+This procedure cannot roll back effects already consumed by external systems.
+Time-dependent views and other writers need their own coordinated recovery evidence;
+this fixture does not establish their reconstruction semantics. It does not qualify
+hardware power-loss backups, broker data loss or cross-host fencing.
 
 ### Blocked-delivery heap qualification
 

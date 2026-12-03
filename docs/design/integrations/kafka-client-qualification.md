@@ -185,12 +185,15 @@ heap cap while a controlled endpoint withholds receipts. A retaining-consumer ne
 control exhausts the same cap. This is finite local plaintext heap evidence, not a
 total process-memory guarantee or multi-broker/TLS memory measurement.
 
-This branch adds [checkpoint interruption evidence](../../../adapters/kafka/README.md#checkpoint-interruption-and-recovery)
+PR #251 delivered [checkpoint interruption evidence](../../../adapters/kafka/README.md#checkpoint-interruption-and-recovery)
 for process death before OffsetCommit and after withholding its successful response,
 with recovery from retained resolution and no repeat publication.
 
-Required further evidence includes the remaining coordinated crash/restore boundaries
-across all three durable systems and the independent operator walkthrough. Revisit this
+This branch adds a [coordinated cold-restore proof](../../../adapters/kafka/README.md#coordinated-cold-restore)
+from a nonempty aligned target/journal backup and recorded Kafka positions. It
+explicitly demonstrates that target-only rollback is not automatically detected.
+The remaining acceptance audit and independent operator walkthrough are still
+required. Revisit this
 contract if those tests expose a profile that cannot be enforced. Do not broaden the
 support matrix simply because the Kafka-only probe passed.
 

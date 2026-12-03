@@ -10,8 +10,9 @@ not its final deployment qualification. The local recovery profile is delivered;
 a remote broker profile using TLS and SCRAM authentication is also delivered.
 The secure broker proof covers trust, authentication and permission refusals.
 The blocked-delivery heap qualification below is delivered. Checkpoint interruption
-and coordinated cold restoration followed in PRs #251 and #252. This branch adds
-pre-commit process-death and adapter refusal evidence.
+and coordinated cold restoration followed in PRs #251 and #252; pre-commit
+process-death and target-refusal evidence followed in PR #253. This branch adds
+identity and explicit-start continuity evidence, pending merge.
 Remaining acceptance checks and the full operator walkthrough are still required. RabbitMQ and downstream delivery are
 not implemented here.
 
@@ -92,6 +93,27 @@ not hot policy revocation. Existing journal contracts cover the other byte, stre
 receipt and SQLite-full limits; this proof connects record capacity and receipt
 refusals to actual broker checkpoint behaviour. Neither a changed view nor a
 successful connection alone grants checkpoint authority.
+
+### Identity and explicit history boundaries
+
+The [continuity proof](../../workbench/test/adapters/kafka-continuity.test.ts) runs
+the actual adapter against a disposable Kafka broker and SQLite-backed ZooGlass:
+
+- A deleted and recreated topic has a different UUID. Even after deliberately
+  restoring the old group offsets and leader epochs on the replacement topic, the original
+  adapter refuses it without changing its journal or publishing more data.
+- Changing the configured mapping version and event type refuses the existing
+  journal. Restoring the original mapping resumes the retained input.
+- An entity already bound to partition 0 is then produced on partition 1. Admission
+  refuses it before publication; the original binding, journal and checkpoints stay
+  unchanged across repeated attempts.
+- An explicit start at offset 4 omits the earlier retained record at offset 0. Only
+  the record at 4 reaches ZooGlass, with publication sequence 5; a later empty run
+  neither backfills the omitted input nor checkpoints the trailing transaction marker.
+
+These are stopped-run identity checks, not atomic fencing against concurrent broker
+administration. A nonzero start is an explicit incomplete-history boundary; it does
+not establish that a resulting view contains all prior business facts.
 
 ### Checkpoint interruption and recovery
 

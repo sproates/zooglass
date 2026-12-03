@@ -22,7 +22,15 @@ public final class BrokerFixture {
         String bootstrap = args[0], command = args[1], topic = args[2], group = args[3];
         try (Admin admin = Admin.create(Map.of("bootstrap.servers", bootstrap, "default.api.timeout.ms", "5000", "request.timeout.ms", "3000"))) {
             switch (command) {
-                case "create" -> {
+                case "create", "recreate" -> {
+                    if (command.equals("recreate")) {
+                        admin.deleteTopics(List.of(topic)).all().get(5, TimeUnit.SECONDS);
+                        long deadline = System.nanoTime() + Duration.ofSeconds(5).toNanos();
+                        while (admin.listTopics().names().get(5, TimeUnit.SECONDS).contains(topic)) {
+                            if (System.nanoTime() >= deadline) throw new AssertionError("Topic deletion did not finish");
+                            Thread.sleep(50);
+                        }
+                    }
                     admin.createTopics(List.of(new NewTopic(topic, 2, (short) 1).configs(Map.of(
                             "cleanup.policy", "delete", "compression.type", "uncompressed", "max.message.bytes", "65536"))))
                             .all().get(5, TimeUnit.SECONDS);
@@ -47,6 +55,38 @@ public final class BrokerFixture {
                         }
                     }
                     System.out.println("populated");
+                }
+                case "move-entity" -> {
+                    var properties = new Properties();
+                    properties.putAll(Map.of("bootstrap.servers", bootstrap, "key.serializer", ByteArraySerializer.class.getName(),
+                            "value.serializer", ByteArraySerializer.class.getName(), "max.block.ms", "5000",
+                            "delivery.timeout.ms", "6000", "request.timeout.ms", "3000", "linger.ms", "0"));
+                    try (var producer = new KafkaProducer<byte[], byte[]>(properties)) {
+                        var result = producer.send(new ProducerRecord<>(topic, 1,
+                                "item".getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                                "{\"amount\":2}".getBytes(java.nio.charset.StandardCharsets.UTF_8))).get(5, TimeUnit.SECONDS);
+                        if (result.partition() != 1 || result.offset() != 0) throw new AssertionError("Unexpected move position");
+                        System.out.println("{\"partition\":1,\"offset\":0}");
+                    }
+                }
+                case "bounds" -> {
+                    var partition = new TopicPartition(topic, 0);
+                    long beginning = admin.listOffsets(Map.of(partition, org.apache.kafka.clients.admin.OffsetSpec.earliest()))
+                            .partitionResult(partition).get(5, TimeUnit.SECONDS).offset();
+                    long end = admin.listOffsets(Map.of(partition, org.apache.kafka.clients.admin.OffsetSpec.latest()))
+                            .partitionResult(partition).get(5, TimeUnit.SECONDS).offset();
+                    System.out.println(AdapterConfig.JSON.writeValueAsString(Map.of("beginning", beginning, "end", end)));
+                }
+                case "reset-vector" -> {
+                    var positions = new java.util.LinkedHashMap<TopicPartition, OffsetAndMetadata>();
+                    for (var saved : AdapterConfig.JSON.readTree(args[4])) {
+                        var epoch = saved.get("leaderEpoch");
+                        positions.put(new TopicPartition(topic, saved.get("partition").intValue()),
+                                new OffsetAndMetadata(saved.get("offset").longValue(),
+                                        epoch.isNull() ? java.util.Optional.empty() : java.util.Optional.of(epoch.intValue()), ""));
+                    }
+                    admin.alterConsumerGroupOffsets(group, positions).all().get(5, TimeUnit.SECONDS);
+                    System.out.println("reset vector");
                 }
                 case "checkpoint" -> {
                     var offsets = admin.listConsumerGroupOffsets(group).partitionsToOffsetAndMetadata().get(5, TimeUnit.SECONDS);

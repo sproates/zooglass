@@ -32,6 +32,7 @@ public final class JournalContractTest {
             lifetime(fixtures.resolve("history"));
             quotas(fixtures);
             rollback(fixtures.resolve("rollback"));
+            AdmissionCrashTest.verify(fixtures.resolve("admission-crash"));
             sqliteFull(fixtures.resolve("page-limit"));
             highPosition(fixtures.resolve("high-position"));
             for (String stage : List.of("pending", "resolved")) killed(fixtures.resolve(stage), stage);

@@ -151,9 +151,10 @@ offset and acknowledgement
 contracts, recovery proofs and guides. The [Kafka local recovery profile](adapters/kafka/README.md)
 merged in PR #245; TLS/SCRAM security-refusal and checkpoint-recovery evidence
 followed in PR #246, and full-inventory blocked-delivery heap qualification in
-PR #250. Checkpoint crash/lost-response recovery followed in PR #251. This branch
-adds coordinated cold-restore evidence, pending merge. The remaining acceptance
-audit and operator walkthrough still gate complete deployment qualification.
+PR #250. Checkpoint crash/lost-response recovery followed in PR #251, and coordinated
+cold restoration in PR #252. This branch adds admission crash and target-refusal
+evidence, pending merge. Identity/continuity qualification, the three-topic example
+and operator walkthrough still gate complete deployment qualification.
 RabbitMQ is not implemented. Downstream
 adapters and new runtime output storage are excluded. Public package release is
 an independent decision.

@@ -9,8 +9,9 @@ This is part of the [accepted adapter programme](../../docs/design/integrations/
 not its final deployment qualification. The local recovery profile is delivered;
 a remote broker profile using TLS and SCRAM authentication is also delivered.
 The secure broker proof covers trust, authentication and permission refusals.
-The blocked-delivery heap qualification below is delivered. This branch adds
-coordinated cold-restore evidence. Checkpoint interruption is delivered in PR #251.
+The blocked-delivery heap qualification below is delivered. Checkpoint interruption
+and coordinated cold restoration followed in PRs #251 and #252. This branch adds
+pre-commit process-death and adapter refusal evidence.
 Remaining acceptance checks and the full operator walkthrough are still required. RabbitMQ and downstream delivery are
 not implemented here.
 
@@ -54,6 +55,39 @@ broker run does not establish multi-broker failover or complete deployment suppo
 Local certificate checks also reject a mismatched pin, a non-CA or expired certificate,
 malformed PEM and multiple certificates. Credential sentinels are checked against
 adapter output, fixture output, broker logs and journal files.
+
+### Admission and target refusal
+
+The [journal crash proof](src/test/java/io/zooglass/kafka/journal/AdmissionCrashTest.java)
+pauses a child JVM inside the real admission transaction after inserting an entry,
+binding its entity and charging quota, but before commit. A separate connection
+still sees the original committed state. After forcibly killing the child, reopening
+shows no admitted entry, binding or quota charge; the same publication can be admitted
+normally. A connection-local test trigger supplies the observed boundary without
+adding a production fault hook. This is process-death evidence, not hardware
+power-loss qualification.
+
+The [adapter refusal proof](../../workbench/test/adapters/kafka-refusals.test.ts)
+uses real Kafka and ZooGlass to check four cases:
+
+- A full record quota stops before publishing the next input and leaves its Kafka
+  checkpoint unchanged. There is no reserved journal entry for that refused input;
+  recovery still depends on Kafka retention. This does not provide automatic pruning.
+- A memory-backed target can apply an event, but its receipt cannot authorise a
+  durable Kafka checkpoint. The adapter saves a hold and does not consume the next input.
+- A SQLite target can commit an event while a required field is absent from its
+  evidence. The adapter likewise holds the input without advancing Kafka.
+- A formerly valid operator credential is removed by restarting the same target
+  store and endpoint with a different token. The adapter records `ACCESS_REFUSED`,
+  preserving its prior checkpoint and pending publication bytes. After restoring
+  access, ordinary `run` still refuses the hold; explicit `retry` publishes those
+  same bytes and advances only after the required durable receipt arrives.
+
+The last case qualifies configured credential rotation/removal across restart,
+not hot policy revocation. Existing journal contracts cover the other byte, stream,
+receipt and SQLite-full limits; this proof connects record capacity and receipt
+refusals to actual broker checkpoint behaviour. Neither a changed view nor a
+successful connection alone grants checkpoint authority.
 
 ### Checkpoint interruption and recovery
 

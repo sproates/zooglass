@@ -4,8 +4,9 @@ Programme design accepted in PR #242 (`3a005b8`), 1 December 2026. This programm
 covers Kafka → ZooGlass and RabbitMQ → ZooGlass. The [Kafka local recovery profile](../../../adapters/kafka/README.md)
 delivered the journal and fixed-assignment consumer in PR #245. Remote TLS/SCRAM
 security qualification followed in PR #246, bounded heap evidence in PR #250 and
-checkpoint interruption recovery in PR #251. This branch adds coordinated cold-restore
-evidence, pending merge.
+checkpoint interruption recovery in PR #251, and coordinated cold restoration in
+PR #252. This branch adds pre-commit process-death and adapter refusal evidence,
+pending merge.
 Full deployment qualification remains required. RabbitMQ
 is not implemented. Publication clients and the durable application-outbox example
 are delivered in PRs #240, #241 and #244.

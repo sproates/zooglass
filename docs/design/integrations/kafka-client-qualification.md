@@ -189,11 +189,12 @@ PR #251 delivered [checkpoint interruption evidence](../../../adapters/kafka/REA
 for process death before OffsetCommit and after withholding its successful response,
 with recovery from retained resolution and no repeat publication.
 
-This branch adds a [coordinated cold-restore proof](../../../adapters/kafka/README.md#coordinated-cold-restore)
+PR #252 delivered a [coordinated cold-restore proof](../../../adapters/kafka/README.md#coordinated-cold-restore)
 from a nonempty aligned target/journal backup and recorded Kafka positions. It
 explicitly demonstrates that target-only rollback is not automatically detected.
-The remaining acceptance audit and independent operator walkthrough are still
-required. Revisit this
+This branch adds [admission crash and target-refusal evidence](../../../adapters/kafka/README.md#admission-and-target-refusal).
+Identity/continuity qualification, the three-topic example and independent operator
+walkthrough remain required. Revisit this
 contract if those tests expose a profile that cannot be enforced. Do not broaden the
 support matrix simply because the Kafka-only probe passed.
 

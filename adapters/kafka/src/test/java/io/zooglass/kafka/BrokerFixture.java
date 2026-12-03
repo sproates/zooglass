@@ -30,14 +30,14 @@ public final class BrokerFixture {
                     var id = admin.describeTopics(List.of(topic)).allTopicNames().get(5, TimeUnit.SECONDS).get(topic).topicId();
                     System.out.println(AdapterConfig.JSON.writeValueAsString(Map.of("cluster", cluster, "topicId", id.toString())));
                 }
-                case "populate" -> {
+                case "populate", "populate-one" -> {
                     var properties = new Properties();
                     properties.putAll(Map.of("bootstrap.servers", bootstrap, "key.serializer", ByteArraySerializer.class.getName(),
                             "value.serializer", ByteArraySerializer.class.getName(), "transactional.id", topic + "-producer",
                             "max.block.ms", "5000", "delivery.timeout.ms", "6000", "request.timeout.ms", "3000", "linger.ms", "0"));
                     try (var producer = new KafkaProducer<byte[], byte[]>(properties)) {
                         producer.initTransactions();
-                        for (int i = 0; i < 3; i++) {
+                        for (int i = 0; i < (command.equals("populate-one") ? 1 : 3); i++) {
                             producer.beginTransaction();
                             var metadata = producer.send(new ProducerRecord<>(topic, 0, "item".getBytes(java.nio.charset.StandardCharsets.UTF_8),
                                     ("{\"amount\":" + (i == 2 ? "9007199254740993" : i + 1) + "}").getBytes(java.nio.charset.StandardCharsets.UTF_8)))

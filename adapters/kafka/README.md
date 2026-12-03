@@ -9,8 +9,9 @@ This is part of the [accepted adapter programme](../../docs/design/integrations/
 not its final deployment qualification. The local recovery profile is delivered;
 a remote broker profile using TLS and SCRAM authentication is also delivered.
 The secure broker proof covers trust, authentication and permission refusals.
-This branch adds the blocked-delivery heap qualification below. Remaining crash/restore
-checks and the full operator walkthrough are still required. RabbitMQ and downstream delivery are
+The blocked-delivery heap qualification below is delivered. This branch adds
+checkpoint crash/lost-response evidence. Remaining crash/restore checks and the full
+operator walkthrough are still required. RabbitMQ and downstream delivery are
 not implemented here.
 
 ## Prepare and test
@@ -53,6 +54,27 @@ broker run does not establish multi-broker failover or complete deployment suppo
 Local certificate checks also reject a mismatched pin, a non-CA or expired certificate,
 malformed PEM and multiple certificates. Credential sentinels are checked against
 adapter output, fixture output, broker logs and journal files.
+
+### Checkpoint interruption and recovery
+
+The [checkpoint proof](../../workbench/test/adapters/kafka-checkpoint.test.ts) uses
+real Kafka, the actual adapter process and protected SQLite-backed ZooGlass. A
+bounded test-only plaintext relay advertises itself as Kafka's external endpoint,
+so coordinator discovery cannot bypass the injected failure. It either withholds
+an OffsetCommit request after local resolution, or forwards that request and
+withholds its correlated reply. Further commit retries remain blocked.
+
+The test kills the adapter at the observed boundary. In both cases, the journal
+contains the runtime's committed receipt but still records the old observed Kafka
+position. An independent broker query distinguishes an uncommitted checkpoint from
+one whose successful reply was lost. After restart, the adapter reconciles to the
+proven position without another ZooGlass publication; the saved receipt and expected
+view are unchanged. A trailing transaction-control marker grants no extra checkpoint.
+
+This is local single-broker plaintext protocol-interruption evidence, not TLS
+interruption, broker failover or hardware power-loss qualification. Older-store
+restoration still requires coordinated operator recovery: a saved receipt cannot
+prove that ZooGlass's current store has not been replaced with an older copy.
 
 ### Blocked-delivery heap qualification
 

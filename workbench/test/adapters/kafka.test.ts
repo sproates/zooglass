@@ -29,6 +29,10 @@ test(
     await execute("python3", [join(root, "test/artifacts_test.py")]);
     const result = await java("journal.JournalContractTest", []);
     assert.match(result.stdout, /passed/i);
+    assert.match(
+      result.stdout,
+      /Kafka admission process-death boundary passed/,
+    );
     assert.match((await java("MappingContractTest", [])).stdout, /passed/i);
   },
 );

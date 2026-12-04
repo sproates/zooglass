@@ -39,9 +39,8 @@ be remote, with TLS, hostname verification and broker-specific credentials and p
 logs. Memory and HA runtime profiles are excluded from this durability guarantee.
 
 The [client qualification proposal](kafka-client-qualification.md) selects Apache
-Java 4.2.2 after finite local API checks. The local journal/recovery integration is
-delivered; secure broker proofs pass, while remaining deployment acceptance is
-still pending. The comparison below records the original selection gate.
+Java 4.2.2 after finite local API checks. The local journal/recovery integration and secure broker
+proofs are delivered; PR #255 completed acceptance for the bounded Kafka profile. The comparison below records the original selection gate.
 
 **Kafka packaging gate:** compare a standalone Node adapter using
 the existing publication client, a standalone Java adapter using Apache's client,

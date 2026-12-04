@@ -172,3 +172,15 @@ new sequences to conceal an uncertain outcome. The existing
 [cold-restore recipe](../../adapters/kafka/README.md#coordinated-cold-restore) is a
 separate bounded recovery procedure; this example does not qualify arbitrary
 multi-source backups, broker data loss or cross-host adapter failover.
+
+## Qualification record
+
+On 4 December 2026, the Kafka 4.2.2 profile passed all 21 adapter tests and its
+separate client API probe. An independent reviewer followed this guide at commit
+`08620e9`: the recovery command passed in 45.8 seconds, and a separate fresh
+ordinary-CLI walkthrough passed in 22 seconds. The latter created and inspected
+topics, populated a copied configuration, used the console producer and adapter
+CLI, and checked viewer snapshots through stages 0–4, reaching checkpoints
+orders=3/payments=1/deliveries=1. Disposable TLS/policy infrastructure was supplied
+for the walkthrough; production authentication deployment was not reassessed.
+This is reviewer execution evidence, not a human contributor usability study.

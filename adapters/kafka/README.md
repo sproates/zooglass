@@ -12,8 +12,8 @@ The secure broker proof covers trust, authentication and permission refusals.
 The blocked-delivery heap qualification below is delivered. Checkpoint interruption
 and coordinated cold restoration followed in PRs #251 and #252; pre-commit
 process-death and target-refusal evidence followed in PR #253, and identity/explicit-start
-continuity in PR #254. This branch adds the three-source example, reviewer walkthrough
-and current security-profile qualification, pending final acceptance and merge. RabbitMQ and downstream delivery are
+continuity in PR #254. PR #255 delivered the three-source example, independent walkthrough
+and current security-profile qualification, completing bounded Kafka acceptance. RabbitMQ and downstream delivery are
 not implemented here.
 
 ## Prepare and test

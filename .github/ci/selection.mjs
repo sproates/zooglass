@@ -8,6 +8,7 @@ export const suites = [
   "native",
   "engines",
   "reconnect",
+  "rabbitmq",
 ];
 const javaRoot = "zooglass/src/main/java/io/zooglass/";
 const internalJava = new Set(
@@ -51,7 +52,9 @@ export function selectChecks(paths, { forceFull = false } = {}) {
   };
   for (const path of paths) {
     if (isDocumentation(path)) continue;
-    if (
+    if (/^adapters\/rabbitmq\/qualification\//.test(path)) {
+      add(["rabbitmq"], path);
+    } else if (
       /^zooglass\/simulation-host\//.test(path) ||
       /^workbench\/(src\/(?:timeline|explanation)|test\/(timeline|packaging))\//.test(
         path,

@@ -411,3 +411,39 @@ test("Kafka input selects validation and uses separately prepared broker artifac
   );
   assert.match(core, /run: npm run prepare:kafka/);
 });
+
+test("RabbitMQ qualification selects its standalone required gate", () => {
+  assert.deepEqual(
+    selected(["adapters/rabbitmq/qualification/ClientProbe.java"]),
+    ["rabbitmq"],
+  );
+  const plan = selectChecks(["adapters/rabbitmq/qualification/run.py"]);
+  for (const result of ["failure", "cancelled", "skipped"]) {
+    assert.equal(
+      requiredResultErrors(
+        plan,
+        { rabbitmq: { result } },
+        { rabbitmq: ["rabbitmq"] },
+      ).length,
+      1,
+    );
+  }
+  assert.equal(
+    requiredResultErrors(plan, {}, { rabbitmq: ["rabbitmq"] }).length,
+    1,
+  );
+  assert.deepEqual(
+    requiredResultErrors(
+      plan,
+      { rabbitmq: { result: "success" } },
+      { rabbitmq: ["rabbitmq"] },
+    ),
+    [],
+  );
+  const workflow = readFileSync(
+    new URL("../workflows/ci.yml", import.meta.url),
+    "utf8",
+  );
+  assert.match(workflow, /needs: \[select, java, workbench, rabbitmq\]/);
+  assert.match(workflow, /"rabbitmq":\["rabbitmq"\]/);
+});

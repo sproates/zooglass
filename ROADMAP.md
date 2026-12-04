@@ -1,6 +1,6 @@
 # ZooGlass roadmap
 
-Last reviewed: 3 December 2026.
+Last reviewed: 4 December 2026.
 
 We are building configurable ways to maintain useful live views when events
 arrive late, go missing, conflict or are corrected, and when services or clients
@@ -153,11 +153,11 @@ merged in PR #245; TLS/SCRAM security-refusal and checkpoint-recovery evidence
 followed in PR #246, and full-inventory blocked-delivery heap qualification in
 PR #250. Checkpoint crash/lost-response recovery followed in PR #251, and coordinated
 cold restoration in PR #252 and admission crash/target-refusal evidence in PR #253.
-Identity and explicit-start continuity evidence followed in PR #254. This branch adds
-the [three-topic example](examples/kafka-orders/README.md), independent reviewer
-walkthrough and a security-driven same-line dependency refresh, pending acceptance
-and merge. Broker HA and arbitrary multi-source restoration remain outside scope.
-RabbitMQ is not implemented. Downstream
+Identity and explicit-start continuity evidence followed in PR #254. PR #255 delivered
+the [three-topic example](examples/kafka-orders/README.md), independent walkthrough
+and patched dependency qualification, completing bounded Kafka acceptance. Broker HA and arbitrary multi-source restoration remain outside scope.
+The [RabbitMQ client qualification](docs/design/integrations/rabbitmq-client-qualification.md)
+is proposed with finite broker API checks; its adapter is not implemented. Downstream
 adapters and new runtime output storage are excluded. Public package release is
 an independent decision.
 
@@ -165,4 +165,4 @@ an independent decision.
 selected the official Java client in PR #243 after finite local API checks.
 The [Java publication boundary](clients/java/README.md) merged in PR #244. The first Kafka journal/consumer proof covers an observed runtime
 commit followed by adapter process death, held field rejection and checkpoint-reset
-refusal. It does not close the full Kafka acceptance programme.
+refusal. Later evidence through PR #255 closes the bounded Kafka acceptance programme.

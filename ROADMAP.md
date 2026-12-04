@@ -153,8 +153,10 @@ merged in PR #245; TLS/SCRAM security-refusal and checkpoint-recovery evidence
 followed in PR #246, and full-inventory blocked-delivery heap qualification in
 PR #250. Checkpoint crash/lost-response recovery followed in PR #251, and coordinated
 cold restoration in PR #252 and admission crash/target-refusal evidence in PR #253.
-This branch adds identity and explicit-start continuity evidence, pending merge.
-The three-topic example and operator walkthrough still gate complete deployment qualification.
+Identity and explicit-start continuity evidence followed in PR #254. This branch adds
+the [three-topic example](examples/kafka-orders/README.md), independent reviewer
+walkthrough and a security-driven same-line dependency refresh, pending acceptance
+and merge. Broker HA and arbitrary multi-source restoration remain outside scope.
 RabbitMQ is not implemented. Downstream
 adapters and new runtime output storage are excluded. Public package release is
 an independent decision.

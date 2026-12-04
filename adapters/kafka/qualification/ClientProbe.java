@@ -35,7 +35,7 @@ public final class ClientProbe {
             String cluster = admin.describeCluster().clusterId().get(5, TimeUnit.SECONDS);
             require(cluster != null && !cluster.isBlank(), "cluster identity missing");
             admin.createTopics(topics.stream().map(name -> new NewTopic(name, 1, (short) 1)
-                    .configs(Map.of("cleanup.policy", "delete"))).toList())
+                    .configs(Map.of("cleanup.policy", "delete", "max.decompressed.message.bytes", "131072"))).toList())
                     .all().get(5, TimeUnit.SECONDS);
             try {
                 checkTopicIdentity(admin, topics.get(1));
@@ -44,7 +44,7 @@ public final class ClientProbe {
                 checkExactCheckpoint(bootstrap, topics.get(0), prefix);
                 checkOversizedBatch(bootstrap, topics.get(2), prefix);
                 checkUnavailableBroker();
-                System.out.println("{\"status\":\"passed\",\"client\":\"4.2.0\",\"checks\":\""
+                System.out.println("{\"status\":\"passed\",\"client\":\"4.2.2\",\"checks\":\""
                         + String.join(",", CHECKS) + "\"}");
             } finally {
                 admin.deleteTopics(topics).all().get(5, TimeUnit.SECONDS);

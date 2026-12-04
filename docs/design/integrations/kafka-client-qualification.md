@@ -9,9 +9,10 @@ selection and implementation step.
 
 ## Decision and its cost
 
-Use Apache `kafka-clients:4.2.0` for the first adapter. The qualification uses Java 25
-and Kafka 4.2.0, with the official broker image pinned by digest. These are an exact
-initial test pair, not a claim to support every broker version or a recommendation
+Use Apache `kafka-clients:4.2.2` with the pinned Kafka 4.2.2 broker and Java 25.
+The initial PR #243 probe used 4.2.0; this branch updates the same release line
+after the December advisory check, with requalification required before acceptance.
+These are an exact test pair, not a claim to support every broker version or a recommendation
 to ignore later security/maintenance releases. Recheck advisories and supported
 versions before accepting a deployable adapter; version changes rerun relevant proof.
 
@@ -56,7 +57,7 @@ profile; users can narrow them. They are design choices, not measured capacities
 | Sources             | One distinct ZooGlass source/epoch per topic, exclusively owned by this adapter                                                               |
 | Input key/value     | Non-null, nonblank strict UTF-8 entity key, unchanged, at most 128 bytes; JSON value at most 32 KiB; no tombstones                            |
 | Headers             | At most 16 entries and 4 KiB combined encoded name/value bytes; reject duplicate mapping-relevant names                                       |
-| Topic policy        | `cleanup.policy=delete`, `compression.type=uncompressed`, `max.message.bytes=65536`; verify effective settings                                |
+| Topic policy        | `cleanup.policy=delete`, `compression.type=uncompressed`, `max.message.bytes=65536`, `max.decompressed.message.bytes=65536`; verify effective settings                                |
 | Fetch policy        | `max.poll.records=1`, `max.partition.fetch.bytes=65536`, `fetch.max.bytes=1048576`; paused while awaiting delivery                            |
 | Journal             | At most 10,000 retained records and 64 MiB logical evidence, including required policy and reserved receipt/error space; no automatic pruning |
 | Active work         | One globally pending publication; finite delivery episodes using the existing client contract's bounds                                        |
@@ -193,8 +194,9 @@ PR #252 delivered a [coordinated cold-restore proof](../../../adapters/kafka/REA
 from a nonempty aligned target/journal backup and recorded Kafka positions. It
 explicitly demonstrates that target-only rollback is not automatically detected.
 PR #253 delivered [admission crash and target-refusal evidence](../../../adapters/kafka/README.md#admission-and-target-refusal).
-This branch adds [identity and explicit-start evidence](../../../adapters/kafka/README.md#identity-and-explicit-history-boundaries), pending merge.
-The three-topic example and independent operator walkthrough remain required. Revisit this
+PR #254 delivered [identity and explicit-start evidence](../../../adapters/kafka/README.md#identity-and-explicit-history-boundaries).
+This branch adds the [three-source example and recovery walkthrough](../../../examples/kafka-orders/README.md)
+and current security-profile qualification, pending acceptance and merge. Revisit this
 contract if those tests expose a profile that cannot be enforced. Do not broaden the
 support matrix simply because the Kafka-only probe passed.
 

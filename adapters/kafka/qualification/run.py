@@ -10,7 +10,7 @@ import sys
 import time
 import uuid
 
-IMAGE = 'apache/kafka@sha256:9516fb7634bad307d17c33b589fde9023003b0cb761374f500002b980a3149b9'
+IMAGE = 'apache/kafka@sha256:1213eb3943d551e5ed1fca7a4e109001cee35770b66a02a0c37a8964efe09b69'
 
 
 def command(args, timeout=15, cwd=None):
@@ -53,6 +53,8 @@ def main():
     command(['docker', 'image', 'inspect', IMAGE])  # Never pull during a test.
     name = 'zg-kafka-probe-' + uuid.uuid4().hex[:12]
     environment = {
+        'KAFKA_OPTS': '-XX:-UseBASE64Intrinsics',
+        'KAFKA_MAX_DECOMPRESSED_MESSAGE_BYTES': '65536',
         'KAFKA_NODE_ID': '1',
         'KAFKA_PROCESS_ROLES': 'broker,controller',
         'KAFKA_LISTENERS': 'EXTERNAL://:9092,CONTROLLER://:9093,INTERNAL://:9094',
@@ -84,7 +86,7 @@ def main():
                 break
             except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
                 time.sleep(max(0, min(0.5, deadline - time.monotonic())))
-        result = command(['java', '-cp', 'classes:lib/*', 'ClientProbe',
+        result = command(['java', '-XX:-UseBASE64Intrinsics', '-cp', 'classes:lib/*', 'ClientProbe',
                           f'127.0.0.1:{args.port}'], timeout=90, cwd=root)
         print(result.stdout, end='')
     except subprocess.CalledProcessError as error:

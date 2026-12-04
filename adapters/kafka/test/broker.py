@@ -7,7 +7,7 @@ import sys
 import time
 import uuid
 
-IMAGE = 'apache/kafka@sha256:9516fb7634bad307d17c33b589fde9023003b0cb761374f500002b980a3149b9'
+IMAGE = 'apache/kafka@sha256:1213eb3943d551e5ed1fca7a4e109001cee35770b66a02a0c37a8964efe09b69'
 
 def command(args, timeout=15):
     return subprocess.run(args, check=True, capture_output=True, text=True, timeout=timeout)
@@ -20,6 +20,8 @@ def main():
     command(['docker', 'image', 'inspect', IMAGE])
     name = 'zg-kafka-input-' + uuid.uuid4().hex[:12]
     environment = {
+        'KAFKA_OPTS': '-XX:-UseBASE64Intrinsics',
+        'KAFKA_MAX_DECOMPRESSED_MESSAGE_BYTES': '65536',
         'KAFKA_NODE_ID': '1',
         'KAFKA_PROCESS_ROLES': 'broker,controller',
         'KAFKA_LISTENERS': 'EXTERNAL://:9092,CONTROLLER://:9093,INTERNAL://:9094',

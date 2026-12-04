@@ -130,6 +130,7 @@ test(
           "java",
           [
             "--enable-native-access=ALL-UNNAMED",
+            "-XX:-UseBASE64Intrinsics",
             "-cp",
             classpath,
             "io.zooglass.kafka." + name,

@@ -189,7 +189,9 @@ application-owned transactions and crash recovery.
 The [Kafka and RabbitMQ upstream adapter proposal](docs/design/integrations/kafka-and-rabbitmq-adapters.md)
 plans both sources feeding ZooGlass. The [Java publication client](clients/java/README.md)
 provides the bounded publication boundary for the selected Kafka Java client.
-The [Kafka input adapter](adapters/kafka/README.md) implements journalled input and
-checkpoint recovery. This branch adds a TLS/SCRAM broker profile with
-security-refusal and checkpoint-recovery evidence; merge and final deployment qualification remain
-outstanding. RabbitMQ is not implemented yet.
+The [Kafka input adapter](adapters/kafka/README.md) implements journalled input,
+checkpoint recovery and the qualified TLS/SCRAM broker profile. The
+[three-source order example](examples/kafka-orders/README.md) provides configuration,
+staged inputs and an executable lost-receipt recovery walkthrough. This branch's
+example and security-profile refresh await final acceptance and merge.
+RabbitMQ is not implemented yet.

@@ -1,0 +1,50 @@
+{
+  "contractVersion": 2,
+  "storage": "sqlite",
+  "maxStreams": 32,
+  "identityWindow": 100,
+  "maxHistoryEntries": 100,
+  "sources": [
+    {
+      "id": "orders",
+      "epoch": "example-1"
+    },
+    {
+      "id": "payments",
+      "epoch": "example-1"
+    },
+    {
+      "id": "deliveries",
+      "epoch": "example-1"
+    }
+  ],
+  "views": [
+    {
+      "id": "orders",
+      "publication": {
+        "mode": "publishPartial"
+      },
+      "fields": {
+        "order": {
+          "sourceId": "orders",
+          "type": "order",
+          "mode": "latestBySequence"
+        },
+        "payment": {
+          "sourceId": "payments",
+          "type": "payment",
+          "mode": "latestBySequence"
+        },
+        "delivery": {
+          "sourceId": "deliveries",
+          "type": "delivery",
+          "mode": "latestBySequence",
+          "freshness": {
+            "mode": "receiptAge",
+            "staleAfterMillis": 15000
+          }
+        }
+      }
+    }
+  ]
+}

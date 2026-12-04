@@ -42,7 +42,25 @@ public final class SecurityContractTest {
         equal(principal, parsed.getFirst().getOptions().get("username"));
         equal(password, parsed.getFirst().getOptions().get("password"));
         equal(2, parsed.getFirst().getOptions().size());
+        decompressionPolicy();
         System.out.println("Kafka security configuration contract passed");
+    }
+    private static void decompressionPolicy() {
+        for (String limit : new String[] {null, "2147483647", "65537", "0", "65536"}) {
+            var entries = new java.util.ArrayList<>(List.of(
+                    new org.apache.kafka.clients.admin.ConfigEntry("cleanup.policy", "delete"),
+                    new org.apache.kafka.clients.admin.ConfigEntry("compression.type", "uncompressed"),
+                    new org.apache.kafka.clients.admin.ConfigEntry("max.message.bytes", "65536")));
+            if (limit != null) entries.add(new org.apache.kafka.clients.admin.ConfigEntry("max.decompressed.message.bytes", limit));
+            try {
+                Broker.checkPolicy(new org.apache.kafka.clients.admin.Config(entries));
+            } catch (IllegalStateException refused) {
+                if ("65536".equals(limit)) throw new AssertionError("Bounded decompression policy refused", refused);
+                if (!refused.getMessage().contains("max.decompressed.message.bytes")) throw refused;
+                continue;
+            }
+            if (!"65536".equals(limit)) throw new AssertionError("Missing or unsupported decompression bound admitted: " + limit);
+        }
     }
     private static void equal(Object expected, Object actual) {
         if (!Objects.equals(expected, actual)) throw new AssertionError("Security contract differs");

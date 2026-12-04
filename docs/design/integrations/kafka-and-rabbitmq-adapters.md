@@ -6,7 +6,8 @@ delivered the journal and fixed-assignment consumer in PR #245. Remote TLS/SCRAM
 security qualification followed in PR #246, bounded heap evidence in PR #250 and
 checkpoint interruption recovery in PR #251, and coordinated cold restoration in
 PR #252. Admission crash and target-refusal evidence followed in PR #253. This
-branch adds identity and explicit-start continuity evidence, pending merge.
+branch adds the three-source example and final profile qualification, pending merge.
+Identity and explicit-start continuity evidence is delivered in PR #254.
 Full deployment qualification remains required. RabbitMQ
 is not implemented. Publication clients and the durable application-outbox example
 are delivered in PRs #240, #241 and #244.
@@ -39,7 +40,7 @@ be remote, with TLS, hostname verification and broker-specific credentials and p
 logs. Memory and HA runtime profiles are excluded from this durability guarantee.
 
 The [client qualification proposal](kafka-client-qualification.md) selects Apache
-Java 4.2.0 after finite local API checks. The local journal/recovery integration is
+Java 4.2.2 after finite local API checks. The local journal/recovery integration is
 delivered; secure broker proofs pass, while remaining deployment acceptance is
 still pending. The comparison below records the original selection gate.
 

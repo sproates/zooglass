@@ -5,11 +5,10 @@ covers Kafka → ZooGlass and RabbitMQ → ZooGlass. The [Kafka local recovery p
 delivered the journal and fixed-assignment consumer in PR #245. Remote TLS/SCRAM
 security qualification followed in PR #246, bounded heap evidence in PR #250 and
 checkpoint interruption recovery in PR #251, and coordinated cold restoration in
-PR #252. Admission crash and target-refusal evidence followed in PR #253. This
-branch adds the three-source example and final profile qualification, pending merge.
+PR #252. Admission crash and target-refusal evidence followed in PR #253.
 Identity and explicit-start continuity evidence is delivered in PR #254.
-Full deployment qualification remains required. RabbitMQ
-is not implemented. Publication clients and the durable application-outbox example
+PR #255 delivered the three-source example and final bounded Kafka qualification.
+RabbitMQ is not implemented. Publication clients and the durable application-outbox example
 are delivered in PRs #240, #241 and #244.
 
 A company should be able to feed order, payment and delivery records from Kafka
@@ -160,7 +159,10 @@ blocked. Input waiting time, broker lag and ZooGlass receipt age are separate me
 
 ## RabbitMQ: identity and delivery ownership
 
-RabbitMQ queue ingestion is selected alongside Kafka. Its acknowledged-message
+RabbitMQ queue ingestion is selected alongside Kafka. The proposed
+[client qualification](rabbitmq-client-qualification.md) pins the first Java
+client/broker profile and finite API evidence; adapter implementation remains
+separate. Its acknowledged-message
 model needs a separate recovery contract, following the accepted
 [broker and queue design](brokers-and-logs.md).
 

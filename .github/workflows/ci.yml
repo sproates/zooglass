@@ -68,11 +68,29 @@ jobs:
     with:
       plan: ${{ needs.select.outputs.plan }}
 
+  rabbitmq:
+    needs: select
+    if: fromJSON(needs.select.outputs.plan).rabbitmq
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+      - name: Prepare pinned broker
+        run: docker pull rabbitmq@sha256:d74949457982b2e9d353f8c983f6b490b3b19b83c75209761c338df4c886fc52
+      - name: Prepare client probe separately
+        run: python3 adapters/rabbitmq/qualification/prepare.py "${{ runner.temp }}/rabbit-probe"
+      - name: Verify prepared client and broker contract
+        run: python3 adapters/rabbitmq/qualification/run.py "${{ runner.temp }}/rabbit-probe"
+
   validation-gate:
     # Skipped jobs count as passing: metadata edits need a different check name.
     # Manual runs also never satisfy the PR's required gate context.
     name: ${{ github.event_name == 'workflow_dispatch' && 'manual-validation' || (github.event_name == 'pull_request' && github.event.action == 'edited' && !github.event.changes.base && (github.event.changes.title || github.event.changes.body)) && 'metadata-validation' || 'validation-gate' }}
-    needs: [select, java, workbench]
+    needs: [select, java, workbench, rabbitmq]
     if: always() && needs.select.result != 'skipped'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -89,4 +107,4 @@ jobs:
         env:
           PLAN: ${{ needs.select.outputs.plan }}
           RESULTS: ${{ toJSON(needs) }}
-          GROUPS: '{"java":["java"],"workbench":["static","core","demo","browser","native","engines","reconnect"]}'
+          GROUPS: '{"java":["java"],"workbench":["static","core","demo","browser","native","engines","reconnect"],"rabbitmq":["rabbitmq"]}'

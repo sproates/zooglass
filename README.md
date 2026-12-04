@@ -192,6 +192,8 @@ provides the bounded publication boundary for the selected Kafka Java client.
 The [Kafka input adapter](adapters/kafka/README.md) implements journalled input,
 checkpoint recovery and the qualified TLS/SCRAM broker profile. The
 [three-source order example](examples/kafka-orders/README.md) provides configuration,
-staged inputs and an executable lost-receipt recovery walkthrough. This branch's
-example and security-profile refresh await final acceptance and merge.
-RabbitMQ is not implemented yet.
+staged inputs and an executable lost-receipt recovery walkthrough. PR #255
+completed bounded Kafka acceptance; RabbitMQ implementation remains next.
+
+The proposed [RabbitMQ client qualification](docs/design/integrations/rabbitmq-client-qualification.md)
+pins the first broker/client contract. It is API evidence, not a delivered adapter.

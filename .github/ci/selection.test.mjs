@@ -447,3 +447,28 @@ test("RabbitMQ qualification selects its standalone required gate", () => {
   assert.match(workflow, /needs: \[select, java, workbench, rabbitmq\]/);
   assert.match(workflow, /"rabbitmq":\["rabbitmq"\]/);
 });
+
+test("shared adapter storage checks Kafka and RabbitMQ durable boundaries", () => {
+  assert.deepEqual(
+    selected([
+      "adapters/storage/src/main/java/io/zooglass/adapter/storage/JournalDatabase.java",
+    ]),
+    ["static", "core", "rabbitmq"],
+  );
+  assert.deepEqual(
+    selected([
+      "adapters/rabbitmq/src/main/java/io/zooglass/rabbitmq/InputMapping.java",
+    ]),
+    ["rabbitmq"],
+  );
+  const workflow = readFileSync(
+    new URL("../workflows/ci.yml", import.meta.url),
+    "utf8",
+  );
+  const rabbit = workflow
+    .split("  rabbitmq:")[1]
+    .split("  validation-gate:")[0];
+  const prepare = rabbit.indexOf("run: sh adapters/rabbitmq/prepare.sh");
+  const verify = rabbit.indexOf("run: python3 adapters/rabbitmq/run-tests.py");
+  assert.ok(prepare >= 0 && verify >= 0 && prepare < verify);
+});

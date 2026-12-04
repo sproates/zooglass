@@ -1,5 +1,6 @@
 package io.zooglass.kafka.journal;
 
+import io.zooglass.adapter.storage.JournalDatabase;
 import io.zooglass.client.PreparedPublication;
 import io.zooglass.client.Receipt;
 import java.io.IOException;
@@ -85,7 +86,10 @@ public final class JournalContractTest {
         rejects(IOException.class, () -> open(path, LIMITS));
         try (var journal = create(path, LIMITS)) {
             rejects(IOException.class, () -> open(path, LIMITS));
-            runChild("contender", path, 0); // A failed in-process second open must not drop the kernel lock.
+            // Other adapters acquire this same storage primitive directly. Reject before opening
+            // a second descriptor, whose close could release the first process's POSIX lock.
+            rejects(IOException.class, () -> JournalDatabase.acquire(path, false));
+            runChild("contender", path, 0);
             journal.observe(A, START);
             rejects(IllegalStateException.class, () -> journal.admit(record));
             journal.observe(B, START);

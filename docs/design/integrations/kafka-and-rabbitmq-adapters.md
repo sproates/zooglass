@@ -158,7 +158,7 @@ blocked. Input waiting time, broker lag and ZooGlass receipt age are separate me
 
 ## RabbitMQ: identity and delivery ownership
 
-RabbitMQ queue ingestion is selected alongside Kafka. The proposed
+RabbitMQ queue ingestion is selected alongside Kafka. The accepted
 [client qualification](rabbitmq-client-qualification.md) pins the first Java
 client/broker profile and finite API evidence; adapter implementation remains
 separate. Its acknowledged-message

@@ -195,5 +195,7 @@ checkpoint recovery and the qualified TLS/SCRAM broker profile. The
 staged inputs and an executable lost-receipt recovery walkthrough. PR #255
 completed bounded Kafka acceptance; RabbitMQ implementation remains next.
 
-The proposed [RabbitMQ client qualification](docs/design/integrations/rabbitmq-client-qualification.md)
-pins the first broker/client contract. It is API evidence, not a delivered adapter.
+The accepted [RabbitMQ client qualification](docs/design/integrations/rabbitmq-client-qualification.md)
+pins the first broker/client contract. The [durable foundation](adapters/rabbitmq/README.md)
+adds revision mapping and local receipt evidence in this branch; a runnable broker
+consumer and end-to-end acceptance remain outstanding.

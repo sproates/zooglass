@@ -1,5 +1,7 @@
 package io.zooglass.kafka.journal;
 
+import io.zooglass.adapter.storage.JournalDatabase;
+import io.zooglass.adapter.storage.TargetPolicy;
 import io.zooglass.client.PreparedPublication;
 import io.zooglass.client.Receipt;
 import java.io.IOException;

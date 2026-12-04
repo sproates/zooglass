@@ -52,8 +52,10 @@ export function selectChecks(paths, { forceFull = false } = {}) {
   };
   for (const path of paths) {
     if (isDocumentation(path)) continue;
-    if (/^adapters\/rabbitmq\/qualification\//.test(path)) {
+    if (/^adapters\/rabbitmq\//.test(path)) {
       add(["rabbitmq"], path);
+    } else if (/^adapters\/storage\//.test(path)) {
+      add(["static", "core", "rabbitmq"], path);
     } else if (
       /^zooglass\/simulation-host\//.test(path) ||
       /^workbench\/(src\/(?:timeline|explanation)|test\/(timeline|packaging))\//.test(

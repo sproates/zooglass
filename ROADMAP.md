@@ -157,7 +157,8 @@ Identity and explicit-start continuity evidence followed in PR #254. PR #255 del
 the [three-topic example](examples/kafka-orders/README.md), independent walkthrough
 and patched dependency qualification, completing bounded Kafka acceptance. Broker HA and arbitrary multi-source restoration remain outside scope.
 The [RabbitMQ client qualification](docs/design/integrations/rabbitmq-client-qualification.md)
-is proposed with finite broker API checks; its adapter is not implemented. Downstream
+is accepted in PR #256. This branch adds the [mapping/journal foundation](adapters/rabbitmq/README.md);
+its runnable broker consumer and end-to-end acceptance remain outstanding. Downstream
 adapters and new runtime output storage are excluded. Public package release is
 an independent decision.
 

@@ -1,4 +1,4 @@
-package io.zooglass.kafka.journal;
+package io.zooglass.adapter.storage;
 
 import io.zooglass.client.Receipt;
 import java.io.ByteArrayInputStream;
@@ -13,8 +13,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Length-delimited UTF-8 preserves exact identifiers, including separator characters. */
-final class TargetPolicy {
-    static byte[] encode(List<Receipt.RequiredTarget> required, long limit) {
+public final class TargetPolicy {
+    public static byte[] encode(List<Receipt.RequiredTarget> required, long limit) {
         var bytes = new ByteArrayOutputStream();
         var out = new DataOutputStream(bytes);
         try {
@@ -33,7 +33,7 @@ final class TargetPolicy {
         } catch (IOException impossible) { throw new UncheckedIOException(impossible); }
     }
 
-    static List<Receipt.RequiredTarget> decode(byte[] bytes) {
+    public static List<Receipt.RequiredTarget> decode(byte[] bytes) {
         var in = new DataInputStream(new ByteArrayInputStream(bytes));
         try {
             int count = in.readInt();

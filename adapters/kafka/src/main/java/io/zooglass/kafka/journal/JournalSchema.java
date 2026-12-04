@@ -1,5 +1,6 @@
 package io.zooglass.kafka.journal;
 
+import io.zooglass.adapter.storage.JournalDatabase;
 import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
 import java.util.Map;

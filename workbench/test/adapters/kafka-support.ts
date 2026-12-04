@@ -30,6 +30,7 @@ export async function java(name: string, args: string[]) {
     "java",
     [
       "--enable-native-access=ALL-UNNAMED",
+      "-XX:-UseBASE64Intrinsics",
       "-cp",
       classpath,
       `io.zooglass.kafka.${name}`,

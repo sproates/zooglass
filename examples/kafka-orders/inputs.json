@@ -1,0 +1,65 @@
+[
+  {
+    "topic": "orders",
+    "entity": "A",
+    "payload": {
+      "status": "placed"
+    }
+  },
+  {
+    "topic": "orders",
+    "entity": "B",
+    "payload": {
+      "status": "placed"
+    }
+  },
+  {
+    "topic": "payments",
+    "entity": "A",
+    "payload": {
+      "status": "paid"
+    }
+  },
+  {
+    "topic": "deliveries",
+    "entity": "A",
+    "payload": {
+      "status": "packed"
+    }
+  },
+  {
+    "topic": "orders",
+    "entity": "A",
+    "payload": {
+      "status": "placed"
+    }
+  },
+  {
+    "topic": "deliveries",
+    "entity": "A",
+    "payload": {
+      "status": "in_transit"
+    }
+  },
+  {
+    "topic": "deliveries",
+    "entity": "A",
+    "payload": {
+      "status": "in_transit"
+    }
+  },
+  {
+    "topic": "payments",
+    "entity": "B",
+    "payload": {
+      "status": "paid"
+    }
+  },
+  {
+    "topic": "deliveries",
+    "entity": "B",
+    "payload": {
+      "status": "packed"
+    }
+  }
+]

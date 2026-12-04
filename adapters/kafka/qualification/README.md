@@ -11,7 +11,7 @@ the runner never builds Java or downloads dependencies.
 From the repository root, explicitly prepare the pinned broker and client artifacts:
 
 ```sh
-docker pull apache/kafka@sha256:9516fb7634bad307d17c33b589fde9023003b0cb761374f500002b980a3149b9
+docker pull apache/kafka@sha256:1213eb3943d551e5ed1fca7a4e109001cee35770b66a02a0c37a8964efe09b69
 adapters/kafka/qualification/prepare.sh /tmp/zooglass-kafka-probe
 ```
 
@@ -34,7 +34,11 @@ termination or Docker daemon failure can leave a container. Check the
 is abandoned before using `docker rm -fv CONTAINER_ID` on that container.
 No shared broker or cloud account is used.
 The test listener binds only to loopback and has no TLS/authentication; production
-security behaviour is an outstanding adapter acceptance check.
+security behaviour is qualified separately by the adapter TLS/SCRAM proof.
+The broker defaults to a 65536-byte decompression bound; probe topics explicitly
+use 131072 bytes so the deliberate 65536-byte oversized-fetch record remains valid.
+That API probe limit is not the adapter profile. Broker and client JVMs disable
+Base64 intrinsics pending a patched JDK; see [security maintenance](../README.md#security-maintenance).
 
 A passing JSON result names the observed API checks. The test deliberately proves
 that fetch-byte limits allow an oversized first batch. It also checks manual offsets,

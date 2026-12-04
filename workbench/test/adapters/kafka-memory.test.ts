@@ -108,6 +108,7 @@ test(
           "-Xmx64m",
           "-XX:+ExitOnOutOfMemoryError",
           "--enable-native-access=ALL-UNNAMED",
+          "-XX:-UseBASE64Intrinsics",
           "-cp",
           classpath,
           "io.zooglass.kafka.BlockedMemoryProbe",

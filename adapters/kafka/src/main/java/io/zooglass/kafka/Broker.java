@@ -66,9 +66,14 @@ final class Broker implements AutoCloseable {
             var observed = topics.get(expected.name());
             if (!observed.topicId().equals(Uuid.fromString(expected.topicId())) || observed.partitions().size() != expected.starts().size()) fail("Topic identity or topology changed");
             var policy = policies.get(new ConfigResource(ConfigResource.Type.TOPIC, expected.name()));
-            for (var setting : Map.of("cleanup.policy", "delete", "compression.type", "uncompressed", "max.message.bytes", "65536").entrySet()) {
-                if (policy.get(setting.getKey()) == null || !setting.getValue().equals(policy.get(setting.getKey()).value())) fail("Unsupported topic policy: " + setting.getKey());
-            }
+            checkPolicy(policy);
+        }
+    }
+
+    static void checkPolicy(org.apache.kafka.clients.admin.Config policy) {
+        for (var setting : Map.of("cleanup.policy", "delete", "compression.type", "uncompressed",
+                "max.message.bytes", "65536", "max.decompressed.message.bytes", "65536").entrySet()) {
+            if (policy.get(setting.getKey()) == null || !setting.getValue().equals(policy.get(setting.getKey()).value())) fail("Unsupported topic policy: " + setting.getKey());
         }
     }
 

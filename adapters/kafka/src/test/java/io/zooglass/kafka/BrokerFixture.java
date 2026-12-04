@@ -22,7 +22,7 @@ public final class BrokerFixture {
         String bootstrap = args[0], command = args[1], topic = args[2], group = args[3];
         try (Admin admin = Admin.create(Map.of("bootstrap.servers", bootstrap, "default.api.timeout.ms", "5000", "request.timeout.ms", "3000"))) {
             switch (command) {
-                case "create", "recreate" -> {
+                case "create", "create-one", "recreate" -> {
                     if (command.equals("recreate")) {
                         admin.deleteTopics(List.of(topic)).all().get(5, TimeUnit.SECONDS);
                         long deadline = System.nanoTime() + Duration.ofSeconds(5).toNanos();
@@ -31,8 +31,8 @@ public final class BrokerFixture {
                             Thread.sleep(50);
                         }
                     }
-                    admin.createTopics(List.of(new NewTopic(topic, 2, (short) 1).configs(Map.of(
-                            "cleanup.policy", "delete", "compression.type", "uncompressed", "max.message.bytes", "65536"))))
+                    admin.createTopics(List.of(new NewTopic(topic, command.equals("create-one") ? 1 : 2, (short) 1).configs(Map.of(
+                            "cleanup.policy", "delete", "compression.type", "uncompressed", "max.message.bytes", "65536", "max.decompressed.message.bytes", "65536"))))
                             .all().get(5, TimeUnit.SECONDS);
                     var cluster = admin.describeCluster().clusterId().get(5, TimeUnit.SECONDS);
                     var id = admin.describeTopics(List.of(topic)).allTopicNames().get(5, TimeUnit.SECONDS).get(topic).topicId();
@@ -55,6 +55,22 @@ public final class BrokerFixture {
                         }
                     }
                     System.out.println("populated");
+                }
+                case "emit" -> {
+                    var properties = new Properties();
+                    properties.putAll(Map.of("bootstrap.servers", bootstrap, "key.serializer", ByteArraySerializer.class.getName(),
+                            "value.serializer", ByteArraySerializer.class.getName(), "max.block.ms", "5000",
+                            "delivery.timeout.ms", "6000", "request.timeout.ms", "3000", "linger.ms", "0"));
+                    try (var producer = new KafkaProducer<byte[], byte[]>(properties)) {
+                        var result = producer.send(new ProducerRecord<>(topic, 0,
+                                args[4].getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                                args[5].getBytes(java.nio.charset.StandardCharsets.UTF_8))).get(5, TimeUnit.SECONDS);
+                        System.out.println(result.offset());
+                    }
+                }
+                case "checkpoint-one" -> {
+                    var offsets = admin.listConsumerGroupOffsets(group).partitionsToOffsetAndMetadata().get(5, TimeUnit.SECONDS);
+                    System.out.println(offsets.get(new TopicPartition(topic, 0)).offset());
                 }
                 case "move-entity" -> {
                     var properties = new Properties();

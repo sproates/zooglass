@@ -11,9 +11,9 @@ a remote broker profile using TLS and SCRAM authentication is also delivered.
 The secure broker proof covers trust, authentication and permission refusals.
 The blocked-delivery heap qualification below is delivered. Checkpoint interruption
 and coordinated cold restoration followed in PRs #251 and #252; pre-commit
-process-death and target-refusal evidence followed in PR #253. This branch adds
-identity and explicit-start continuity evidence, pending merge.
-Remaining acceptance checks and the full operator walkthrough are still required. RabbitMQ and downstream delivery are
+process-death and target-refusal evidence followed in PR #253, and identity/explicit-start
+continuity in PR #254. This branch adds the three-source example, reviewer walkthrough
+and current security-profile qualification, pending final acceptance and merge. RabbitMQ and downstream delivery are
 not implemented here.
 
 ## Prepare and test
@@ -24,7 +24,7 @@ From the repository root:
 
 ```sh
 adapters/kafka/prepare.sh
-docker pull apache/kafka@sha256:9516fb7634bad307d17c33b589fde9023003b0cb761374f500002b980a3149b9
+docker pull apache/kafka@sha256:1213eb3943d551e5ed1fca7a4e109001cee35770b66a02a0c37a8964efe09b69
 cd workbench
 npm run test:kafka
 ```
@@ -60,6 +60,17 @@ broker run does not establish multi-broker failover or complete deployment suppo
 Local certificate checks also reject a mismatched pin, a non-CA or expired certificate,
 malformed PEM and multiple certificates. Credential sentinels are checked against
 adapter output, fixture output, broker logs and journal files.
+
+### Three-source order walkthrough
+
+The [order example](../../examples/kafka-orders/README.md) includes ready-to-edit
+runtime and adapter configurations, staged order/payment/delivery inputs and ordinary
+Kafka CLI instructions. Its [acceptance test](../../workbench/test/adapters/kafka-orders.test.ts)
+loads those exact files and verifies partial/ready views, stale/fresh delivery status,
+interleaved entities and repeated payloads at new Kafka positions. A real lost receipt
+then demonstrates same-byte duplicate recovery across adapter death and a same-store
+ZooGlass restart. This is finite single-broker correctness evidence, not broker HA
+or arbitrary multi-source restoration.
 
 ### Admission and target refusal
 
@@ -217,6 +228,31 @@ memory overhead. Keep the topic policies and inventory limits in place: Kafka fe
 limits alone are not hard caps for an oversized first batch. The driver makes no
 further polls during synchronous receipt delivery, in addition to pausing assignment.
 
+## Security maintenance
+
+The current profile pins Kafka broker and Java client 4.2.2. The initial 4.2.0
+qualification remains historical evidence; version changes require requalification.
+Use maintained broker/client versions and check advisories before deployment.
+
+The [Apache advisory list](https://kafka.apache.org/cve-list.html) identifies
+compressed-record allocation and request-parsing vulnerabilities affecting 4.2.0.
+The 4.2.2 update also requires a bounded `max.decompressed.message.bytes`; the
+adapter checks the effective topic value is `65536` before intake and checkpointing.
+`compression.type=uncompressed` and wire-size limits alone do not prevent a producer
+from sending a harmful compressed request. These checks do not audit the broker
+binary, patch existing log contents or fence concurrent configuration changes.
+Provision the bound before accepting producer traffic, including a broker default
+for topics outside this adapter's inventory. Keep producer and administrative
+permissions restricted. Byte-array deserialization excludes the ListSerde/Streams
+paths; it does not eliminate broker protocol exposure.
+
+The pinned image bundles Temurin 21.0.12. Our fixtures and adapter commands disable
+Base64 intrinsics using `-XX:-UseBASE64Intrinsics`, following the
+[Apache JDK advisory](https://kafka.apache.org/blog/2026/11/19/mitigating-cve-2026-114938-java4shell-in-apache-kafka-deployments/).
+Use a patched JDK or retain that workaround on affected x86 hosts; ARM64 is not
+affected. Preserve existing JAAS options when adding the flag to `KAFKA_OPTS`.
+This finite profile is not a blanket dependency or deployment security guarantee.
+
 ## Configure a run
 
 Copy [config.example.json](config.example.json) outside the checkout. Replace the
@@ -226,7 +262,7 @@ ZooGlass. The Kafka key becomes the entity ID in every required view; this first
 mapping does not support a different target entity ID.
 
 Provision dedicated topics with these policies **before their first append**:
-`cleanup.policy=delete`, `compression.type=uncompressed`, `max.message.bytes=65536`.
+`cleanup.policy=delete`, `compression.type=uncompressed`, `max.message.bytes=65536`, `max.decompressed.message.bytes=65536`.
 A current configuration read cannot prove historic policy compliance. Do not use a
 topic whose earlier compression, size or retention policy is unknown.
 
@@ -303,9 +339,9 @@ Supply the protected local operator bearer through `ZOOGLASS_OPERATOR_TOKEN`. Fr
 `adapters/kafka`, run the prepared classes (use `;` as the classpath separator on Windows):
 
 ```sh
-java --enable-native-access=ALL-UNNAMED -cp 'target/classes:target/dependency/*' \
+java -XX:-UseBASE64Intrinsics --enable-native-access=ALL-UNNAMED -cp 'target/classes:target/dependency/*' \
   io.zooglass.kafka.KafkaInput init /absolute/config.json /absolute/journal 1
-java --enable-native-access=ALL-UNNAMED -cp 'target/classes:target/dependency/*' \
+java -XX:-UseBASE64Intrinsics --enable-native-access=ALL-UNNAMED -cp 'target/classes:target/dependency/*' \
   io.zooglass.kafka.KafkaInput run /absolute/config.json /absolute/journal 100
 ```
 

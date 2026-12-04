@@ -10,7 +10,7 @@ import sys
 import time
 import uuid
 
-IMAGE = 'apache/kafka@sha256:9516fb7634bad307d17c33b589fde9023003b0cb761374f500002b980a3149b9'
+IMAGE = 'apache/kafka@sha256:1213eb3943d551e5ed1fca7a4e109001cee35770b66a02a0c37a8964efe09b69'
 TOPIC = 'secure-input'
 GROUP = 'secure-input-reader'
 PRINCIPAL = 'adapter'
@@ -65,6 +65,7 @@ def main(port, directory):
     name = 'zg-kafka-secure-' + uuid.uuid4().hex[:12]
     label = 'zooglass.task=kafka-secure-input-test'
     settings = {
+        'KAFKA_MAX_DECOMPRESSED_MESSAGE_BYTES': '65536',
         'KAFKA_NODE_ID': '1', 'KAFKA_PROCESS_ROLES': 'broker,controller',
         'KAFKA_LISTENERS': 'EXTERNAL://:9092,CONTROLLER://127.0.0.1:9093,INTERNAL://127.0.0.1:9094',
         'KAFKA_ADVERTISED_LISTENERS': f'EXTERNAL://localhost:{port},INTERNAL://localhost:9094',
@@ -73,7 +74,7 @@ def main(port, directory):
         'KAFKA_CONTROLLER_QUORUM_VOTERS': '1@127.0.0.1:9093', 'KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR': '1',
         'KAFKA_SASL_ENABLED_MECHANISMS': 'SCRAM-SHA-256', 'KAFKA_SSL_KEYSTORE_TYPE': 'PEM',
         'KAFKA_SSL_KEYSTORE_LOCATION': '/tmp/fixture-server.pem',
-        'KAFKA_OPTS': '-Djava.security.auth.login.config=/tmp/fixture-jaas.conf',
+        'KAFKA_OPTS': '-XX:-UseBASE64Intrinsics -Djava.security.auth.login.config=/tmp/fixture-jaas.conf',
         'KAFKA_AUTHORIZER_CLASS_NAME': 'org.apache.kafka.metadata.authorizer.StandardAuthorizer',
         'KAFKA_SUPER_USERS': 'User:ANONYMOUS', 'KAFKA_ALLOW_EVERYONE_IF_NO_ACL_FOUND': 'false',
     }
@@ -115,7 +116,7 @@ def main(port, directory):
             '--add-config-file', '/dev/stdin', data=f'SCRAM-SHA-256=iterations=8192,password={password}\n')
         cli('topics', '--create', '--topic', TOPIC, '--partitions', '1', '--replication-factor', '1',
             '--config', 'cleanup.policy=delete', '--config', 'compression.type=uncompressed',
-            '--config', 'max.message.bytes=65536')
+            '--config', 'max.message.bytes=65536', '--config', 'max.decompressed.message.bytes=65536')
         topic_id = re.search(r'TopicId:\s*(\S+)', cli('topics', '--describe', '--topic', TOPIC)).group(1)
         cluster_text = run(['docker', 'exec', name, '/opt/kafka/bin/kafka-cluster.sh', 'cluster-id',
                             '--bootstrap-server', '127.0.0.1:9094'])

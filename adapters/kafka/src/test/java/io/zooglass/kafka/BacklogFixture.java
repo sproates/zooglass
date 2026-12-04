@@ -26,7 +26,7 @@ public final class BacklogFixture {
             if (command.equals("create")) {
                 admin.createTopics(names.stream().map(name -> new NewTopic(name, PARTITIONS, (short) 1)
                         .configs(Map.of("cleanup.policy", "delete", "compression.type", "uncompressed",
-                                "max.message.bytes", "65536"))).toList()).all().get(10, TimeUnit.SECONDS);
+                                "max.message.bytes", "65536", "max.decompressed.message.bytes", "65536"))).toList()).all().get(10, TimeUnit.SECONDS);
                 var topics = admin.describeTopics(names).allTopicNames().get(10, TimeUnit.SECONDS);
                 System.out.println(AdapterConfig.JSON.writeValueAsString(Map.of(
                         "cluster", admin.describeCluster().clusterId().get(10, TimeUnit.SECONDS),

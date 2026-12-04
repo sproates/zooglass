@@ -60,7 +60,7 @@ jobs:
           test -z "$(ls -A "$core_browser_cache")"
       - name: Prepare pinned local Kafka fixture
         if: fromJSON(inputs.plan).core
-        run: docker pull apache/kafka@sha256:9516fb7634bad307d17c33b589fde9023003b0cb761374f500002b980a3149b9
+        run: docker pull apache/kafka@sha256:1213eb3943d551e5ed1fca7a4e109001cee35770b66a02a0c37a8964efe09b69
       - name: Verify Kafka journal and crash recovery
         if: fromJSON(inputs.plan).core
         run: npm run test:kafka

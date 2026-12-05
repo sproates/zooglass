@@ -5,6 +5,8 @@
     <groupId>io.zooglass</groupId><artifactId>zooglass-rabbitmq-input</artifactId><version>0.1.0-SNAPSHOT</version>
     <properties><maven.compiler.release>25</maven.compiler.release><project.build.sourceEncoding>UTF-8</project.build.sourceEncoding></properties>
     <dependencies>
+        <dependency><groupId>com.rabbitmq</groupId><artifactId>amqp-client</artifactId><version>5.38.0</version></dependency>
+        <dependency><groupId>tools.jackson.core</groupId><artifactId>jackson-databind</artifactId><version>3.1.5</version></dependency>
         <dependency><groupId>tools.jackson.core</groupId><artifactId>jackson-core</artifactId><version>3.1.5</version></dependency>
         <dependency><groupId>io.zooglass</groupId><artifactId>zooglass-adapter-storage</artifactId><version>0.1.0-SNAPSHOT</version></dependency>
         <dependency><groupId>io.zooglass</groupId><artifactId>zooglass-publication-client</artifactId><version>0.1.0-SNAPSHOT</version></dependency>

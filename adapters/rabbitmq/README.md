@@ -1,9 +1,9 @@
 # RabbitMQ input foundation
 
 The [client profile](../../docs/design/integrations/rabbitmq-client-qualification.md)
-is accepted. This branch adds the mapper and owned SQLite journal that the adapter
-will use. It is not yet a runnable RabbitMQ consumer: broker acknowledgement,
-security and real-service crash qualification remain subsequent work.
+is accepted. The mapper and owned SQLite journal are delivered in PR #257.
+This branch adds broker admission and operator commands; delivery consumption and
+real-service crash qualification are still being implemented.
 
 ## Prepare and verify
 
@@ -17,6 +17,52 @@ module in one reactor. It does not install snapshots or build ZooGlass. Verifica
 checks prepared identities and runs real SQLite and child-JVM contracts without
 downloads, compilation, Docker or a service. Broker API checks remain separately
 available in [qualification](qualification/README.md).
+
+## Broker admission and operator commands
+
+Configure one broker host, explicit AMQP/management ports, the expected cluster
+name, vhost, durable direct exchange, dedicated quorum queue and exact routing keys.
+The source mapping, journal limits, queue bounds and queue/target continuity
+statements are immutable journal identity. Credentials are supplied separately:
+`ZOOGLASS_RABBITMQ_PASSWORD` and, for TLS, an absolute
+`ZOOGLASS_RABBITMQ_CA_FILE` path. The configured CA SHA-256 is over its DER bytes.
+
+TLS verifies CA trust and hostname on both AMQP and management HTTPS. The explicit
+`loopback-plaintext` profile permits only 127.0.0.1. Redirects, unbounded management
+responses and automatic connection/topology recovery are refused. The broker must
+be the qualified RabbitMQ 4.4.1 profile on both interfaces. Cluster names are
+cross-checked; matching names cannot prove that two endpoints share history.
+
+Provision a `management`-tagged account with read permission for the queue and
+no configure/write grants. The adapter verifies its management tag and uses only
+read operations. An operator must verify the ACLs: the management tag alone does
+not prove least privilege, and AMQP read permission also permits queue purge.
+Both queue and target-store continuity remain trusted operator declarations.
+
+Require explicit unlimited delivery attempts, reject-publish overflow, finite
+queue message/byte limits and an acknowledgement timeout. Applied regular/operator
+policies, extra arguments, missing/extra bindings or exchange policies are refused.
+This intentionally supports a narrow provisioned profile instead of interpreting
+arbitrary policy precedence. No command declares queues, creates bindings or purges.
+
+With the prepared classpath `target/classes:target/dependency/*` under this directory:
+
+    java --enable-native-access=ALL-UNNAMED -cp 'target/classes:target/dependency/*' \
+      io.zooglass.rabbitmq.RabbitInput init CONFIG JOURNAL QUEUE_CONTINUITY TARGET_CONTINUITY
+    java --enable-native-access=ALL-UNNAMED -cp 'target/classes:target/dependency/*' \
+      io.zooglass.rabbitmq.RabbitInput status CONFIG JOURNAL
+
+Initialisation requires both configured continuity statements to be explicitly
+confirmed, checks the broker and refuses an existing journal. Status works offline,
+without credentials; it shows bounded counts, pending/held state and intake-stop
+reason without revealing publication bodies or receipts. Delivery/run/retry commands
+are not implemented at this checkpoint.
+
+The live admission suite is `python3 adapters/rabbitmq/test/admission.py` from the
+repository root after explicit preparation and availability of the pinned broker
+image. It uses a temporary TLS broker and queue-scoped account, verifies certificate,
+hostname, credential, ACL and unsafe-policy refusals, and removes its own container.
+It never downloads an image or builds ZooGlass.
 
 ## Producer mapping
 
@@ -74,6 +120,10 @@ of continuous history. Journal files are trusted local application state.
 
 | Source                     | Responsibility                                                                                     |
 | -------------------------- | -------------------------------------------------------------------------------------------------- |
+| AdapterConfig.java         | Strict immutable configuration and journal identity; no embedded secrets.                          |
+| BrokerSecurity.java        | TLS trust, hostname, credentials and bounded AMQP connection setup.                                |
+| TopologyAdmission.java     | Bounded scoped management reads and exact admitted queue/exchange/bindings.                        |
+| RabbitInput.java           | Explicit initialisation and offline status commands.                                               |
 | InputMapping.java          | Strict envelope, raw payload preservation, original-body digest and required-target mapping.       |
 | journal/Journal.java       | Identity lookup, one pending intent, guarded receipt resolution, atomic intake stops and retry.    |
 | journal/JournalSchema.java | RabbitMQ-specific SQLite tables and immutable configuration/limits.                                |

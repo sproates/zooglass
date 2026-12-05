@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import ssl
+import sqlite3
 import subprocess
 import sys
 import time
@@ -108,6 +109,31 @@ def main():
         assert before == after, 'Repeated init changed existing journal'
         offline = operator('status', env={k: v for k, v in os.environ.items() if not k.startswith('ZOOGLASS_')})
         assert offline.returncode == 0 and 'unresolved=none stop=none' in offline.stdout, offline.stderr
+        # Observe an unsafe broker policy before subscription, then prove a later run cannot forget it.
+        policy = '/api/policies/%2Finput/unsafe-startup'
+        broker.request('PUT', policy, {'pattern': '^input$', 'apply-to': 'quorum_queues',
+                                      'definition': {'message-ttl': 60000}, 'priority': 0})
+        deadline = time.monotonic() + 5
+        while broker.get('/api/queues/%2Finput/input?disable_stats=true')['policy'] != 'unsafe-startup':
+            if time.monotonic() > deadline:
+                raise AssertionError('Startup policy was not observed')
+            time.sleep(0.05)
+        run_environment = dict(environment, ZOOGLASS_OPERATOR_TOKEN='fixture-operator-token-at-least-32-characters')
+        declarations = ['new-owned-fixture', 'new-owned-fixture']
+        failed = operator('run', declarations + ['1'], run_environment)
+        assert failed.returncode != 0, 'Run admitted unsafe broker policy'
+        with sqlite3.connect(journal / 'journal.sqlite') as database:
+            assert database.execute('SELECT stop_reason FROM identity').fetchone()[0] == 'broker-admission-refused'
+        broker.request('DELETE', policy)
+        deadline = time.monotonic() + 5
+        while broker.get('/api/queues/%2Finput/input?disable_stats=true')['policy'] is not None:
+            if time.monotonic() > deadline:
+                raise AssertionError('Startup policy removal was not observed')
+            time.sleep(0.05)
+        assert operator('run', declarations + ['1'], run_environment).returncode != 0, 'Run forgot the durable stop'
+        assert operator('resume', declarations).returncode == 0, 'Explicit reconciled resume failed'
+        assert operator('resume', declarations).returncode != 0, 'Resume accepted a journal with no stop'
+        assert 'unresolved=none stop=none' in operator('status', env={k: v for k, v in os.environ.items() if not k.startswith('ZOOGLASS_')}).stdout
         print('Pinned RabbitMQ TLS, hostname, trust, credentials, ACL and topology admission passed')
 
 

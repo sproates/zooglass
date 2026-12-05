@@ -164,7 +164,20 @@ public final class AdmissionContractTest {
         Path directory = parent.resolve("journal");
         var input = FoundationTest.input("a", 1);
         try {
-            try (var journal = io.zooglass.rabbitmq.journal.Journal.create(directory, config.digest(), config.limits())) {}
+            try (var journal = io.zooglass.rabbitmq.journal.Journal.create(directory, config.digest(), config.limits())) {
+                var child = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                        "--enable-native-access=ALL-UNNAMED", "-cp", System.getProperty("java.class.path"),
+                        RabbitInput.class.getName(), "resume", file.toString(), directory.toString(),
+                        config.queueContinuity(), config.targetContinuity());
+                child.environment().keySet().removeIf(key -> key.startsWith("ZOOGLASS_"));
+                var process = child.redirectErrorStream(true).start();
+                try {
+                    require(process.waitFor(5, java.util.concurrent.TimeUnit.SECONDS), "Resume waited on broker before ownership");
+                    String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+                    require(process.exitValue() != 0 && output.contains("Failure: IOException"),
+                            "Resume accessed broker before acquiring ownership: " + output);
+                } finally { if (process.isAlive()) process.destroyForcibly().waitFor(); }
+            }
             statusOutput(file, directory, "unresolved=none stop=none");
             try (var journal = io.zooglass.rabbitmq.journal.Journal.open(directory, config.digest(), config.limits())) {
                 journal.admit(input);

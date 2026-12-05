@@ -38,7 +38,14 @@ public final class InputMapping {
         }
     }
 
+    record Envelope(PreparedPublication.Identity identity, String bodyDigest, String payload) {}
+
     public static Journal.Input translate(Source source, byte[] original) {
+        return translate(source, inspect(source, original));
+    }
+
+    /** Retained identity lookup precedes translation so saved publication bytes remain authoritative. */
+    static Envelope inspect(Source source, byte[] original) {
         if (original == null || original.length > BODY_BYTES)
             throw new IllegalArgumentException("RabbitMQ body exceeds 32768 bytes");
         try {
@@ -76,20 +83,25 @@ public final class InputMapping {
                         "Trailing or incomplete producer envelope");
             }
             require(entity != null && payload != null && revision != 0, "Missing producer field");
-            String wire = "{\"sourceId\":" + quote(source.sourceId()) + ",\"epoch\":" + quote(source.epoch())
-                    + ",\"sourceEntityId\":" + quote(entity) + ",\"publicationSequence\":" + revision
-                    + ",\"type\":" + quote(source.type()) + ",\"payload\":" + payload + "}";
-            var publication = PreparedPublication.prepare(wire, PUBLICATION_BYTES);
-            String id = entity;
-            var required = source.required().stream()
-                    .map(field -> new Receipt.RequiredTarget(field.viewId(), id, field.field())).toList();
-            return new Journal.Input(HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(original)),
-                    publication, required);
+            return new Envelope(new PreparedPublication.Identity(source.sourceId(), source.epoch(), entity, revision),
+                    HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(original)), payload);
         } catch (java.nio.charset.CharacterCodingException | JacksonException invalid) {
             throw new IllegalArgumentException("Invalid producer JSON or UTF-8", invalid);
         } catch (java.security.NoSuchAlgorithmException impossible) {
             throw new IllegalStateException(impossible);
         }
+    }
+
+    static Journal.Input translate(Source source, Envelope envelope) {
+        var id = envelope.identity();
+        require(id.sourceId().equals(source.sourceId()) && id.epoch().equals(source.epoch()), "Mapping identity differs");
+        String wire = "{\"sourceId\":" + quote(id.sourceId()) + ",\"epoch\":" + quote(id.epoch())
+                + ",\"sourceEntityId\":" + quote(id.sourceEntityId()) + ",\"publicationSequence\":" + id.publicationSequence()
+                + ",\"type\":" + quote(source.type()) + ",\"payload\":" + envelope.payload() + "}";
+        var publication = PreparedPublication.prepare(wire, PUBLICATION_BYTES);
+        var required = source.required().stream()
+                .map(field -> new Receipt.RequiredTarget(field.viewId(), id.sourceEntityId(), field.field())).toList();
+        return new Journal.Input(envelope.bodyDigest(), publication, required);
     }
 
     private static String quote(String value) {

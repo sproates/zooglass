@@ -2,8 +2,9 @@
 
 The [client profile](../../docs/design/integrations/rabbitmq-client-qualification.md)
 is accepted. The mapper and owned SQLite journal are delivered in PR #257.
-This branch adds broker admission and operator commands; delivery consumption and
-real-service crash qualification are still being implemented.
+This branch adds broker admission and a candidate consumer. The local ownership
+checks pass; real-service crash, timeout and resource qualification remain required
+before this branch is ready to merge.
 
 ## Prepare and verify
 
@@ -55,8 +56,30 @@ With the prepared classpath `target/classes:target/dependency/*` under this dire
 Initialisation requires both configured continuity statements to be explicitly
 confirmed, checks the broker and refuses an existing journal. Status works offline,
 without credentials; it shows bounded counts, pending/held state and intake-stop
-reason without revealing publication bodies or receipts. Delivery/run/retry commands
-are not implemented at this checkpoint.
+reason without revealing publication bodies or receipts. `run` and `retry` take the same continuity declarations followed by a maximum
+of 1–1000 delivery episodes. `retry` releases held work explicitly; `resume` clears
+an intake stop after operator reconciliation and does not release held work.
+
+The candidate consumer resolves pending journal work before subscribing. A matching
+resolved redelivery uses saved evidence without republishing. One raw channel owns
+one subscription and a bounded delivery mailbox. Cancellation/shutdown invalidates
+that authority; a late completion cannot use a replacement channel's reused tag.
+A write already reserved when cancellation races it has an uncertain outcome on the
+original channel. Stop reasons describe the first observed failure: `CANCELLED`
+or `CHANNEL_SHUTDOWN` can also follow a reserved acknowledgement whose broker
+outcome is uncertain. They are not assertions that no acknowledgement was sent.
+Successful `basicAck` return is not a broker acknowledgement receipt.
+
+Runs are bounded to 60 seconds of intake (a current bounded operation may finish
+later), five seconds of idle waiting and the configured episode count. Unexpected
+metadata, policies or ownership stop intake. Messages must be persistent and omit
+priority/expiration; actual exchange and routing key are checked before journal lookup.
+Producer policy and administrative ownership remain trusted—already expired input
+cannot be recovered by inspecting the messages that survive.
+
+These delivery paths are not yet end-to-end qualified. Do not treat the admission
+suite or mocked-channel race tests as proof of real ZooGlass crash recovery,
+consumer timeout behaviour or the complete heap/header envelope.
 
 The live admission suite is `python3 adapters/rabbitmq/test/admission.py` from the
 repository root after explicit preparation and availability of the pinned broker
@@ -106,9 +129,10 @@ open never silently creates one. One unresolved publication exists globally.
   connection; close and recover explicitly. A physical disk failure cannot promise
   that a new stop record was saved. Never acknowledge based on an exception.
 
-No delivery tag or presumed broker-ack success is stored. The future driver must
-resolve saved pending work before subscribing, acknowledge only the current captured
-channel/tag, and tolerate successful old acknowledgements without redelivery.
+No delivery tag or presumed broker-ack success is stored. The candidate driver
+resolves saved pending work before subscribing and acknowledges only the captured
+channel/tag. Real-service fault qualification must still demonstrate recovery when
+an old acknowledgement succeeded and therefore produces no redelivery.
 There is no automatic pruning, inferred replay floor or cross-host ownership.
 
 Byte reservations bound logical retained evidence, not SQLite filesystem overhead.
@@ -123,16 +147,23 @@ of continuous history. Journal files are trusted local application state.
 | AdapterConfig.java         | Strict immutable configuration and journal identity; no embedded secrets.                          |
 | BrokerSecurity.java        | TLS trust, hostname, credentials and bounded AMQP connection setup.                                |
 | TopologyAdmission.java     | Bounded scoped management reads and exact admitted queue/exchange/bindings.                        |
-| RabbitInput.java           | Explicit initialisation and offline status commands.                                               |
+| RabbitInput.java           | Initialisation, offline status, finite runs, held retry and owned intake resumption.               |
+| ConsumerRun.java           | Finite owner loop, pending-first recovery and durable stop handling.                               |
+| DeliverySession.java       | Captured-channel delivery tokens, bounded mailbox and callback invalidation.                       |
+| PublicationRecovery.java   | Durable receipt resolution, independent of broker acknowledgement authority.                       |
 | InputMapping.java          | Strict envelope, raw payload preservation, original-body digest and required-target mapping.       |
 | journal/Journal.java       | Identity lookup, one pending intent, guarded receipt resolution, atomic intake stops and retry.    |
 | journal/JournalSchema.java | RabbitMQ-specific SQLite tables and immutable configuration/limits.                                |
 | ../storage/                | Shared owner locking, transactions and required-target encoding; no broker policy.                 |
 | FoundationTest.java        | Mapping, restart, receipt policy, full-journal drain and child-process ownership/death.            |
+| AdmissionContractTest.java | Configuration, bounded HTTP refusals and offline operator state.                                   |
+| DeliverySessionTest.java   | Captured channel/tag, callback cancellation, mailbox and acknowledgement races.                    |
+| test/admission.py          | Real TLS/ACL/policy admission, initialisation and persisted startup stops.                         |
 | JournalFaultTest.java      | Independent literal/hash vectors, concurrent conflicts, SQL-trigger rollback and real SQLITE_FULL. |
 
 The shared storage extraction preserves Kafka's schema and checkpoint logic.
 Compatibility was checked by opening pending and resolved journals created by the
-pre-extraction Kafka classes. The scope here ends at local durable resolution:
-real ZooGlass receipts, RabbitMQ channel ownership and end-to-end recovery require
-the next implementation gate.
+pre-extraction Kafka classes. Candidate delivery ownership has focused callback/race
+coverage, and broker admission has real TLS/ACL/policy evidence. Real ZooGlass crash
+recovery, actual consumer timeout/cancellation and the complete resource envelope
+remain the next qualification gate.

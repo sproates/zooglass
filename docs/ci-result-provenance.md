@@ -140,8 +140,71 @@ observation; duplicate records are refused for reconciliation by the provider.
 
 This is a pure evaluator, not a collector or a publisher. It cannot detect an
 omitted newer run, a fabricated completeness assertion, a stale API snapshot or
-a change between inspecting evidence and writing a status. Trusted collection,
-publication ordering, genuine fork evidence and protected migration remain open.
+a change between inspecting evidence and writing a status. The collector below checks for matching repeated reads; publication ordering,
+genuine fork evidence and protected migration remain open.
+
+## Collect a stable read-only observation
+
+Run the collector from a trusted checkout with complete, already-fetched Git
+objects and an authenticated GitHub CLI:
+
+```sh
+node .github/ci/probe-pr.mjs OWNER/REPO PR_NUMBER QUALIFIED_MAIN_SHA
+```
+
+The last argument is a full commit SHA whose workflow revision has been reviewed
+and qualified. Do not select it merely because it is the latest commit. GitHub's
+live main ref and the PR base must still match it. The current implementation
+admits only mergeable, same-repository PRs; genuine fork qualification remains open.
+Exit zero means a passing observation, not permission to publish or merge.
+
+The collector does not fetch, checkout or execute PR content. Fetch the intended
+main and PR merge objects separately before using it. Shallow history, missing
+objects, conflicting merges and multiple best merge bases are refused. Git reads
+disable replacement objects, lazy fetching, external diff commands and text filters.
+Both the native merge-base-to-head diff and the qualified-base-to-tested-merge diff
+contribute changed paths, with rename detection disabled and full root-relative paths/submodule changes
+forced regardless of local diff configuration. This prevents a rename
+or an extra change in the merged tree from hiding required checks. The entire
+`.github` tree must match the qualified revision; unsupported dependency/build
+changes elsewhere are rejected by scope selection. Modified demo tests retain
+their normal review requirement; named CI steps do not prove their assertions.
+
+The native workflow ID is resolved from `ci.yml`. Runs are enumerated by that ID,
+`event=pull_request` and the exact PR head SHA, with no branch or status filter.
+The reported total must fit one page and match unique returned records. Only
+conclusively identified other PRs or historical merges may be excluded; an
+unassignable early run blocks the observation. Only each run's latest observed
+attempt is collected, never a superseded passing attempt.
+
+Exact-attempt job reads are repeated, followed by the run inventory and the
+PR/main/workflow boundary. The latest-run detail must agree with the selected
+attempt on identity and state. GitHub can report different `updated_at` values
+for list/detail versus exact-attempt endpoints, so timestamps are compared only
+between repeated reads of the same endpoint shape. Changes to attempts, jobs, steps or identities produce
+`indeterminate`. Limits are 20 head candidates, 120 shared GET requests, a
+60-second collection deadline checked between operations, 15 seconds per API
+command, 10 seconds per Git command and 2 MiB per command output. Crossing a limit
+refuses the observation; it never truncates evidence into a pass.
+
+Matching reads establish an observed stable interval. They cannot prevent a new
+run or ref change immediately afterwards, detect every transient change between
+reads, or make a later status write atomic. No privileged workflow or publisher
+uses this collector yet. Publication ordering and protection migration still
+require separate qualification and approval.
+
+Hosted [PR #267](https://github.com/sproates/zooglass/pull/267) exercised this path
+on qualified base `88f3beb`. Run `47534135131` produced `observed-pass` after
+14 GET requests, bound to head `ea3c181`, merge `2a8b0d1` and workflow ID
+`401287581`. This verifies the same-repository documentation path, not forks or
+publication safety. The disposable PR is closed without merging.
+
+The local modules separate responsibilities:
+
+- `git-evidence.mjs` reads immutable local objects and classifies the tested trees.
+- `collect-validation.mjs` binds and repeats bounded native API observations.
+- `probe-pr.mjs` supplies GET-only CLI transport and prints the assessment.
+- `validation-evidence.mjs` evaluates the collected scope and run ordering.
 
 ## Proposed publisher
 
@@ -202,3 +265,7 @@ qualification and protected migration remain separately reviewed work.
 - [GitHub required-check evaluation and supported trigger events](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks).
 - [Local reusable workflows use the caller commit](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows).
 - [Workflow events and privileged workflow-run boundaries](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows).
+
+- [Workflow-run filtering and search limits](https://docs.github.com/en/rest/actions/workflow-runs#list-workflow-runs-for-a-workflow).
+- [Exact-attempt job inventories](https://docs.github.com/en/rest/actions/workflow-jobs#list-jobs-for-a-workflow-run-attempt).
+- [Git read options](https://git-scm.com/docs/git) and [merge-base ambiguity](https://git-scm.com/docs/git-merge-base).

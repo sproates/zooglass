@@ -137,3 +137,5 @@ that repository. This verifies the client/adapter preparation path, not every
 possible Maven goal. Neither stage built the ZooGlass service. A change to the
 warming script changes the cache key, so the expanded cache must be populated on
 main before subsequent PRs can reuse it.
+
+<!-- Temporary read-only CI provenance probe; this branch will not be merged. -->

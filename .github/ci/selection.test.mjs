@@ -459,7 +459,7 @@ test("shared adapter storage checks Kafka and RabbitMQ durable boundaries", () =
     selected([
       "adapters/rabbitmq/src/main/java/io/zooglass/rabbitmq/InputMapping.java",
     ]),
-    ["rabbitmq"],
+    ["static", "core", "rabbitmq"],
   );
   const workflow = readFileSync(
     new URL("../workflows/ci.yml", import.meta.url),
@@ -471,4 +471,30 @@ test("shared adapter storage checks Kafka and RabbitMQ durable boundaries", () =
   const prepare = rabbit.indexOf("run: sh adapters/rabbitmq/prepare.sh");
   const verify = rabbit.indexOf("run: python3 adapters/rabbitmq/run-tests.py");
   assert.ok(prepare >= 0 && verify >= 0 && prepare < verify);
+});
+
+test("RabbitMQ real-service checks follow explicit adapter and broker preparation", () => {
+  for (const file of [
+    "rabbitmq-recovery.test.ts",
+    "rabbitmq-support.ts",
+    "rabbitmq-fixture-process.ts",
+  ]) {
+    assert.deepEqual(selected(["workbench/test/adapters/" + file]), [
+      "static",
+      "core",
+    ]);
+  }
+  const workflow = readFileSync(
+    new URL("../workflows/workbench.yml", import.meta.url),
+    "utf8",
+  );
+  const check = workflow.indexOf("run: npm run test:rabbitmq");
+  for (const prerequisite of [
+    "run: npm run prepare:rabbitmq",
+    "run: npm run prepare:service",
+    "docker pull rabbitmq@sha256:",
+  ]) {
+    const before = workflow.indexOf(prerequisite);
+    assert.ok(before >= 0 && check > before);
+  }
 });

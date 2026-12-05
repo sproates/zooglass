@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
 import static io.zooglass.rabbitmq.DeliverySession.Reason;
 
 /** Controls the Java client's actual callback interfaces at cancellation and ACK write boundaries. */
@@ -140,6 +141,68 @@ public final class DeliverySessionTest {
                 "Expected only individual acknowledgements on current channel");
     }
 
+    private static void localDeadlines() throws Exception {
+        long budget = TimeUnit.MILLISECONDS.toNanos(CONFIG.queueLimits().consumerTimeoutMs());
+        for (String action : List.of("next", "checkLive", "acknowledge", "close")) {
+            // Elapsed-time subtraction remains valid even if the monotonic counter wraps.
+            var clock = new AtomicLong(Long.MAX_VALUE - budget / 2);
+            var raw = new RawChannel();
+            var session = DeliverySession.open(raw.channel, CONFIG, clock::get);
+            raw.send(1);
+            var token = action.equals("next") ? null : session.next(NOW);
+            clock.addAndGet(budget - 1);
+            session.checkLive();
+            clock.incrementAndGet();
+            Operation operation = switch (action) {
+                case "next" -> () -> session.next(NOW);
+                case "checkLive" -> session::checkLive;
+                case "acknowledge" -> () -> session.acknowledge(token);
+                default -> session::close;
+            };
+            var failure = stopped(Reason.LOCAL_DELIVERY_TIMEOUT, operation);
+            require("2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824".equals(failure.bodyDigest()),
+                    "Local timeout lost the original body witness");
+            if (!action.equals("close")) stopped(Reason.LOCAL_DELIVERY_TIMEOUT, session::close);
+            require(raw.acks.isEmpty() && raw.closes == 1, "Elapsed delivery acknowledged or channel leaked");
+        }
+
+        var clock = new AtomicLong();
+        var raw = new RawChannel();
+        try (var session = DeliverySession.open(raw.channel, CONFIG, clock::get)) {
+            clock.addAndGet(2 * budget); // Idle time before the first delivery does not consume its budget.
+            raw.send(1);
+            clock.addAndGet(budget - 1);
+            session.acknowledge(session.next(NOW));
+            raw.send(2);
+            clock.addAndGet(budget - 1);
+            session.acknowledge(session.next(NOW));
+        }
+        require(raw.acks.equals(List.of(new Ack(1, false), new Ack(2, false))), "Delivery deadlines were shared");
+    }
+
+    private static void callbackAgeIncludesMonitorWait() throws Exception {
+        var raw = new RawChannel();
+        var clock = new AtomicLong();
+        var sampled = new CountDownLatch(1);
+        var session = DeliverySession.open(raw.channel, CONFIG, () -> {
+            long now = clock.get();
+            sampled.countDown();
+            return now;
+        });
+        try (var executor = Executors.newSingleThreadExecutor()) {
+            java.util.concurrent.Future<?> callback;
+            synchronized (session) {
+                callback = executor.submit(() -> { raw.send(1); return null; });
+                require(sampled.await(2, TimeUnit.SECONDS), "Callback waited for the monitor before measuring age");
+                clock.addAndGet(TimeUnit.MILLISECONDS.toNanos(CONFIG.queueLimits().consumerTimeoutMs()));
+            }
+            callback.get(2, TimeUnit.SECONDS);
+        }
+        stopped(Reason.LOCAL_DELIVERY_TIMEOUT, () -> session.next(NOW));
+        stopped(Reason.LOCAL_DELIVERY_TIMEOUT, session::close);
+        require(raw.acks.isEmpty(), "Delayed callback retained acknowledgement authority");
+    }
+
     private static void metadata() throws Exception {
         for (String defect : List.of("exchange", "key", "transient", "missing-mode", "expiration", "priority", "no-tag")) {
             var raw = new RawChannel();
@@ -226,6 +289,8 @@ public final class DeliverySessionTest {
     }
 
     public static void main(String[] args) throws Exception {
+        localDeadlines();
+        callbackAgeIncludesMonitorWait();
         ownership();
         metadata();
         failures();

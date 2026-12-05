@@ -6,7 +6,6 @@ import type { Socket } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
-import type { TestContext } from "node:test";
 
 export interface AuthorityOptions {
   assets?: ReadonlyMap<string, readonly [string, Buffer]>;
@@ -20,7 +19,7 @@ export interface AuthorityOptions {
 
 /** Controlled HTTPS authority and static demo host, using generated test certificates. */
 export async function protectedAuthority(
-  t: TestContext,
+  t: { after(cleanup: () => void | Promise<void>): void },
   options: AuthorityOptions = {},
 ) {
   const directory = await mkdtemp(join(tmpdir(), "workbench-protected-"));

@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import secrets
 import shutil
+import signal
 import ssl
 import subprocess
 import tempfile
@@ -27,13 +28,17 @@ def password_hash(password):
 
 
 class BrokerFixture:
-    def __init__(self):
-        self.name = 'zg-rabbit-input-' + uuid.uuid4().hex[:12]
+    def __init__(self, frame_max=8192):
+        if frame_max not in (8192, 131072):
+            raise ValueError("Unsupported fixture frame bound")
+        self.frame_max = frame_max
+        self.owner = uuid.uuid4().hex
+        self.name = 'zg-rabbit-input-' + self.owner[:12]
         self.temporary = tempfile.TemporaryDirectory(prefix='zg-rabbit-input-')
         self.root = Path(self.temporary.name)
         self.password = secrets.token_hex(24)
         self.admin_password = secrets.token_hex(24)
-        self.created = False
+        self.create_attempted = False
 
     def __enter__(self):
         try:
@@ -64,7 +69,7 @@ class BrokerFixture:
         }
         (self.root / 'definitions.json').write_text(json.dumps(definitions))
         (self.root / 'enabled_plugins').write_text('[rabbitmq_management].\n')
-        (self.root / 'rabbitmq.conf').write_text('''listeners.tcp = none
+        (self.root / 'rabbitmq.conf').write_text(f'''listeners.tcp = none
 listeners.ssl.default = 5671
 ssl_options.cacertfile = /tmp/fixture/ca.pem
 ssl_options.certfile = /tmp/fixture/server.pem
@@ -76,7 +81,7 @@ management.ssl.cacertfile = /tmp/fixture/ca.pem
 management.ssl.certfile = /tmp/fixture/server.pem
 management.ssl.keyfile = /tmp/fixture/server.key
 cluster_name = rabbitmq-input-fixture
-frame_max = 8192
+frame_max = {self.frame_max}
 max_message_size = 131072
 definitions.import_backend = local_filesystem
 definitions.local.path = /tmp/fixture/definitions.json
@@ -89,12 +94,19 @@ definitions.local.path = /tmp/fixture/definitions.json
             copied = broker_files / name
             shutil.copyfile(self.root / name, copied)
             copied.chmod(0o644)
-        command(['docker', 'create', '--pull=never', '--name', self.name, '--label', LABEL,
-                 '-p', '127.0.0.1::5671', '-p', '127.0.0.1::15671',
-                 '-e', 'RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS=+S 2:2',
-                 '-e', 'RABBITMQ_CONFIG_FILE=/tmp/fixture/rabbitmq.conf',
-                 '-e', 'RABBITMQ_ENABLED_PLUGINS_FILE=/tmp/fixture/enabled_plugins', IMAGE])
-        self.created = True
+        # If the serving parent times out during create, obtain the daemon's result before
+        # delivering SIGTERM. An ambiguous Docker failure still goes through ownership lookup.
+        previous = signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGTERM})
+        try:
+            self.create_attempted = True
+            command(['docker', 'create', '--pull=never', '--name', self.name, '--label', LABEL,
+                     '--label', 'zooglass.fixture=' + self.owner,
+                     '-p', '127.0.0.1::5671', '-p', '127.0.0.1::15671',
+                     '-e', 'RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS=+S 2:2',
+                     '-e', 'RABBITMQ_CONFIG_FILE=/tmp/fixture/rabbitmq.conf',
+                     '-e', 'RABBITMQ_ENABLED_PLUGINS_FILE=/tmp/fixture/enabled_plugins', IMAGE])
+        finally:
+            signal.pthread_sigmask(signal.SIG_SETMASK, previous)
         command(['docker', 'cp', str(broker_files), self.name + ':/tmp/fixture'])
         command(['docker', 'start', self.name])
         self.amqp_port = int(command(['docker', 'port', self.name, '5671/tcp']).rsplit(':', 1)[1])
@@ -156,10 +168,17 @@ definitions.local.path = /tmp/fixture/definitions.json
 
     def __exit__(self, *_):
         try:
-            if self.created:
-                actual = command(['docker', 'inspect', '--format', '{{index .Config.Labels "zooglass.task"}}', self.name])
-                if actual != 'rabbitmq-consumer-test':
+            if self.create_attempted:
+                # A successful empty listing means create left no container. A failed inspection
+                # propagates, since it cannot establish that cleanup succeeded.
+                actual = command(['docker', 'container', 'ls', '--all', '--no-trunc',
+                                  '--filter', 'name=^/' + self.name + '$',
+                                  '--format', '{{.ID}} {{.Label "zooglass.task"}} {{.Label "zooglass.fixture"}}'])
+                if not actual:
+                    return
+                container, *labels = actual.split()
+                if labels != ['rabbitmq-consumer-test', self.owner]:
                     raise RuntimeError('Fixture ownership differs; refusing cleanup')
-                command(['docker', 'rm', '-fv', self.name])
+                command(['docker', 'rm', '-fv', container])
         finally:
             self.temporary.cleanup()

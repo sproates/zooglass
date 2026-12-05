@@ -42,6 +42,9 @@ jobs:
       - name: Prepare Java publication client and Kafka input
         if: fromJSON(inputs.plan).core
         run: npm run prepare:kafka
+      - name: Prepare RabbitMQ input
+        if: fromJSON(inputs.plan).core
+        run: npm run prepare:rabbitmq
       - run: npm run test:client
         if: fromJSON(inputs.plan).static
       - run: npm run lint
@@ -64,6 +67,12 @@ jobs:
       - name: Verify Kafka journal and crash recovery
         if: fromJSON(inputs.plan).core
         run: npm run test:kafka
+      - name: Prepare pinned RabbitMQ fixture
+        if: fromJSON(inputs.plan).core
+        run: docker pull rabbitmq@sha256:d74949457982b2e9d353f8c983f6b490b3b19b83c75209761c338df4c886fc52
+      - name: Verify RabbitMQ real-service recovery
+        if: fromJSON(inputs.plan).core
+        run: npm run test:rabbitmq
       - name: Verify offline HA qualification audit
         if: fromJSON(inputs.plan).static
         run: python3 -m unittest discover -s test -p ha_qualification_audit_test.py

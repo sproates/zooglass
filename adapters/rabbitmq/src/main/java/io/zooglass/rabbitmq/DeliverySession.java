@@ -12,17 +12,23 @@ import java.util.HexFormat;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
+import java.util.function.LongSupplier;
 
 /** A single manual-ack subscription. Only the owner calls next, acknowledge and close. */
 public final class DeliverySession implements AutoCloseable {
-    public enum Reason { CANCELLED, CHANNEL_SHUTDOWN, BODY_LIMIT, FRAME_LIMIT, INVALID_DELIVERY,
+    public enum Reason { CANCELLED, LOCAL_DELIVERY_TIMEOUT, CHANNEL_SHUTDOWN, BODY_LIMIT, FRAME_LIMIT, INVALID_DELIVERY,
                          MAILBOX_OVERFLOW, ACK_UNCERTAIN, CLOSED }
 
     /** Opaque acknowledgement authority. Identical numeric tags on two channels are unrelated. */
     public static final class Delivery {
         private final long tag;
         private final byte[] body;
-        private Delivery(long tag, byte[] body) { this.tag = tag; this.body = body.clone(); }
+        private final long receivedNanos;
+        private Delivery(long tag, byte[] body, long receivedNanos) {
+            this.tag = tag;
+            this.body = body.clone();
+            this.receivedNanos = receivedNanos;
+        }
         public long tag() { return tag; }
         public byte[] body() { return body.clone(); }
     }
@@ -46,6 +52,8 @@ public final class DeliverySession implements AutoCloseable {
 
     private final Channel channel;
     private final AdapterConfig config;
+    private final LongSupplier nanoTime;
+    private final long deliveryTimeoutNanos;
     private final String consumerTag = "zooglass-" + UUID.randomUUID();
     private Delivery queued;
     private Delivery inFlight;
@@ -53,22 +61,30 @@ public final class DeliverySession implements AutoCloseable {
     private Failure failure;
     private boolean closed;
 
-    private DeliverySession(Channel channel, AdapterConfig config) {
+    private DeliverySession(Channel channel, AdapterConfig config, LongSupplier nanoTime) {
         this.channel = Objects.requireNonNull(channel);
         this.config = Objects.requireNonNull(config);
+        this.nanoTime = Objects.requireNonNull(nanoTime);
+        deliveryTimeoutNanos = TimeUnit.MILLISECONDS.toNanos(config.queueLimits().consumerTimeoutMs());
     }
 
     public static DeliverySession open(Channel channel, AdapterConfig config) throws IOException {
-        var session = new DeliverySession(channel, config);
+        return open(channel, config, System::nanoTime);
+    }
+
+    static DeliverySession open(Channel channel, AdapterConfig config, LongSupplier nanoTime) throws IOException {
+        var session = new DeliverySession(channel, config, nanoTime);
         try {
             if (channel instanceof RecoverableChannel)
                 throw new IllegalArgumentException("A non-recovering raw RabbitMQ channel is required");
             channel.addShutdownListener(session::shutdown);
             channel.basicQos(1);
-            String tag = channel.basicConsume(config.queue(), false, session.consumerTag,
-                    session::received, ignored -> session.stop(Reason.CANCELLED, null),
+            String registered = channel.basicConsume(config.queue(), false, session.consumerTag,
+                    // Sample before acquiring the monitor so a queued callback cannot extend its budget.
+                    (tag, delivery) -> session.received(tag, delivery, nanoTime.getAsLong()),
+                    ignored -> session.stop(Reason.CANCELLED, null),
                     (ignored, signal) -> session.shutdown(signal));
-            if (!session.consumerTag.equals(tag)) throw new IOException("Subscription tag differs");
+            if (!session.consumerTag.equals(registered)) throw new IOException("Subscription tag differs");
             session.checkLive();
             return session;
         } catch (IOException | RuntimeException | Error problem) {
@@ -77,7 +93,7 @@ public final class DeliverySession implements AutoCloseable {
         }
     }
 
-    private synchronized void received(String tag, com.rabbitmq.client.Delivery delivery) {
+    private synchronized void received(String tag, com.rabbitmq.client.Delivery delivery, long receivedNanos) {
         if (failure != null) return;
         if (delivery == null) {
             stop(Reason.INVALID_DELIVERY, null);
@@ -103,7 +119,7 @@ public final class DeliverySession implements AutoCloseable {
             return;
         }
         lastTag = envelope.getDeliveryTag();
-        queued = new Delivery(lastTag, body);
+        queued = new Delivery(lastTag, body, receivedNanos);
         notifyAll();
     }
 
@@ -133,8 +149,20 @@ public final class DeliverySession implements AutoCloseable {
         }
     }
 
+    /** Called with the session monitor held, including immediately before an ACK reservation. */
+    private void observeFailure() {
+        if (failure != null) return;
+        if (!channel.isOpen()) {
+            shutdown(channel.getCloseReason());
+            return;
+        }
+        Delivery active = queued != null ? queued : inFlight;
+        if (active != null && nanoTime.getAsLong() - active.receivedNanos >= deliveryTimeoutNanos)
+            stop(Reason.LOCAL_DELIVERY_TIMEOUT, active.body);
+    }
+
     public synchronized void checkLive() throws Stopped {
-        if (failure == null && !channel.isOpen()) shutdown(channel.getCloseReason());
+        observeFailure();
         if (failure != null) throw new Stopped(failure);
     }
 
@@ -173,7 +201,7 @@ public final class DeliverySession implements AutoCloseable {
         synchronized (this) {
             if (closed) return;
             closed = true;
-            if (failure == null && !channel.isOpen()) shutdown(channel.getCloseReason());
+            observeFailure();
             before = failure;
             stop(Reason.CLOSED, null);
         }

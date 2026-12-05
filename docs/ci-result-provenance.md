@@ -85,10 +85,63 @@ protection. None of these fixture changes is intended for merge.
   service preparation for demo checks repairs this dependency; the tests still
   launch only prepared artifacts and retain their real-service assertions.
 
-All three fixture PRs are closed without merging. Their temporary branches have
-been removed. Fork provenance, a passing corrected static/demo-only run and
-concurrent-run arbitration remain separate gates. These observations do not enable a publisher or establish
-that a matching merge SHA is sufficient authority to publish a passing status.
+- [PR #265](https://github.com/sproates/zooglass/pull/265) verified the correction
+  in run `47518956108`: static/demo-only validation prepared the service and browser
+  assets, passed the demo suite and both gates, and skipped unrelated suites.
+
+All four fixture PRs are closed without merging; their temporary branches are
+removed. Fork provenance and safe concurrent publication remain separate gates.
+These observations do not enable a publisher or establish that a matching merge
+SHA is sufficient authority to publish a passing status.
+
+## Read-only snapshot evaluation
+
+[`validation-evidence.mjs`](../.github/ci/validation-evidence.mjs) evaluates supplied
+native evidence for one open main-targeted PR, exact head/base/merge and workflow
+identity. It supports only documentation-only and static/demo scope, using the
+existing change selector. Other scopes return `unsupported`.
+
+The provider must supply a trusted complete diff bound to those three hashes,
+including both names of a rename, and a complete inventory of relevant native
+runs, attempts and jobs. Completeness flags are preconditions, not proof of API
+consistency. Workflow IDs must match: GitHub run numbers are per workflow. A
+recreated workflow needs new qualification. The evaluator performs no network
+calls, executes no supplied code and writes no statuses.
+
+It checks successful selection and gate steps and, where required, the concrete
+Workbench preparation, static checks, demo build/test and Workbench gate steps.
+This is evidence of those named steps under the qualified workflow, not independent
+proof of arbitrary workflow or test semantics. Changed workflow/build code selects
+unsupported scope. A future trusted collector must also establish the relevant
+workflow revision rather than accepting arbitrary historical names as authority.
+
+Within the supplied snapshot, higher run numbers take precedence; attempts are
+ordered within their run. Completion time and delivery order do not promote an old
+success. A newer pending, failed or insufficient-scope run prevents fallback.
+Completed all-skipped first attempts provide no validation evidence; this does not
+classify their trigger as metadata. Skipped reruns, empty early inventories,
+duplicate/conflicting records and mismatched identities remain indeterminate.
+
+| Result               | Meaning                                                             |
+| -------------------- | ------------------------------------------------------------------- |
+| `observed-pass`      | The selected attempt satisfies the supported scope in this snapshot |
+| `pending`            | The selected attempt has not completed                              |
+| `not-passed`         | The selected attempt lacks a genuine successful selection/gate      |
+| `insufficient-scope` | Native success does not demonstrate the required named checks       |
+| `indeterminate`      | Identity, completeness or ordering cannot be safely assessed        |
+| `unsupported`        | The required scope is outside this bounded evaluator                |
+
+Reduced native fixtures retain the five observed runs used by the tests, with
+source URLs and original run/job/step outcomes. They combine saved live PR state
+with exact attempt and merge-parent API reads. Explicitly synthetic mutations test
+late delivery, retries, missing evidence and changed identities; they are not a
+claim of hosted race or fork qualification. Reordering inputs produces the same
+observation; duplicate records are refused for reconciliation by the provider.
+
+This is a pure evaluator, not a collector or a publisher. It cannot detect an
+omitted newer run, a fabricated completeness assertion, a stale API snapshot or
+a change between inspecting evidence and writing a status. Trusted collection,
+publication ordering, genuine fork evidence and protected migration remain open.
 
 ## Proposed publisher
 

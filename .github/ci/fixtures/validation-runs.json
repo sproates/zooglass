@@ -1,0 +1,1475 @@
+{
+  "documentation": {
+    "source": "https://github.com/sproates/zooglass/actions/runs/47505352797",
+    "pull": {
+      "number": 262,
+      "state": "open",
+      "merge_commit_sha": "5a8722c52a4ad6229363b15fbf5df035a6e735d4",
+      "head": {
+        "sha": "2becf1e7d3d3d8b2d841ff9b49a7ce70124af604"
+      },
+      "base": {
+        "ref": "main",
+        "sha": "9afac49f8ca39836ab22c408229a9c9463008b86",
+        "repo": {
+          "full_name": "sproates/zooglass"
+        }
+      }
+    },
+    "candidate": {
+      "run": {
+        "id": 47505352797,
+        "workflow_id": 401287581,
+        "run_number": 323,
+        "run_attempt": 1,
+        "event": "pull_request",
+        "path": ".github/workflows/ci.yml",
+        "head_sha": "2becf1e7d3d3d8b2d841ff9b49a7ce70124af604",
+        "status": "completed",
+        "conclusion": "success",
+        "referenced_workflows": [
+          {
+            "path": "sproates/zooglass/.github/workflows/zooglass.yml@5a8722c52a4ad6229363b15fbf5df035a6e735d4",
+            "sha": "5a8722c52a4ad6229363b15fbf5df035a6e735d4",
+            "ref": "refs/pull/262/merge"
+          },
+          {
+            "path": "sproates/zooglass/.github/workflows/workbench.yml@5a8722c52a4ad6229363b15fbf5df035a6e735d4",
+            "sha": "5a8722c52a4ad6229363b15fbf5df035a6e735d4",
+            "ref": "refs/pull/262/merge"
+          }
+        ]
+      },
+      "commit": {
+        "sha": "5a8722c52a4ad6229363b15fbf5df035a6e735d4",
+        "parents": [
+          {
+            "sha": "9afac49f8ca39836ab22c408229a9c9463008b86"
+          },
+          {
+            "sha": "2becf1e7d3d3d8b2d841ff9b49a7ce70124af604"
+          }
+        ]
+      },
+      "inventoryComplete": true,
+      "jobs": [
+        {
+          "id": 145628273079,
+          "name": "select",
+          "run_id": 47505352797,
+          "run_attempt": 1,
+          "head_sha": "2becf1e7d3d3d8b2d841ff9b49a7ce70124af604",
+          "status": "completed",
+          "conclusion": "success",
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@v7",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/setup-node@v7",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run node --test .github/ci/*.test.mjs",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run node .github/ci/select.mjs",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run node .github/ci/docs.mjs",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/upload-artifact@v6",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/setup-node@v7",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@v7",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 145628310638,
+          "name": "validation-gate",
+          "run_id": 47505352797,
+          "run_attempt": 1,
+          "head_sha": "2becf1e7d3d3d8b2d841ff9b49a7ce70124af604",
+          "status": "completed",
+          "conclusion": "success",
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@v7",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/setup-node@v7",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Require successful selection",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run node .github/ci/gate.mjs",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/setup-node@v7",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@v7",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 145628311449,
+          "name": "workbench",
+          "run_id": 47505352797,
+          "run_attempt": 1,
+          "head_sha": "2becf1e7d3d3d8b2d841ff9b49a7ce70124af604",
+          "status": "completed",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 145628311669,
+          "name": "java",
+          "run_id": 47505352797,
+          "run_attempt": 1,
+          "head_sha": "2becf1e7d3d3d8b2d841ff9b49a7ce70124af604",
+          "status": "completed",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 145628311885,
+          "name": "rabbitmq",
+          "run_id": 47505352797,
+          "run_attempt": 1,
+          "head_sha": "2becf1e7d3d3d8b2d841ff9b49a7ce70124af604",
+          "status": "completed",
+          "conclusion": "skipped",
+          "steps": []
+        }
+      ]
+    }
+  },
+  "metadata": {
+    "source": "https://github.com/sproates/zooglass/actions/runs/47505607011",
+    "pull": {
+      "number": 262,
+      "state": "open",
+      "merge_commit_sha": "5a8722c52a4ad6229363b15fbf5df035a6e735d4",
+      "head": {
+        "sha": "2becf1e7d3d3d8b2d841ff9b49a7ce70124af604"
+      },
+      "base": {
+        "ref": "main",
+        "sha": "9afac49f8ca39836ab22c408229a9c9463008b86",
+        "repo": {
+          "full_name": "sproates/zooglass"
+        }
+      }
+    },
+    "candidate": {
+      "run": {
+        "id": 47505607011,
+        "workflow_id": 401287581,
+        "run_number": 324,
+        "run_attempt": 1,
+        "event": "pull_request",
+        "path": ".github/workflows/ci.yml",
+        "head_sha": "2becf1e7d3d3d8b2d841ff9b49a7ce70124af604",
+        "status": "completed",
+        "conclusion": "skipped",
+        "referenced_workflows": [
+          {
+            "path": "sproates/zooglass/.github/workflows/zooglass.yml@5a8722c52a4ad6229363b15fbf5df035a6e735d4",
+            "sha": "5a8722c52a4ad6229363b15fbf5df035a6e735d4",
+            "ref": "refs/pull/262/merge"
+          },
+          {
+            "path": "sproates/zooglass/.github/workflows/workbench.yml@5a8722c52a4ad6229363b15fbf5df035a6e735d4",
+            "sha": "5a8722c52a4ad6229363b15fbf5df035a6e735d4",
+            "ref": "refs/pull/262/merge"
+          }
+        ]
+      },
+      "commit": {
+        "sha": "5a8722c52a4ad6229363b15fbf5df035a6e735d4",
+        "parents": [
+          {
+            "sha": "9afac49f8ca39836ab22c408229a9c9463008b86"
+          },
+          {
+            "sha": "2becf1e7d3d3d8b2d841ff9b49a7ce70124af604"
+          }
+        ]
+      },
+      "inventoryComplete": true,
+      "jobs": [
+        {
+          "id": 145629062968,
+          "name": "select",
+          "run_id": 47505607011,
+          "run_attempt": 1,
+          "head_sha": "2becf1e7d3d3d8b2d841ff9b49a7ce70124af604",
+          "status": "completed",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 145629063471,
+          "name": "workbench",
+          "run_id": 47505607011,
+          "run_attempt": 1,
+          "head_sha": "2becf1e7d3d3d8b2d841ff9b49a7ce70124af604",
+          "status": "completed",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 145629063484,
+          "name": "java",
+          "run_id": 47505607011,
+          "run_attempt": 1,
+          "head_sha": "2becf1e7d3d3d8b2d841ff9b49a7ce70124af604",
+          "status": "completed",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 145629063564,
+          "name": "rabbitmq",
+          "run_id": 47505607011,
+          "run_attempt": 1,
+          "head_sha": "2becf1e7d3d3d8b2d841ff9b49a7ce70124af604",
+          "status": "completed",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 145629063767,
+          "name": "github.event_name == 'workflow_dispatch' && 'manual-validation' || (github.event_name == 'pull_request' && github.event.action == 'edited' && !github.event.changes.base && (github.event.changes.title || github.event.changes.body)) && 'metadata-validation' || 'validation-gate'",
+          "run_id": 47505607011,
+          "run_attempt": 1,
+          "head_sha": "2becf1e7d3d3d8b2d841ff9b49a7ce70124af604",
+          "status": "completed",
+          "conclusion": "skipped",
+          "steps": []
+        }
+      ]
+    }
+  },
+  "javaOnly": {
+    "source": "https://github.com/sproates/zooglass/actions/runs/47505771274",
+    "pull": {
+      "number": 263,
+      "state": "open",
+      "merge_commit_sha": "d13ab3a0f6827189ea1a18f4181080c134bad15a",
+      "head": {
+        "sha": "8f5f67213e39826741b950da16b89c454dd7da0d"
+      },
+      "base": {
+        "ref": "probe/core-ci/base",
+        "sha": "9afac49f8ca39836ab22c408229a9c9463008b86",
+        "repo": {
+          "full_name": "sproates/zooglass"
+        }
+      }
+    },
+    "candidate": {
+      "run": {
+        "id": 47505771274,
+        "workflow_id": 401287581,
+        "run_number": 326,
+        "run_attempt": 1,
+        "event": "pull_request",
+        "path": ".github/workflows/ci.yml",
+        "head_sha": "8f5f67213e39826741b950da16b89c454dd7da0d",
+        "status": "completed",
+        "conclusion": "success",
+        "referenced_workflows": [
+          {
+            "path": "sproates/zooglass/.github/workflows/zooglass.yml@d13ab3a0f6827189ea1a18f4181080c134bad15a",
+            "sha": "d13ab3a0f6827189ea1a18f4181080c134bad15a",
+            "ref": "refs/pull/263/merge"
+          },
+          {
+            "path": "sproates/zooglass/.github/workflows/workbench.yml@d13ab3a0f6827189ea1a18f4181080c134bad15a",
+            "sha": "d13ab3a0f6827189ea1a18f4181080c134bad15a",
+            "ref": "refs/pull/263/merge"
+          }
+        ]
+      },
+      "commit": {
+        "sha": "d13ab3a0f6827189ea1a18f4181080c134bad15a",
+        "parents": [
+          {
+            "sha": "9afac49f8ca39836ab22c408229a9c9463008b86"
+          },
+          {
+            "sha": "8f5f67213e39826741b950da16b89c454dd7da0d"
+          }
+        ]
+      },
+      "inventoryComplete": true,
+      "jobs": [
+        {
+          "id": 145629586375,
+          "name": "select",
+          "run_id": 47505771274,
+          "run_attempt": 1,
+          "head_sha": "8f5f67213e39826741b950da16b89c454dd7da0d",
+          "status": "completed",
+          "conclusion": "success",
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@v7",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/setup-node@v7",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run node --test .github/ci/*.test.mjs",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run node .github/ci/select.mjs",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run node .github/ci/docs.mjs",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/upload-artifact@v6",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/setup-node@v7",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@v7",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 145629632355,
+          "name": "java / test-and-build",
+          "run_id": 47505771274,
+          "run_attempt": 1,
+          "head_sha": "8f5f67213e39826741b950da16b89c454dd7da0d",
+          "status": "completed",
+          "conclusion": "success",
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@v7",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run ./.github/actions/setup-maven",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run ./mvnw --batch-mode verify",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Prepare isolated projection harness from the verified runtime",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify projection harness using prepared classes",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify PostgreSQL storage using prepared test classes",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Check preparation rejects stale evidence",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Prepare capture-fence negative controls explicitly",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify real-read fence controls using prepared classes",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/upload-artifact@v6",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run ./.github/actions/setup-maven",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@v7",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 145629633388,
+          "name": "workbench",
+          "run_id": 47505771274,
+          "run_attempt": 1,
+          "head_sha": "8f5f67213e39826741b950da16b89c454dd7da0d",
+          "status": "completed",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 145629633677,
+          "name": "rabbitmq",
+          "run_id": 47505771274,
+          "run_attempt": 1,
+          "head_sha": "8f5f67213e39826741b950da16b89c454dd7da0d",
+          "status": "completed",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 145632205025,
+          "name": "validation-gate",
+          "run_id": 47505771274,
+          "run_attempt": 1,
+          "head_sha": "8f5f67213e39826741b950da16b89c454dd7da0d",
+          "status": "completed",
+          "conclusion": "success",
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@v7",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/setup-node@v7",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Require successful selection",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run node .github/ci/gate.mjs",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/setup-node@v7",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@v7",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "mainFailure": {
+    "source": "https://github.com/sproates/zooglass/actions/runs/47512526177",
+    "pull": {
+      "number": 263,
+      "state": "open",
+      "merge_commit_sha": "d13ab3a0f6827189ea1a18f4181080c134bad15a",
+      "head": {
+        "sha": "8f5f67213e39826741b950da16b89c454dd7da0d"
+      },
+      "base": {
+        "ref": "main",
+        "sha": "9afac49f8ca39836ab22c408229a9c9463008b86",
+        "repo": {
+          "full_name": "sproates/zooglass"
+        }
+      }
+    },
+    "candidate": {
+      "run": {
+        "id": 47512526177,
+        "workflow_id": 401287581,
+        "run_number": 327,
+        "run_attempt": 1,
+        "event": "pull_request",
+        "path": ".github/workflows/ci.yml",
+        "head_sha": "8f5f67213e39826741b950da16b89c454dd7da0d",
+        "status": "completed",
+        "conclusion": "failure",
+        "referenced_workflows": [
+          {
+            "path": "sproates/zooglass/.github/workflows/workbench.yml@d13ab3a0f6827189ea1a18f4181080c134bad15a",
+            "sha": "d13ab3a0f6827189ea1a18f4181080c134bad15a",
+            "ref": "refs/pull/263/merge"
+          },
+          {
+            "path": "sproates/zooglass/.github/workflows/zooglass.yml@d13ab3a0f6827189ea1a18f4181080c134bad15a",
+            "sha": "d13ab3a0f6827189ea1a18f4181080c134bad15a",
+            "ref": "refs/pull/263/merge"
+          }
+        ]
+      },
+      "commit": {
+        "sha": "d13ab3a0f6827189ea1a18f4181080c134bad15a",
+        "parents": [
+          {
+            "sha": "9afac49f8ca39836ab22c408229a9c9463008b86"
+          },
+          {
+            "sha": "8f5f67213e39826741b950da16b89c454dd7da0d"
+          }
+        ]
+      },
+      "inventoryComplete": true,
+      "jobs": [
+        {
+          "id": 145650807285,
+          "name": "select",
+          "run_id": 47512526177,
+          "run_attempt": 1,
+          "head_sha": "8f5f67213e39826741b950da16b89c454dd7da0d",
+          "status": "completed",
+          "conclusion": "success",
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@v7",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/setup-node@v7",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run node --test .github/ci/*.test.mjs",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run node .github/ci/select.mjs",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run node .github/ci/docs.mjs",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/upload-artifact@v6",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/setup-node@v7",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@v7",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 145650886300,
+          "name": "workbench / test-and-build",
+          "run_id": 47512526177,
+          "run_attempt": 1,
+          "head_sha": "8f5f67213e39826741b950da16b89c454dd7da0d",
+          "status": "completed",
+          "conclusion": "failure",
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@v7",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/setup-node@v7",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run ./.github/actions/setup-maven",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Run npm ci",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run npm run prepare:client",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run npm run prepare:outbox",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run npm run test:outbox",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build ZooGlass once before service tests",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Prepare Java publication client and Kafka input",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Prepare RabbitMQ input",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Run npm run test:client",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run npm run lint",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run npm run format:check",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify core checks without a vehicle build or browser binaries",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Prepare pinned local Kafka fixture",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Verify Kafka journal and crash recovery",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Prepare pinned RabbitMQ fixture",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Verify RabbitMQ real-service recovery",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Verify mixed Kafka and RabbitMQ recovery",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Verify offline HA qualification audit",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify HA Node client against PostgreSQL and TLS service",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Check socket reconnects",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Build demo assets once",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Add demo-unit coverage without repeating core tests",
+              "status": "completed",
+              "conclusion": "failure"
+            },
+            {
+              "name": "Run npx tsc -p tsconfig.json",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Run actions/upload-artifact@v6",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/setup-node@v7",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Post Run actions/checkout@v7",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 145650887659,
+          "name": "workbench / browser-host",
+          "run_id": 47512526177,
+          "run_attempt": 1,
+          "head_sha": "8f5f67213e39826741b950da16b89c454dd7da0d",
+          "status": "completed",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 145650887804,
+          "name": "rabbitmq",
+          "run_id": 47512526177,
+          "run_attempt": 1,
+          "head_sha": "8f5f67213e39826741b950da16b89c454dd7da0d",
+          "status": "completed",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 145650887920,
+          "name": "java",
+          "run_id": 47512526177,
+          "run_attempt": 1,
+          "head_sha": "8f5f67213e39826741b950da16b89c454dd7da0d",
+          "status": "completed",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 145650887962,
+          "name": "workbench / native-lifecycle",
+          "run_id": 47512526177,
+          "run_attempt": 1,
+          "head_sha": "8f5f67213e39826741b950da16b89c454dd7da0d",
+          "status": "completed",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 145650888069,
+          "name": "workbench / timeline",
+          "run_id": 47512526177,
+          "run_attempt": 1,
+          "head_sha": "8f5f67213e39826741b950da16b89c454dd7da0d",
+          "status": "completed",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 145650888154,
+          "name": "workbench / ha-faults",
+          "run_id": 47512526177,
+          "run_attempt": 1,
+          "head_sha": "8f5f67213e39826741b950da16b89c454dd7da0d",
+          "status": "completed",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 145650888287,
+          "name": "workbench / browser-engines",
+          "run_id": 47512526177,
+          "run_attempt": 1,
+          "head_sha": "8f5f67213e39826741b950da16b89c454dd7da0d",
+          "status": "completed",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 145651308783,
+          "name": "workbench / workbench-gate",
+          "run_id": 47512526177,
+          "run_attempt": 1,
+          "head_sha": "8f5f67213e39826741b950da16b89c454dd7da0d",
+          "status": "completed",
+          "conclusion": "failure",
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@v7",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/setup-node@v7",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run node .github/ci/gate.mjs",
+              "status": "completed",
+              "conclusion": "failure"
+            },
+            {
+              "name": "Post Run actions/setup-node@v7",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Post Run actions/checkout@v7",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 145651342343,
+          "name": "validation-gate",
+          "run_id": 47512526177,
+          "run_attempt": 1,
+          "head_sha": "8f5f67213e39826741b950da16b89c454dd7da0d",
+          "status": "completed",
+          "conclusion": "failure",
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@v7",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/setup-node@v7",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Require successful selection",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run node .github/ci/gate.mjs",
+              "status": "completed",
+              "conclusion": "failure"
+            },
+            {
+              "name": "Post Run actions/setup-node@v7",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Post Run actions/checkout@v7",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "staticDemo": {
+    "source": "https://github.com/sproates/zooglass/actions/runs/47518956108",
+    "pull": {
+      "number": 265,
+      "state": "open",
+      "merge_commit_sha": "f517952d633f90e5085bee402a2e8494be9e81f2",
+      "head": {
+        "sha": "a1a26f04c369f0fd68f57dc9d24bd816523373dc"
+      },
+      "base": {
+        "ref": "main",
+        "sha": "7e8946f45f6f8b09f74064f90bbe130b63076398",
+        "repo": {
+          "full_name": "sproates/zooglass"
+        }
+      }
+    },
+    "candidate": {
+      "run": {
+        "id": 47518956108,
+        "workflow_id": 401287581,
+        "run_number": 329,
+        "run_attempt": 1,
+        "event": "pull_request",
+        "path": ".github/workflows/ci.yml",
+        "head_sha": "a1a26f04c369f0fd68f57dc9d24bd816523373dc",
+        "status": "completed",
+        "conclusion": "success",
+        "referenced_workflows": [
+          {
+            "path": "sproates/zooglass/.github/workflows/zooglass.yml@f517952d633f90e5085bee402a2e8494be9e81f2",
+            "sha": "f517952d633f90e5085bee402a2e8494be9e81f2",
+            "ref": "refs/pull/265/merge"
+          },
+          {
+            "path": "sproates/zooglass/.github/workflows/workbench.yml@f517952d633f90e5085bee402a2e8494be9e81f2",
+            "sha": "f517952d633f90e5085bee402a2e8494be9e81f2",
+            "ref": "refs/pull/265/merge"
+          }
+        ]
+      },
+      "commit": {
+        "sha": "f517952d633f90e5085bee402a2e8494be9e81f2",
+        "parents": [
+          {
+            "sha": "7e8946f45f6f8b09f74064f90bbe130b63076398"
+          },
+          {
+            "sha": "a1a26f04c369f0fd68f57dc9d24bd816523373dc"
+          }
+        ]
+      },
+      "inventoryComplete": true,
+      "jobs": [
+        {
+          "id": 145670756760,
+          "name": "select",
+          "run_id": 47518956108,
+          "run_attempt": 1,
+          "head_sha": "a1a26f04c369f0fd68f57dc9d24bd816523373dc",
+          "status": "completed",
+          "conclusion": "success",
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@v7",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/setup-node@v7",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run node --test .github/ci/*.test.mjs",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run node .github/ci/select.mjs",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run node .github/ci/docs.mjs",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/upload-artifact@v6",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/setup-node@v7",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@v7",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 145670862303,
+          "name": "workbench / test-and-build",
+          "run_id": 47518956108,
+          "run_attempt": 1,
+          "head_sha": "a1a26f04c369f0fd68f57dc9d24bd816523373dc",
+          "status": "completed",
+          "conclusion": "success",
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@v7",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/setup-node@v7",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run ./.github/actions/setup-maven",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run npm ci",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run npm run prepare:client",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run npm run prepare:outbox",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run npm run test:outbox",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Build ZooGlass once before service tests",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Prepare Java publication client and Kafka input",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Prepare RabbitMQ input",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Run npm run test:client",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run npm run lint",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run npm run format:check",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify core checks without a vehicle build or browser binaries",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Prepare pinned local Kafka fixture",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Verify Kafka journal and crash recovery",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Prepare pinned RabbitMQ fixture",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Verify RabbitMQ real-service recovery",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Verify mixed Kafka and RabbitMQ recovery",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Verify offline HA qualification audit",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Verify HA Node client against PostgreSQL and TLS service",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Check socket reconnects",
+              "status": "completed",
+              "conclusion": "skipped"
+            },
+            {
+              "name": "Build demo assets once",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Add demo-unit coverage without repeating core tests",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run npx tsc -p tsconfig.json",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/upload-artifact@v6",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run ./.github/actions/setup-maven",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/setup-node@v7",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@v7",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 145670863398,
+          "name": "workbench / ha-faults",
+          "run_id": 47518956108,
+          "run_attempt": 1,
+          "head_sha": "a1a26f04c369f0fd68f57dc9d24bd816523373dc",
+          "status": "completed",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 145670863508,
+          "name": "workbench / native-lifecycle",
+          "run_id": 47518956108,
+          "run_attempt": 1,
+          "head_sha": "a1a26f04c369f0fd68f57dc9d24bd816523373dc",
+          "status": "completed",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 145670863584,
+          "name": "workbench / timeline",
+          "run_id": 47518956108,
+          "run_attempt": 1,
+          "head_sha": "a1a26f04c369f0fd68f57dc9d24bd816523373dc",
+          "status": "completed",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 145670863704,
+          "name": "workbench / browser-engines",
+          "run_id": 47518956108,
+          "run_attempt": 1,
+          "head_sha": "a1a26f04c369f0fd68f57dc9d24bd816523373dc",
+          "status": "completed",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 145670863840,
+          "name": "rabbitmq",
+          "run_id": 47518956108,
+          "run_attempt": 1,
+          "head_sha": "a1a26f04c369f0fd68f57dc9d24bd816523373dc",
+          "status": "completed",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 145670864005,
+          "name": "workbench / browser-host",
+          "run_id": 47518956108,
+          "run_attempt": 1,
+          "head_sha": "a1a26f04c369f0fd68f57dc9d24bd816523373dc",
+          "status": "completed",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 145670864295,
+          "name": "java",
+          "run_id": 47518956108,
+          "run_attempt": 1,
+          "head_sha": "a1a26f04c369f0fd68f57dc9d24bd816523373dc",
+          "status": "completed",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 145671382633,
+          "name": "workbench / workbench-gate",
+          "run_id": 47518956108,
+          "run_attempt": 1,
+          "head_sha": "a1a26f04c369f0fd68f57dc9d24bd816523373dc",
+          "status": "completed",
+          "conclusion": "success",
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@v7",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/setup-node@v7",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run node .github/ci/gate.mjs",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/setup-node@v7",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@v7",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 145671431296,
+          "name": "validation-gate",
+          "run_id": 47518956108,
+          "run_attempt": 1,
+          "head_sha": "a1a26f04c369f0fd68f57dc9d24bd816523373dc",
+          "status": "completed",
+          "conclusion": "success",
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/checkout@v7",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run actions/setup-node@v7",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Require successful selection",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Run node .github/ci/gate.mjs",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/setup-node@v7",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Post Run actions/checkout@v7",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

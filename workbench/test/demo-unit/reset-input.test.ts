@@ -105,3 +105,5 @@ for (const message of [
     );
   });
 }
+
+// Temporary CI scope qualification fixture; do not merge.

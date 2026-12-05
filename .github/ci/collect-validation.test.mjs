@@ -9,11 +9,24 @@ const native = JSON.parse(
     "utf8",
   ),
 );
-function fixture(name = "staticDemo") {
-  const { candidate, pull } = structuredClone(native[name]);
+const forks = JSON.parse(
+  readFileSync(new URL("./fixtures/fork-runs.json", import.meta.url), "utf8"),
+);
+function fixture(name = "staticDemo", source = native[name]) {
+  const { candidate, pull } = structuredClone(source);
   const repository = "sproates/zooglass";
-  pull.head.repo = { full_name: repository };
+  // Older same-repository fixtures omit repository IDs; supply explicit synthetic identities.
+  pull.head.repo ??= { id: 1428640829, full_name: repository };
+  pull.base.repo.id ??= 1428640829;
   pull.mergeable = true;
+  candidate.run.repository ??= {
+    id: pull.base.repo.id,
+    full_name: pull.base.repo.full_name,
+  };
+  candidate.run.head_repository ??= {
+    id: pull.head.repo.id,
+    full_name: pull.head.repo.full_name,
+  };
   const main = {
     ref: "refs/heads/main",
     object: { type: "commit", sha: pull.base.sha },
@@ -50,7 +63,7 @@ function fixture(name = "staticDemo") {
   const local = {
     commit: candidate.commit,
     paths:
-      name === "documentation"
+      name === "documentation" || name === "fork"
         ? ["README.md"]
         : ["workbench/test/demo-unit/reset-input.test.ts"],
   };
@@ -101,10 +114,10 @@ test("native complete evidence is read twice and passes without executing or pub
   }
 });
 
-test("forks, unqualified main, conflicting merges and inactive or foreign workflows are refused", () => {
+test("missing repositories, unqualified main, conflicting merges and inactive or foreign workflows are refused", () => {
   for (const mutate of [
     (f) => {
-      f.pull.head.repo.full_name = "contributor/fork";
+      f.pull.head.repo = null;
     },
     (f) => {
       f.main.object.sha = "a".repeat(40);
@@ -327,4 +340,106 @@ test("endpoint-specific timestamps may differ but repeated attempt timestamps mu
     return response;
   });
   assert.equal(changed.collect().result, "indeterminate");
+});
+
+test("native fork evidence with empty pull arrays admits main and excludes the other PR", () => {
+  const f = fixture("fork", forks.main);
+  assert.deepEqual(f.candidate.run.pull_requests, []);
+  f.runs.push(structuredClone(forks.shortcut.candidate.run));
+  const result = f.collect();
+  assert.equal(result.result, "observed-pass");
+  assert.deepEqual(result.observation.runs, [47573924354]);
+  assert.equal(
+    f.calls.some((path) => path.startsWith("actions/runs/47573907369")),
+    false,
+  );
+  const shortcut = fixture("fork", forks.shortcut);
+  assert.equal(shortcut.collect().result, "indeterminate");
+});
+
+test("fork repository identities must be valid and consistent", () => {
+  for (const mutate of [
+    (p) => {
+      p.head.repo = null;
+    },
+    (p) => {
+      p.head.repo.id = 0;
+    },
+    (p) => {
+      p.base.repo.id = null;
+    },
+    (p) => {
+      p.head.repo.full_name = "bad/name/extra";
+    },
+    (p) => {
+      p.head.repo.id = p.base.repo.id;
+    },
+    (p) => {
+      p.head.repo.full_name = p.base.repo.full_name;
+    },
+    (p) => {
+      p.head.repo.fork = false;
+    },
+  ]) {
+    const f = fixture("fork", forks.main);
+    mutate(f.pull);
+    assert.equal(f.collect().result, "indeterminate");
+  }
+});
+
+test("replaced fork repository or renamed source during collection refuses observation", () => {
+  for (const change of [
+    (p) => {
+      p.head.repo.id++;
+    },
+    (p) => {
+      p.base.repo.id++;
+    },
+    (p) => {
+      p.head.repo.full_name = "another/fork";
+    },
+    (p) => {
+      p.head.ref = "another-branch";
+    },
+  ]) {
+    const f = fixture("fork", forks.main);
+    let reads = 0;
+    f.hook((path, response) => {
+      if (path === `pulls/${f.pull.number}` && ++reads === 2) change(response);
+      return response;
+    });
+    assert.equal(f.collect().result, "indeterminate");
+  }
+});
+
+test("selected run repository identities must agree across list, detail and attempt", () => {
+  for (const endpoint of ["all", "list", "detail", "attempt"]) {
+    for (const field of ["repository", "head_repository"]) {
+      const f = fixture("fork", forks.main);
+      f.hook((path, response) => {
+        if (path.includes("/jobs?")) return response;
+        if (
+          (endpoint === "all" || endpoint === "list") &&
+          path.includes("/runs?")
+        )
+          response.workflow_runs[0][field].id++;
+        if (
+          (endpoint === "all" || endpoint === "detail") &&
+          path === `actions/runs/${f.candidate.run.id}`
+        )
+          response[field].id++;
+        if (
+          (endpoint === "all" || endpoint === "attempt") &&
+          path === `actions/runs/${f.candidate.run.id}/attempts/1`
+        )
+          response[field].id++;
+        return response;
+      });
+      assert.equal(
+        f.collect().result,
+        "indeterminate",
+        `${endpoint}: ${field}`,
+      );
+    }
+  }
 });

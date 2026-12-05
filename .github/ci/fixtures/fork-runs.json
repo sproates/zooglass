@@ -1,0 +1,362 @@
+{
+  "shortcut": {
+    "source": "https://github.com/sproates/zooglass/actions/runs/47573907369",
+    "pull": {
+      "number": 269,
+      "state": "open",
+      "mergeable": true,
+      "merge_commit_sha": "cc71c009d672041a2e71e0c6475fb478c755737a",
+      "head": {
+        "ref": "test/fork-provenance",
+        "sha": "b09ff645f51ed98321624d2de4f3b1a2b65312d5",
+        "repo": {
+          "id": 1485148925,
+          "full_name": "zooglass-ci-tests/zooglass",
+          "fork": true
+        }
+      },
+      "base": {
+        "ref": "test/no-ci/fork-provenance",
+        "sha": "bca569b18063ecc89ffb6c79a72d45cd96176e8d",
+        "repo": {
+          "id": 1428640829,
+          "full_name": "sproates/zooglass",
+          "fork": false
+        }
+      }
+    },
+    "candidate": {
+      "run": {
+        "id": 47573907369,
+        "workflow_id": 401287581,
+        "run_number": 333,
+        "run_attempt": 1,
+        "event": "pull_request",
+        "path": ".github/workflows/ci.yml",
+        "head_sha": "b09ff645f51ed98321624d2de4f3b1a2b65312d5",
+        "status": "completed",
+        "conclusion": "skipped",
+        "updated_at": "2026-12-05T21:55:29Z",
+        "referenced_workflows": [
+          {
+            "path": "sproates/zooglass/.github/workflows/zooglass.yml@cc71c009d672041a2e71e0c6475fb478c755737a",
+            "sha": "cc71c009d672041a2e71e0c6475fb478c755737a",
+            "ref": "refs/pull/269/merge"
+          },
+          {
+            "path": "sproates/zooglass/.github/workflows/workbench.yml@cc71c009d672041a2e71e0c6475fb478c755737a",
+            "sha": "cc71c009d672041a2e71e0c6475fb478c755737a",
+            "ref": "refs/pull/269/merge"
+          }
+        ],
+        "pull_requests": [],
+        "repository": {
+          "id": 1428640829,
+          "full_name": "sproates/zooglass"
+        },
+        "head_repository": {
+          "id": 1485148925,
+          "full_name": "zooglass-ci-tests/zooglass"
+        }
+      },
+      "commit": {
+        "sha": "cc71c009d672041a2e71e0c6475fb478c755737a",
+        "parents": [
+          {
+            "sha": "bca569b18063ecc89ffb6c79a72d45cd96176e8d"
+          },
+          {
+            "sha": "b09ff645f51ed98321624d2de4f3b1a2b65312d5"
+          }
+        ]
+      },
+      "jobs": [
+        {
+          "id": 145842764636,
+          "name": "workbench",
+          "run_id": 47573907369,
+          "run_attempt": 1,
+          "head_sha": "b09ff645f51ed98321624d2de4f3b1a2b65312d5",
+          "status": "completed",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 145842764945,
+          "name": "rabbitmq",
+          "run_id": 47573907369,
+          "run_attempt": 1,
+          "head_sha": "b09ff645f51ed98321624d2de4f3b1a2b65312d5",
+          "status": "completed",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 145842802395,
+          "name": "java",
+          "run_id": 47573907369,
+          "run_attempt": 1,
+          "head_sha": "b09ff645f51ed98321624d2de4f3b1a2b65312d5",
+          "status": "completed",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 145842807399,
+          "name": "github.event_name == 'workflow_dispatch' && 'manual-validation' || (github.event_name == 'pull_request' && github.event.action == 'edited' && !github.event.changes.base && (github.event.changes.title || github.event.changes.body)) && 'metadata-validation' || 'validation-gate'",
+          "run_id": 47573907369,
+          "run_attempt": 1,
+          "head_sha": "b09ff645f51ed98321624d2de4f3b1a2b65312d5",
+          "status": "completed",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 145842808589,
+          "name": "select",
+          "run_id": 47573907369,
+          "run_attempt": 1,
+          "head_sha": "b09ff645f51ed98321624d2de4f3b1a2b65312d5",
+          "status": "completed",
+          "conclusion": "skipped",
+          "steps": []
+        }
+      ]
+    }
+  },
+  "main": {
+    "source": "https://github.com/sproates/zooglass/actions/runs/47573924354",
+    "pull": {
+      "number": 270,
+      "state": "open",
+      "mergeable": true,
+      "merge_commit_sha": "f171632b2379ae1b2140442bc9db312afff6f450",
+      "head": {
+        "ref": "test/fork-provenance",
+        "sha": "b09ff645f51ed98321624d2de4f3b1a2b65312d5",
+        "repo": {
+          "id": 1485148925,
+          "full_name": "zooglass-ci-tests/zooglass",
+          "fork": true
+        }
+      },
+      "base": {
+        "ref": "main",
+        "sha": "bca569b18063ecc89ffb6c79a72d45cd96176e8d",
+        "repo": {
+          "id": 1428640829,
+          "full_name": "sproates/zooglass",
+          "fork": false
+        }
+      }
+    },
+    "candidate": {
+      "run": {
+        "id": 47573924354,
+        "workflow_id": 401287581,
+        "run_number": 334,
+        "run_attempt": 1,
+        "event": "pull_request",
+        "path": ".github/workflows/ci.yml",
+        "head_sha": "b09ff645f51ed98321624d2de4f3b1a2b65312d5",
+        "status": "completed",
+        "conclusion": "success",
+        "updated_at": "2026-12-05T21:56:08Z",
+        "referenced_workflows": [
+          {
+            "path": "sproates/zooglass/.github/workflows/zooglass.yml@f171632b2379ae1b2140442bc9db312afff6f450",
+            "sha": "f171632b2379ae1b2140442bc9db312afff6f450",
+            "ref": "refs/pull/270/merge"
+          },
+          {
+            "path": "sproates/zooglass/.github/workflows/workbench.yml@f171632b2379ae1b2140442bc9db312afff6f450",
+            "sha": "f171632b2379ae1b2140442bc9db312afff6f450",
+            "ref": "refs/pull/270/merge"
+          }
+        ],
+        "pull_requests": [],
+        "repository": {
+          "id": 1428640829,
+          "full_name": "sproates/zooglass"
+        },
+        "head_repository": {
+          "id": 1485148925,
+          "full_name": "zooglass-ci-tests/zooglass"
+        }
+      },
+      "commit": {
+        "sha": "f171632b2379ae1b2140442bc9db312afff6f450",
+        "parents": [
+          {
+            "sha": "bca569b18063ecc89ffb6c79a72d45cd96176e8d"
+          },
+          {
+            "sha": "b09ff645f51ed98321624d2de4f3b1a2b65312d5"
+          }
+        ]
+      },
+      "jobs": [
+        {
+          "id": 145842814853,
+          "name": "select",
+          "run_id": 47573924354,
+          "run_attempt": 1,
+          "head_sha": "b09ff645f51ed98321624d2de4f3b1a2b65312d5",
+          "status": "completed",
+          "conclusion": "success",
+          "steps": [
+            {
+              "number": 1,
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "number": 2,
+              "name": "Run actions/checkout@v7",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "number": 3,
+              "name": "Run actions/setup-node@v7",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "number": 4,
+              "name": "Run node --test .github/ci/*.test.mjs",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "number": 5,
+              "name": "Run node .github/ci/select.mjs",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "number": 6,
+              "name": "Run node .github/ci/docs.mjs",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "number": 7,
+              "name": "Run actions/upload-artifact@v6",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "number": 13,
+              "name": "Post Run actions/setup-node@v7",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "number": 14,
+              "name": "Post Run actions/checkout@v7",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "number": 15,
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 145842856434,
+          "name": "validation-gate",
+          "run_id": 47573924354,
+          "run_attempt": 1,
+          "head_sha": "b09ff645f51ed98321624d2de4f3b1a2b65312d5",
+          "status": "completed",
+          "conclusion": "success",
+          "steps": [
+            {
+              "number": 1,
+              "name": "Set up job",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "number": 2,
+              "name": "Run actions/checkout@v7",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "number": 3,
+              "name": "Run actions/setup-node@v7",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "number": 4,
+              "name": "Require successful selection",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "number": 5,
+              "name": "Run node .github/ci/gate.mjs",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "number": 9,
+              "name": "Post Run actions/setup-node@v7",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "number": 10,
+              "name": "Post Run actions/checkout@v7",
+              "status": "completed",
+              "conclusion": "success"
+            },
+            {
+              "number": 11,
+              "name": "Complete job",
+              "status": "completed",
+              "conclusion": "success"
+            }
+          ]
+        },
+        {
+          "id": 145842856997,
+          "name": "workbench",
+          "run_id": 47573924354,
+          "run_attempt": 1,
+          "head_sha": "b09ff645f51ed98321624d2de4f3b1a2b65312d5",
+          "status": "completed",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 145842857588,
+          "name": "java",
+          "run_id": 47573924354,
+          "run_attempt": 1,
+          "head_sha": "b09ff645f51ed98321624d2de4f3b1a2b65312d5",
+          "status": "completed",
+          "conclusion": "skipped",
+          "steps": []
+        },
+        {
+          "id": 145842857832,
+          "name": "rabbitmq",
+          "run_id": 47573924354,
+          "run_attempt": 1,
+          "head_sha": "b09ff645f51ed98321624d2de4f3b1a2b65312d5",
+          "status": "completed",
+          "conclusion": "skipped",
+          "steps": []
+        }
+      ]
+    }
+  }
+}

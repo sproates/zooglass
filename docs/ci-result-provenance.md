@@ -55,7 +55,7 @@ Observed on 5 December 2026:
 Local tests also cover synthetic fork identity, different bases sharing one head,
 stale merges, another job attempt, manual runs, failed/cancelled/skipped gates and
 missing/ambiguous workflow references. Synthetic fixtures are not hosted fork
-qualification. No real fork-retarget result is claimed yet.
+qualification. Hosted two-base fork evidence is recorded below.
 
 ## Hosted qualification so far
 
@@ -90,9 +90,28 @@ protection. None of these fixture changes is intended for merge.
   assets, passed the demo suite and both gates, and skipped unrelated suites.
 
 All four fixture PRs are closed without merging; their temporary branches are
-removed. Fork provenance and safe concurrent publication remain separate gates.
+removed. Safe concurrent publication remains a separate gate.
 These observations do not enable a publisher or establish that a matching merge
 SHA is sufficient authority to publish a passing status.
+
+## Hosted fork qualification
+
+[PR #269](https://github.com/sproates/zooglass/pull/269) and
+[PR #270](https://github.com/sproates/zooglass/pull/270) used the same unchanged
+head from `zooglass-ci-tests/zooglass`, targeting a shortcut branch and main at
+base `bca569b`. Run `47573907369` skipped all jobs; run `47573924354` passed
+policy tests, selection, documentation checks and the validation gate. Both runs
+had empty `pull_requests` arrays. Their native reusable-workflow references still
+identified the correct PR merge refs, and both merge commits had the expected
+ordered base/head parents. Reduced native records are retained in
+[the fork fixture](../.github/ci/fixtures/fork-runs.json).
+
+The executing jobs reported contents and metadata read permissions and no secret
+source. No approval action was needed for this owner-controlled fork; first-time
+external-contributor approval is not qualified. The two PRs produced different
+merge SHAs, so the separate shared-SHA collision gate remains open. Both fixture
+PRs closed unmerged. These observations qualify fork provenance, not publication
+safety or permission to merge.
 
 ## Read-only snapshot evaluation
 
@@ -141,7 +160,7 @@ observation; duplicate records are refused for reconciliation by the provider.
 This is a pure evaluator, not a collector or a publisher. It cannot detect an
 omitted newer run, a fabricated completeness assertion, a stale API snapshot or
 a change between inspecting evidence and writing a status. The collector below checks for matching repeated reads; publication ordering,
-genuine fork evidence and protected migration remain open.
+publication safety and protected migration remain open.
 
 ## Collect a stable read-only observation
 
@@ -155,7 +174,11 @@ node .github/ci/probe-pr.mjs OWNER/REPO PR_NUMBER QUALIFIED_MAIN_SHA
 The last argument is a full commit SHA whose workflow revision has been reviewed
 and qualified. Do not select it merely because it is the latest commit. GitHub's
 live main ref and the PR base must still match it. The current implementation
-admits only mergeable, same-repository PRs; genuine fork qualification remains open.
+admits mergeable same-repository and fork PRs. Native repository IDs and names
+must be consistent and remain unchanged across reads; a distinct source repository
+must be identified as a fork. Selected workflow runs must report the same source
+and upstream repository identities, consistently across list, detail and attempt
+reads. Deleted or ambiguous sources are refused.
 Exit zero means a passing observation, not permission to publish or merge.
 
 The collector does not fetch, checkout or execute PR content. Fetch the intended

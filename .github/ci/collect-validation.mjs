@@ -8,7 +8,10 @@ function requireEvidence(condition, reason) {
 const positive = (value) => Number.isSafeInteger(value) && value > 0;
 const sha = (value) => /^[0-9a-f]{40}$/.test(value ?? "");
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const repositoryIdentity = (repo) => [repo?.id, repo?.full_name];
 const runFields = (run) => [
+  repositoryIdentity(run.repository),
+  repositoryIdentity(run.head_repository),
   run.id,
   run.workflow_id,
   run.run_number,
@@ -59,6 +62,21 @@ const jobFields = (jobs) =>
     ])
     .sort((a, b) => a[0] - b[0]);
 
+// Repository names may change; bind both native IDs and names across reads.
+function validRepositories(pull, repository) {
+  const base = pull.base?.repo;
+  const head = pull.head?.repo;
+  if (
+    !positive(base?.id) ||
+    !positive(head?.id) ||
+    base.full_name !== repository ||
+    !/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(head.full_name ?? "")
+  )
+    return false;
+  if (head.id === base.id) return head.full_name === base.full_name;
+  return head.full_name !== base.full_name && head.fork === true;
+}
+
 function boundary(read, repository, number, trustedCommit) {
   const main = read("git/ref/heads/main");
   const workflow = read("actions/workflows/ci.yml");
@@ -81,11 +99,11 @@ function boundary(read, repository, number, trustedCommit) {
       pull.base?.ref === "main" &&
       pull.base?.repo?.full_name === repository &&
       pull.base.sha === trustedCommit &&
-      pull.head?.repo?.full_name === repository &&
+      validRepositories(pull, repository) &&
       sha(pull.head.sha) &&
       sha(pull.merge_commit_sha) &&
       pull.mergeable === true,
-    "Expected a mergeable same-repository PR on the qualified main revision",
+    "Expected a mergeable PR with consistent repositories on the qualified main revision",
   );
   return {
     pull,
@@ -100,8 +118,12 @@ function boundary(read, repository, number, trustedCommit) {
       pull.base.ref,
       pull.base.sha,
       pull.base.repo.full_name,
+      pull.base.repo.id,
       pull.head.sha,
       pull.head.repo.full_name,
+      pull.head.repo.id,
+      pull.head.repo.fork,
+      pull.head.ref,
       pull.merge_commit_sha,
       pull.mergeable,
     ],
@@ -199,6 +221,17 @@ export function collectValidation({
         row.identity.merge !== pull.merge_commit_sha
       )
         continue;
+      requireEvidence(
+        same(
+          repositoryIdentity(row.run.repository),
+          repositoryIdentity(pull.base.repo),
+        ) &&
+          same(
+            repositoryIdentity(row.run.head_repository),
+            repositoryIdentity(pull.head.repo),
+          ),
+        "Selected run repository identities differ from the PR",
+      );
       const collected = exactAttempt(read, row.run, repository);
       requireEvidence(
         same(runFields(row.run), runFields(collected.run)),

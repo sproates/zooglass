@@ -82,6 +82,10 @@ jobs:
         run: python3 adapters/rabbitmq/run-tests.py
       - name: Prepare pinned broker
         run: docker pull rabbitmq@sha256:d74949457982b2e9d353f8c983f6b490b3b19b83c75209761c338df4c886fc52
+      - name: Verify secure read-only broker admission
+        run: python3 adapters/rabbitmq/test/admission.py
+      - name: Verify captured-channel lifecycle and resource bounds
+        run: python3 adapters/rabbitmq/test/session.py
       - name: Prepare client probe separately
         run: python3 adapters/rabbitmq/qualification/prepare.py "${{ runner.temp }}/rabbit-probe"
       - name: Verify prepared client and broker contract

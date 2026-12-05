@@ -193,9 +193,11 @@ The [Kafka input adapter](adapters/kafka/README.md) implements journalled input,
 checkpoint recovery and the qualified TLS/SCRAM broker profile. The
 [three-source order example](examples/kafka-orders/README.md) provides configuration,
 staged inputs and an executable lost-receipt recovery walkthrough. PR #255
-completed bounded Kafka acceptance; RabbitMQ implementation remains next.
+completed bounded Kafka acceptance. RabbitMQ qualification and its durable journal
+followed in PRs #256 and #257.
 
 The accepted [RabbitMQ client qualification](docs/design/integrations/rabbitmq-client-qualification.md)
-pins the first broker/client contract. The [durable foundation](adapters/rabbitmq/README.md)
-adds revision mapping and local receipt evidence in this branch; a runnable broker
-consumer and end-to-end acceptance remain outstanding.
+pins the first broker/client contract. The [RabbitMQ input adapter](adapters/rabbitmq/README.md)
+in this branch adds broker admission, TLS, finite intake and journalled recovery,
+with real-service crash and broker fault qualification. The consumer is pending
+review and merge; final mixed-source acceptance follows.

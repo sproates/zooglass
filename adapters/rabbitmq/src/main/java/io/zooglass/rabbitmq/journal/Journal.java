@@ -44,7 +44,7 @@ public final class Journal implements AutoCloseable {
 
     public record Entry(Input input, String state, String receipt, String holdReason) {}
     public record IntakeStop(String reason, String bodyDigest) {}
-    public record Status(long records, long streams, long reservedBytes, IntakeStop stop) {}
+    public record Status(long records, long streams, long reservedBytes, IntakeStop stop, String unresolvedState) {}
     private final JournalDatabase db;
     private final Limits limits;
 
@@ -77,7 +77,8 @@ public final class Journal implements AutoCloseable {
 
     public Status status() throws SQLException {
         return db.transaction(() -> new Status(db.count("SELECT count(*) FROM entries"),
-                db.count("SELECT count(*) FROM streams"), db.count("SELECT used_bytes FROM identity"), stopped()));
+                db.count("SELECT count(*) FROM streams"), db.count("SELECT used_bytes FROM identity"), stopped(),
+                db.first("SELECT state FROM entries WHERE state!='resolved'", row -> row.getString(1))));
     }
 
     public Optional<Entry> pending() throws SQLException {

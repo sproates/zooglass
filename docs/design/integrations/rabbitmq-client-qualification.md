@@ -91,9 +91,9 @@ The first profile requires:
 The client must bound headers/frames, raw body, decoded JSON and translated output,
 not just set prefetch. Initial proposed body maximum is 32768 bytes. Java 5.38.0
 rejects a declared body size greater than or equal to its inbound setting, so set
-32769 for an inclusive 32768 limit. Negotiate an 8192-byte frame maximum and verify
-header refusal in implementation; application headers are not mapped. Provision
-a compatible broker message limit and qualify the complete memory envelope later.
+32769 for an inclusive 32768 limit. Negotiate an 8192-byte frame maximum and check
+header refusal at this boundary. Application headers are omitted from translated
+publications. Provision a compatible broker message limit.
 
 See [quorum policies](https://www.rabbitmq.com/docs/quorum-queues),
 [overflow](https://www.rabbitmq.com/docs/maxlength),
@@ -113,6 +113,16 @@ Capture the raw Channel and delivery tag together. Never acknowledge a stale
 completion on a replacement channel: both channels may have tag 1. Acknowledge
 only that delivery, with multiple=false, after saving a correlated durable
 committed/sqlite or duplicate/alreadyCommitted outcome and all required targets.
+
+The configured consumer timeout also bounds acknowledgement authority locally.
+The adapter samples a monotonic clock at entry to the delivery callback, before
+the callback waits for the session monitor. Time spent queued or publishing
+counts towards the same delivery budget. At the first owner check at or after
+expiry, the session stops with `LOCAL_DELIVERY_TIMEOUT` and retains the body
+digest. The check runs immediately before reserving an acknowledgement on the
+captured channel. An earlier reservation can race expiry or broker cancellation.
+Network transit and client dispatch precede the local measurement. A blocked
+publication observes expiry when the owner next checks or closes the session.
 
 On restart resolve saved pending publications before registering the consumer.
 Saved resolved evidence permits a matching redelivery to be acknowledged without
@@ -134,11 +144,10 @@ loss, rejection rather than overflow loss, body-size refusal without ack, and
 queue-deletion cancellation without automatic subscription recreation.
 Its 64 MiB Java heap is a finite probe setting, not adapter memory qualification.
 
-The [durable foundation](../../../adapters/rabbitmq/README.md) in this branch adds
-strict mapping, the owned journal, receipt-policy validation, capacity stops and
-local recovery tests. The runnable driver still needs pending-first startup,
-real ZooGlass receipt/fault evidence, cancellation/timeout handling and security
-refusals. Final acceptance requires the RabbitMQ and mixed-source guides.
+The [runnable adapter](../../../adapters/rabbitmq/README.md) adds the strict mapper,
+owned journal, pending-first recovery and acknowledgement checks. Its separate
+suites exercise the raw channel, the pinned broker and real ZooGlass receipts.
+Final acceptance also requires the RabbitMQ and mixed-source guides.
 Single-node broker evidence does not qualify broker HA.
 
 ## Local evidence, 4 December 2026
@@ -165,3 +174,23 @@ controls; failure of those controls prevents its pass record.
 The API probe preserves bytes containing a large revision. Separate foundation
 tests in this branch verify strict revision validation and durable conflict stops.
 They do not substitute for real-service recovery or broker acknowledgement proof.
+
+## Adapter timeout observations, 5 December 2026
+
+A fresh quorum queue declared with a 60,000 ms consumer timeout cancelled an
+unacknowledged delivery at about 60 seconds while leaving its channel open.
+The observer recovered the original body with the redelivery flag.
+
+The same pinned broker sometimes missed the notification on a reused queue.
+Read-only inspection found a 60,000 ms timeout on both the queue and the active
+consumer. After an earlier queue timer fired, the quorum state recorded the
+outstanding delivery's deadline, but its timer list contained no consumer
+timeout timer. The delivery remained checked out past that deadline and the
+client received no cancellation within the 145-second observation window.
+Other runs on a reused queue delivered the cancellation at about 60 seconds.
+
+With the local guard enabled, the fresh-queue test independently observed the
+incoming AMQP `basic.cancel` frame. The reused-queue test observed
+`LOCAL_DELIVERY_TIMEOUT` at 60,014 ms. Both sessions refused a late acknowledgement
+and an independent consumer recovered each original body. The guard uses no
+background timer.

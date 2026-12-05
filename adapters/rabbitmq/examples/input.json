@@ -1,0 +1,35 @@
+{
+  "host": "rabbitmq.example.test",
+  "amqpPort": 5671,
+  "managementPort": 15671,
+  "clusterName": "replace-with-observed-cluster-name",
+  "virtualHost": "/zooglass",
+  "exchange": "events",
+  "queue": "zooglass-orders",
+  "routingKeys": ["orders"],
+  "queueLimits": {
+    "messages": 10000,
+    "bytes": 33554432,
+    "consumerTimeoutMs": 60000
+  },
+  "source": {
+    "sourceId": "orders",
+    "epoch": "first",
+    "type": "order",
+    "required": [{ "viewId": "orders", "field": "state" }]
+  },
+  "origin": "http://127.0.0.1:8080",
+  "queueContinuity": "replace-with-verified-queue-history-reference",
+  "targetContinuity": "replace-with-verified-target-store-reference",
+  "limits": {
+    "maxRecords": 1000,
+    "maxBytes": 16777216,
+    "receiptBytes": 4096,
+    "maxStreams": 1000
+  },
+  "security": {
+    "profile": "tls",
+    "principal": "zooglass-reader",
+    "caSha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  }
+}

@@ -199,6 +199,6 @@ followed in PRs #256 and #257.
 The [RabbitMQ input adapter](adapters/rabbitmq/README.md), delivered in PR #258,
 adds broker admission, TLS, finite intake and journalled recovery with real-service
 crash and broker fault qualification. The [mixed-source order example](examples/mixed-orders/README.md)
-in this branch combines Kafka orders and RabbitMQ payments, with independent
+delivered in PR #259 combines Kafka orders and RabbitMQ payments, with independent
 interruption/recovery and a [support matrix](examples/mixed-orders/support.md).
-Final mixed-source acceptance is pending review and merge.
+This completes acceptance for the documented bounded upstream profiles.

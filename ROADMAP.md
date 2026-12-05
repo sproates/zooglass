@@ -159,9 +159,9 @@ and patched dependency qualification, completing bounded Kafka acceptance. Broke
 The [RabbitMQ client qualification](docs/design/integrations/rabbitmq-client-qualification.md)
 is accepted in PR #256; the mapping/journal foundation merged in PR #257. The
 [RabbitMQ consumer](adapters/rabbitmq/README.md) and its real-service, broker and
-resource qualification merged in PR #258. This branch adds the
-[mixed-source example and support matrix](examples/mixed-orders/README.md), pending
-final acceptance review and merge. Downstream
+resource qualification merged in PR #258. PR #259 delivered the
+[mixed-source example and support matrix](examples/mixed-orders/README.md), completing
+acceptance for the documented bounded upstream profiles. Downstream
 adapters and new runtime output storage are excluded. Public package release is
 an independent decision.
 

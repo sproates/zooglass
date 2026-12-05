@@ -1,0 +1,47 @@
+[
+  {
+    "source": "kafka",
+    "entity": "A",
+    "payload": {
+      "status": "placed"
+    }
+  },
+  {
+    "source": "rabbitmq",
+    "entity": "A",
+    "revision": 1,
+    "payload": {
+      "status": "paid"
+    }
+  },
+  {
+    "source": "kafka",
+    "entity": "A",
+    "payload": {
+      "status": "packed"
+    }
+  },
+  {
+    "source": "rabbitmq",
+    "entity": "B",
+    "revision": 1,
+    "payload": {
+      "status": "paid"
+    }
+  },
+  {
+    "source": "rabbitmq",
+    "entity": "A",
+    "revision": 2,
+    "payload": {
+      "status": "refunded"
+    }
+  },
+  {
+    "source": "kafka",
+    "entity": "B",
+    "payload": {
+      "status": "placed"
+    }
+  }
+]

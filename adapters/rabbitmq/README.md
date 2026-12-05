@@ -2,8 +2,7 @@
 
 The [client profile](../../docs/design/integrations/rabbitmq-client-qualification.md)
 is accepted. The mapper and owned SQLite journal are delivered in PR #257.
-This branch adds the finite consumer, broker admission and recovery qualification.
-It remains pending review and merge. The profile is a sole-owner adapter using a
+PR #258 delivered the finite consumer, broker admission and recovery qualification. The profile is a sole-owner adapter using a
 local journal and one dedicated quorum queue; broker HA is not qualified.
 
 ## Prepare and verify
@@ -219,3 +218,14 @@ observed receipt or management-response boundaries; production code has no crash
 were rechecked on 5 December 2026. The selected broker 4.4.1 includes the published
 November broker fixes. This is a dated dependency check, not an assurance against
 future advisories or unqualified deployments.
+
+## Example and acceptance
+
+The [mixed-source order guide](../../examples/mixed-orders/README.md) combines
+RabbitMQ payments with Kafka orders and shows independent recovery into one view.
+Its [support matrix](../../examples/mixed-orders/support.md) separates integrated
+proofs from component coverage and describes the target-only rollback limitation.
+
+Run `npm run test:rabbitmq` from `workbench` after explicit preparation for both
+the recovery suite and the producer-duplicate, retention and target-rollback cases.
+The mixed walkthrough additionally needs prepared Kafka artifacts and its pinned broker.

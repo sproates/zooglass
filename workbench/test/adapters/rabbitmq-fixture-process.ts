@@ -95,9 +95,10 @@ interface BrokerMetadata {
 export async function startRecoveryBroker(
   cleanup: RabbitFixtureCleanup,
   script: string,
+  args: string[] = [],
 ) {
   cleanup.signal.throwIfAborted();
-  const broker = spawn("python3", [script]);
+  const broker = spawn("python3", [script, ...args]);
   let errors = "";
   broker.stderr.on("data", (b) => {
     errors = (errors + b.toString()).slice(-8192);

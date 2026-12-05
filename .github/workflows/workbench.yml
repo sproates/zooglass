@@ -13,7 +13,7 @@ permissions:
 jobs:
   test-and-build:
     if: fromJSON(inputs.plan).static || fromJSON(inputs.plan).core || fromJSON(inputs.plan).demo || fromJSON(inputs.plan).reconnect
-    timeout-minutes: 15
+    timeout-minutes: 20
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -73,6 +73,9 @@ jobs:
       - name: Verify RabbitMQ real-service recovery
         if: fromJSON(inputs.plan).core
         run: npm run test:rabbitmq
+      - name: Verify mixed Kafka and RabbitMQ recovery
+        if: fromJSON(inputs.plan).core
+        run: npm run test:mixed
       - name: Verify offline HA qualification audit
         if: fromJSON(inputs.plan).static
         run: python3 -m unittest discover -s test -p ha_qualification_audit_test.py

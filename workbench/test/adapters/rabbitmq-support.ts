@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { spawn, execFile } from "node:child_process";
 import { once } from "node:events";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { createServer, request } from "node:https";
+import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { createServer, get, request } from "node:https";
 import { createServer as tcpServer } from "node:net";
 import { tmpdir } from "node:os";
-import { join, resolve, delimiter } from "node:path";
+import { basename, dirname, join, resolve, delimiter } from "node:path";
 import { promisify } from "node:util";
 import type { TestContext } from "node:test";
 import WebSocket, { WebSocketServer } from "ws";
@@ -15,6 +15,14 @@ import {
   startRecoveryBroker,
 } from "./rabbitmq-fixture-process.js";
 import { startZooGlassSession } from "../../src/service/zooglass-session.js";
+import type { RuntimeConfiguration } from "../../src/service/runtime-contract.js";
+
+interface RabbitExample {
+  configuration: RuntimeConfiguration;
+  adapter: Record<string, unknown> & {
+    security: { profile: string; principal: string; caSha256: string };
+  };
+}
 
 const execute = promisify(execFile);
 const root = resolve("../adapters/rabbitmq");
@@ -55,13 +63,16 @@ export async function rabbitFixture(
   storage: "sqlite" | "memory" = "sqlite",
 ) {
   const cleanup = new RabbitFixtureCleanup(t);
-  return cleanup.acquiring(() => startFixture(cleanup, requiredField, storage));
+  return cleanup.acquiring(() =>
+    startRabbitFixture(cleanup, requiredField, storage),
+  );
 }
 
-async function startFixture(
+export async function startRabbitFixture(
   cleanup: RabbitFixtureCleanup,
   requiredField: string,
   storage: "sqlite" | "memory",
+  example?: RabbitExample,
 ) {
   await execute("python3", [join(root, "artifacts.py"), "--check"], {
     timeout: 15000,
@@ -72,14 +83,18 @@ async function startFixture(
   const metadata = await startRecoveryBroker(
     cleanup,
     join(root, "test/serve.py"),
+    example ? ["--mixed-orders"] : [],
   );
   const ca = await readFile(join(metadata.directory, "ca.pem"));
   const authority = await protectedAuthority(cleanup);
+  const viewerCa = await readFile(
+    join(dirname(authority.store), "certificate.pem"),
+  );
   const operatorPort = await port();
   const options = {
     signal: cleanup.signal,
     serviceDirectory: process.env.ZOOGLASS_PREPARED_SERVICE,
-    configuration: {
+    configuration: example?.configuration ?? {
       contractVersion: 2 as const,
       storage,
       maxStreams: 10,
@@ -100,7 +115,9 @@ async function startFixture(
       ],
     },
     databasePath:
-      storage === "sqlite" ? join(directory, "runtime.sqlite") : undefined,
+      (example?.configuration.storage ?? storage) === "sqlite"
+        ? join(directory, "runtime.sqlite")
+        : undefined,
     protectedAccess: {
       keyStore: authority.store,
       keyStorePassword: authority.password,
@@ -242,11 +259,7 @@ async function startFixture(
   });
   const managementAddress = management.address();
   assert.ok(managementAddress && typeof managementAddress !== "string");
-  const config = {
-    host: "localhost",
-    amqpPort: metadata.amqpPort,
-    managementPort: managementAddress.port,
-    clusterName: "rabbitmq-input-fixture",
+  const template = example?.adapter ?? {
     virtualHost: "/input",
     exchange: "events",
     queue: "input",
@@ -258,20 +271,24 @@ async function startFixture(
       type: "order",
       required: [{ viewId: "orders", field: requiredField }],
     },
-    origin: `http://127.0.0.1:${relayAddress.port}`,
-    queueContinuity: "new-owned-fixture",
-    targetContinuity: "new-owned-fixture",
     limits: {
       maxRecords: 100,
       maxBytes: 1048576,
       receiptBytes: 4096,
       maxStreams: 100,
     },
-    security: {
-      profile: "tls",
-      principal: "adapter",
-      caSha256: metadata.caSha256,
-    },
+    security: { profile: "tls", principal: "adapter" },
+  };
+  const config = {
+    ...template,
+    host: "localhost",
+    amqpPort: metadata.amqpPort,
+    managementPort: managementAddress.port,
+    clusterName: "rabbitmq-input-fixture",
+    origin: `http://127.0.0.1:${relayAddress.port}`,
+    queueContinuity: "new-owned-fixture",
+    targetContinuity: "new-owned-fixture",
+    security: { ...template.security, caSha256: metadata.caSha256 },
   };
   const configFile = join(directory, "adapter.json");
   await writeFile(configFile, JSON.stringify(config));
@@ -281,15 +298,19 @@ async function startFixture(
     ZOOGLASS_RABBITMQ_CA_FILE: join(metadata.directory, "ca.pem"),
     ZOOGLASS_OPERATOR_TOKEN: bearer,
   };
-  function args(action: string, maximum = 1) {
+  function args(
+    action: string,
+    maximum = 1,
+    targetContinuity = config.targetContinuity,
+  ) {
     return [
       ...javaArgs,
       "io.zooglass.rabbitmq.RabbitInput",
       action,
       configFile,
       journal,
-      "new-owned-fixture",
-      "new-owned-fixture",
+      config.queueContinuity,
+      targetContinuity,
       ...(action === "run" || action === "retry" ? [String(maximum)] : []),
     ];
   }
@@ -307,8 +328,12 @@ async function startFixture(
     );
     return stdout.trim();
   }
-  async function run(action = "run", maximum = 1) {
-    return execute("java", args(action, maximum), {
+  async function run(
+    action = "run",
+    maximum = 1,
+    targetContinuity = config.targetContinuity,
+  ) {
+    return execute("java", args(action, maximum, targetContinuity), {
       env: environment,
       timeout: 75000,
       maxBuffer: 1024 * 1024,
@@ -333,6 +358,16 @@ async function startFixture(
       },
     );
   }
+  async function publishBytes(body: Buffer, priority = false) {
+    const file = join(directory, "input.json");
+    await writeFile(file, body);
+    assert.equal(
+      (
+        await control(priority ? "publish-priority" : "publish", [file])
+      ).stdout.trim(),
+      "confirmed",
+    );
+  }
   await run("init");
   return {
     rows,
@@ -340,6 +375,31 @@ async function startFixture(
     status,
     publications,
     receipts,
+    operatorPort,
+    operatorToken: bearer,
+    publishBytes,
+    async snapshot(entity: string) {
+      const response = await new Promise<import("node:http").IncomingMessage>(
+        (accept, reject) => {
+          get(
+            service.baseUrl + "/views/orders/" + encodeURIComponent(entity),
+            {
+              ca: viewerCa,
+              headers: { Authorization: "Bearer viewer" },
+              signal: AbortSignal.any([
+                cleanup.signal,
+                AbortSignal.timeout(5000),
+              ]),
+            },
+            accept,
+          ).on("error", reject);
+        },
+      );
+      const chunks: Buffer[] = [];
+      for await (const chunk of response) chunks.push(chunk);
+      assert.equal(response.statusCode, 200);
+      return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+    },
     dropReceipts(value: boolean) {
       holdReceipts = value;
       if (!value) {
@@ -360,9 +420,21 @@ async function startFixture(
       resolvedGate = false;
     },
     resolvedBlocked: () => resolvedGate,
-    async restart() {
+    async restart(whileStopped?: (database: string) => Promise<void>) {
       await cleanup.acquiring(async () => {
-        await service.close();
+        await service.close({ requireOrderly: true });
+        if (whileStopped) {
+          const database = options.databasePath;
+          assert.ok(database, "Cold target copies require SQLite");
+          const names = await readdir(dirname(database));
+          for (const suffix of ["-wal", "-shm", "-journal"]) {
+            assert.ok(
+              !names.includes(basename(database) + suffix),
+              "SQLite sidecar exists after shutdown",
+            );
+          }
+          await whileStopped(database);
+        }
         service = await startService();
       });
     },
@@ -371,23 +443,13 @@ async function startFixture(
       revision: number,
       options: { trailingSpace?: boolean; priority?: boolean } = {},
     ) {
-      const file = join(directory, "input.json");
-      await writeFile(
-        file,
+      const body =
         JSON.stringify({
           entityId: entity,
           revision,
           payload: { value: revision },
-        }) + (options.trailingSpace ? " " : ""),
-      );
-      assert.equal(
-        (
-          await control(options.priority ? "publish-priority" : "publish", [
-            file,
-          ])
-        ).stdout.trim(),
-        "confirmed",
-      );
+        }) + (options.trailingSpace ? " " : "");
+      await publishBytes(Buffer.from(body), options.priority);
     },
     async consumers() {
       return Number((await control("consumers")).stdout.trim());

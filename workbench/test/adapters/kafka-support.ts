@@ -57,7 +57,10 @@ export async function rows(directory: string) {
   }[];
 }
 
-export async function startBroker(t: TestContext, advertisedPort?: number) {
+export async function startBroker(
+  t: Pick<TestContext, "after">,
+  advertisedPort?: number,
+) {
   const fixture = spawn("python3", [
     join(root, "test/broker.py"),
     String(await port()),

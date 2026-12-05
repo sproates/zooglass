@@ -157,9 +157,11 @@ Identity and explicit-start continuity evidence followed in PR #254. PR #255 del
 the [three-topic example](examples/kafka-orders/README.md), independent walkthrough
 and patched dependency qualification, completing bounded Kafka acceptance. Broker HA and arbitrary multi-source restoration remain outside scope.
 The [RabbitMQ client qualification](docs/design/integrations/rabbitmq-client-qualification.md)
-is accepted in PR #256; the mapping/journal foundation merged in PR #257. This
-branch adds the [RabbitMQ consumer](adapters/rabbitmq/README.md) with real-service,
-broker and resource qualification, pending review and merge. Mixed-source acceptance follows. Downstream
+is accepted in PR #256; the mapping/journal foundation merged in PR #257. The
+[RabbitMQ consumer](adapters/rabbitmq/README.md) and its real-service, broker and
+resource qualification merged in PR #258. This branch adds the
+[mixed-source example and support matrix](examples/mixed-orders/README.md), pending
+final acceptance review and merge. Downstream
 adapters and new runtime output storage are excluded. Public package release is
 an independent decision.
 

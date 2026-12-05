@@ -84,6 +84,7 @@ definitions.local.path = /tmp/fixture/definitions.json
         # The source directory is private. Only this owned container receives its contents.
         broker_files = self.root / 'broker-files'
         broker_files.mkdir(mode=0o755)
+        broker_files.chmod(0o755)  # The outer 0700 directory keeps host files private under any umask.
         for name in ['rabbitmq.conf', 'definitions.json', 'enabled_plugins', 'ca.pem', 'server.pem', 'server.key']:
             copied = broker_files / name
             shutil.copyfile(self.root / name, copied)

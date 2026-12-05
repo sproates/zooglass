@@ -74,6 +74,7 @@ def main():
                 time.sleep(0.05)
             probe('http', expected='policy')
             broker.request('DELETE', url)
+            deadline = time.monotonic() + 5
             while broker.get('/api/queues/%2Finput/input?disable_stats=true')[field] is not None:
                 if time.monotonic() > deadline:
                     raise AssertionError('Policy removal was not observed')

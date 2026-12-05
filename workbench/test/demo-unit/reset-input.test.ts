@@ -105,3 +105,5 @@ for (const message of [
     );
   });
 }
+
+// Temporary demo-only CI qualification fixture; do not merge.

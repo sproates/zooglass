@@ -1,6 +1,6 @@
 # RabbitMQ client selection and first input contract
 
-Proposed under the accepted [upstream programme](kafka-and-rabbitmq-adapters.md).
+Accepted in PR #256 under the [upstream programme](kafka-and-rabbitmq-adapters.md).
 This is a finite client and broker qualification, not an implemented adapter or
 end-to-end ZooGlass delivery guarantee.
 
@@ -134,17 +134,18 @@ loss, rejection rather than overflow loss, body-size refusal without ack, and
 queue-deletion cancellation without automatic subscription recreation.
 Its 64 MiB Java heap is a finite probe setting, not adapter memory qualification.
 
-Adapter delivery must still implement and test the strict mapper, durable journal,
-receipt validation, pending-first recovery, capacity failures, late callbacks,
-consumer cancellation/timeout, security refusals and process death at the real
-ZooGlass commit boundary. Final acceptance must qualify the independent RabbitMQ
-guide and mixed Kafka/RabbitMQ view. Single-node broker evidence does not qualify broker HA.
+The [durable foundation](../../../adapters/rabbitmq/README.md) in this branch adds
+strict mapping, the owned journal, receipt-policy validation, capacity stops and
+local recovery tests. The runnable driver still needs pending-first startup,
+real ZooGlass receipt/fault evidence, cancellation/timeout handling and security
+refusals. Final acceptance requires the RabbitMQ and mixed-source guides.
+Single-node broker evidence does not qualify broker HA.
 
 ## Local evidence, 4 December 2026
 
 The final pinned fixture and prepared client passed all six API groups on macOS
 arm64 with Java 25.0.5.0.2. The test uses a single Linux broker in Docker; it is not
-a multi-node or cross-platform support claim. Hosted Linux validation is pending.
+a multi-node or cross-platform support claim. The same six groups passed on hosted Linux in CI47433571864.
 
 | Group          | Independent observation                                                                                                                                                                     |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -161,6 +162,6 @@ an extra prepared file and a symlinked prepared directory each failed validation
 before broker startup. The normal probe includes loss and oversize negative
 controls; failure of those controls prevents its pass record.
 
-The client preserves bytes containing a large revision; this does not yet prove
-strict JSON revision validation or adapter conflict handling. Those remain in
-implementation acceptance along with journal and real-service recovery.
+The API probe preserves bytes containing a large revision. Separate foundation
+tests in this branch verify strict revision validation and durable conflict stops.
+They do not substitute for real-service recovery or broker acknowledgement proof.

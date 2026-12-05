@@ -1,4 +1,4 @@
-package io.zooglass.kafka.journal;
+package io.zooglass.adapter.storage;
 
 import java.io.IOException;
 import java.nio.channels.FileChannel;
@@ -17,7 +17,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 /** Owns the stable local lock and the single SQLite connection, including failed startup. */
-final class JournalDatabase implements AutoCloseable {
+public final class JournalDatabase implements AutoCloseable {
     // On POSIX, closing a second descriptor for a locked file can release the JVM's first lock.
     private static final Set<Object> LOCAL_OWNERS = new HashSet<>();
     private final Object ownerKey;
@@ -34,7 +34,7 @@ final class JournalDatabase implements AutoCloseable {
         this.connection = connection;
     }
 
-    static JournalDatabase acquire(Path directory, boolean create) throws IOException, SQLException {
+    public static JournalDatabase acquire(Path directory, boolean create) throws IOException, SQLException {
         if (create) Files.createDirectories(directory);
         Path root = directory.toRealPath();
         Path path = root.resolve("owner.lock");
@@ -75,10 +75,10 @@ final class JournalDatabase implements AutoCloseable {
         }
     }
 
-    interface Work<T> { T run() throws SQLException; }
-    interface Row<T> { T read(ResultSet rows) throws SQLException; }
+    public interface Work<T> { T run() throws SQLException; }
+    public interface Row<T> { T read(ResultSet rows) throws SQLException; }
 
-    synchronized <T> T transaction(Work<T> work) throws SQLException {
+    public synchronized <T> T transaction(Work<T> work) throws SQLException {
         if (closed || poisoned) throw new IllegalStateException("Journal connection unavailable");
         try {
             T result = work.run();
@@ -103,17 +103,17 @@ final class JournalDatabase implements AutoCloseable {
         }
     }
 
-    void update(String sql, Object... args) throws SQLException {
+    public void update(String sql, Object... args) throws SQLException {
         try (var query = statement(sql, args)) { query.executeUpdate(); }
     }
 
-    <T> T first(String sql, Row<T> read, Object... args) throws SQLException {
+    public <T> T first(String sql, Row<T> read, Object... args) throws SQLException {
         try (var query = statement(sql, args); var rows = query.executeQuery()) {
             return rows.next() ? read.read(rows) : null;
         }
     }
 
-    long count(String sql, Object... args) throws SQLException {
+    public long count(String sql, Object... args) throws SQLException {
         return first(sql, rows -> rows.getLong(1), args);
     }
 

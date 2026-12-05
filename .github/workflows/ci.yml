@@ -72,13 +72,14 @@ jobs:
     needs: select
     if: fromJSON(needs.select.outputs.plan).rabbitmq
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: "25"
+      - uses: ./.github/actions/setup-maven
+      - name: Prepare publication client, storage and RabbitMQ foundation
+        run: sh adapters/rabbitmq/prepare.sh
+      - name: Verify durable foundation with prepared classes
+        run: python3 adapters/rabbitmq/run-tests.py
       - name: Prepare pinned broker
         run: docker pull rabbitmq@sha256:d74949457982b2e9d353f8c983f6b490b3b19b83c75209761c338df4c886fc52
       - name: Prepare client probe separately

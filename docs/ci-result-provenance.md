@@ -1,0 +1,118 @@
+# Keep validation results independent of PR text edits
+
+A title or description edit currently creates a skipped Validation run. It starts
+no test runners, but GitHub can stop counting a prior passing `validation-gate`
+because required checks use the latest check suite for each workflow. This was
+observed after a completely green validation run; rerunning only the old gate did
+not repair it.
+
+This document proposes a staged repair. The accompanying probe reads existing
+GitHub evidence. It does not publish a status, change workflows, modify protection
+or make a merge decision.
+
+## Evidence available from GitHub
+
+A native `pull_request` run records references to the local reusable workflows,
+including `refs/pull/<number>/merge` and the exact merge SHA. This remains available
+in observed full and documentation-only runs even when `pull_requests` is empty.
+The references identify the run's merge context; they are not evidence that a
+selected test actually executed. Job results must be checked separately.
+
+With an authenticated GitHub CLI and Node 26, run:
+
+```sh
+node .github/ci/probe-run.mjs sproates/zooglass RUN_ID
+```
+
+The probe uses GET requests only. It reads the exact run attempt and bounded job
+inventory, verifies both local reusable references agree, reads the merge commit
+and PR, and compares the merge's two parents with the recorded head and current
+base. It reports the successful native selection/gate separately from whether the
+PR still has that exact head, base and merge SHA. `currentHashes` means only that those hashes match:
+GitHub run provenance here does not prove the target branch name or that the run
+performed today's required main-branch scope. Two branches can point to one tip.
+A closed or changed PR is only a
+historical observation. Unknown or inconsistent identity is refused.
+
+The probe conservatively reports `passed: false` if the attempt inventory lacks
+successful selection evidence, even if GitHub calls the run successful. The observed
+failed-jobs-only retry for PR #252 retained that evidence in its attempt-2 inventory.
+A future writer must still qualify complete attempt and concurrent-run reconciliation.
+
+The probe is deliberately not a publisher library. It does not resolve overlapping
+runs, close the race between reading state and writing a result, or decide whether
+an older success can supersede a later attempt. Those are required parts of the
+next gate, not implied by `current-hashes-success-observed`.
+
+Observed on 5 December 2026:
+
+| Run                                           | Observation                                                                                              |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `47490601373` — final mixed-source acceptance | Native merge provenance and successful selection/gate recovered; closed PR correctly reported historical |
+| `40992008113` — documentation-only change     | Same provenance available without broad suites running; genuine gate checked separately                  |
+| `47172835730` — metadata-only run             | Provenance available, but no passing selection/gate; not accepted as validation                          |
+
+Local tests also cover synthetic fork identity, different bases sharing one head,
+stale merges, another job attempt, manual runs, failed/cancelled/skipped gates and
+missing/ambiguous workflow references. Synthetic fixtures are not hosted fork
+qualification. No real fork-retarget result is claimed yet.
+
+## Proposed publisher
+
+Keep validation on ordinary read-only `pull_request` runs, including actual base
+retargeting. A separate default-branch `workflow_run` reporter would receive only
+`actions: read`, `pull-requests: read`, `contents: read` and `statuses: write`.
+It would execute trusted default-branch code, never PR code or an uploaded artifact.
+
+The reporter would publish a distinct commit-status context, proposed name
+`validation-result`, only on the exact tested synthetic merge SHA. Never write it
+to a head SHA: a missing result for a new base must not fall back to an old result
+for the same head. Title/body-only and manual runs must not publish or overwrite
+this required result.
+
+Before enabling any writer, qualify:
+
+1. Native provenance for a live same-repository PR, a documentation-only PR and a
+   fork PR, including the same fork head opened against two bases.
+2. Retargeting between two branches at the same base tip must not reuse a weaker
+   development/shortcut plan for main. Statuses are commit-wide, so also qualify
+   two PRs sharing one merge SHA. A writer must establish the complete main-required
+   baseline independently, not infer it from matching hashes or a gate's name.
+3. Base retargeting requires the new merge's real validation. A later title/body
+   edit must preserve the genuine result without writing a replacement pass.
+4. A newer failure, cancellation or active genuine attempt cannot be overwritten
+   by an older success. Repeated delivery and reruns must reconcile idempotently.
+5. Head/base/ref changes during inspection or publication cannot bless untested
+   code. Missing references, conflict and ambiguous identity fail closed.
+6. No PR-controlled code, cache, artifact or payload string is executed by the
+   trusted reporter. Credentials never reach a PR checkout.
+
+A run or check name alone is insufficient identity. A tuple inside a PR-produced
+artifact is not authoritative proof of which merge triggered the run.
+
+## Activation and rollback
+
+Keep today's enforced `validation-gate` while the proposed reporter runs under an
+explicit non-required shadow context. Hosted observations must demonstrate the
+above cases and absence of writes from metadata/manual events. This requires a
+real fork contribution; synthetic tests cannot close that gate.
+
+After independent review and owner approval, replace the required context with
+`validation-result` from the expected GitHub Actions integration. Preserve strict
+up-to-date checks and administrator enforcement. Do not give the native check and
+the commit status the same required name: GitHub can require both.
+
+Verify a normal protected merge using the new result before retiring the old
+mechanism. Metadata suites may still exist; the new status must preserve merge
+eligibility without relying on which suite is latest. If the new reporter cannot bind a case safely, leave protection unchanged
+and treat it as an unresolved migration. Rollback restores the original required
+context; it never removes validation requirements.
+
+No activation is included in the read-only probe change. The publisher, shadow
+qualification and protected migration remain separately reviewed work.
+
+## References
+
+- [GitHub required-check evaluation and supported trigger events](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks).
+- [Local reusable workflows use the caller commit](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows).
+- [Workflow events and privileged workflow-run boundaries](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows).

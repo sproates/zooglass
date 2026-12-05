@@ -67,15 +67,22 @@ Manual runs report `manual-validation`; they don't replace a PR's required gate.
 
 Editing a PR title or description without changing its target branch starts no
 validation runners and does not cancel an active validation run. GitHub still
-records the event as a skipped workflow under its own concurrency group. The gate
-name expression selects `metadata-validation`, and GitHub can display that expression
-unevaluated for a skipped job. Neither name is `validation-gate`, so the skipped
-event cannot replace the required check.
-Target-branch changes still validate the new comparison, including moves to main.
-Edits with no recognised title/body change also retain validation.
+creates a skipped workflow run. The separate `metadata-validation` name prevents
+that skipped job from impersonating the required `validation-gate`.
 
-This separation matters because GitHub treats [skipped jobs as passing](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-jobs-with-conditions).
-Manual runs continue to use their separate `manual-validation` check.
+There is a remaining platform limitation: GitHub evaluates only the latest check
+suite for each workflow. A metadata-only run can therefore hide an earlier genuine
+passing gate and leave the merge requirement waiting. A different skipped-job name
+alone does not solve this. Inspect the run history before retrying; reopening the
+PR triggers fresh genuine validation, but is only an operational recovery.
+
+Target-branch changes still validate the new comparison, including moves to main.
+Edits without a recognised title/body change also retain validation. Manual runs
+use `manual-validation` and cannot satisfy the required PR check.
+
+The [result-provenance probe and migration plan](ci-result-provenance.md) describe
+the proposed repair. The probe is read-only. Current protection remains in force;
+no status publisher or required-check migration has been activated.
 
 Before pushing an exception-handling change, include existing storage, access,
 request-error and cleanup tests around that boundary, not just its new tests.

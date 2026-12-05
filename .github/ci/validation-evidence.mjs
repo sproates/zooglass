@@ -132,6 +132,16 @@ function checkScope(jobs, scope) {
   );
 }
 
+export function validationScope(paths) {
+  const plan = selectChecks(paths);
+  const selected = suites.filter((suite) => plan[suite]);
+  return !selected.length
+    ? "documentation"
+    : selected.length === 2 && plan.static && plan.demo
+      ? "static-and-demo"
+      : undefined;
+}
+
 /**
  * A bounded snapshot for ONE current main PR/merge and ONE workflow identity.
  * The trusted provider must bind the complete diff (both sides of renames) and
@@ -153,13 +163,7 @@ export function evaluateValidation(input = {}) {
     );
   if (!validDiff(diff, pull))
     return indeterminate("Missing, invalid or unbound complete diff");
-  const plan = selectChecks(diff.paths);
-  const selected = suites.filter((suite) => plan[suite]);
-  const scope = !selected.length
-    ? "documentation"
-    : selected.length === 2 && plan.static && plan.demo
-      ? "static-and-demo"
-      : undefined;
+  const scope = validationScope(diff.paths);
   if (!scope)
     return { result: "unsupported", reason: "Scope is not qualified" };
   if (

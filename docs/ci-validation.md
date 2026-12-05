@@ -38,6 +38,7 @@ Its [tests](../.github/ci/selection.test.mjs) give concrete examples.
 | Coordinator, snapshot API and delivery modules           | Java, real-service and browser tests                                        |
 | Workbench socket test helper                             | Static checks, core tests and socket reconnects on Linux, macOS and Windows |
 | Socket reconnect test alone                              | Static checks and socket reconnects on all three platforms                  |
+| Demo-unit tests                                          | Static checks and demo tests with prepared browser assets and ZooGlass      |
 | Demo UI                                                  | Workbench, demo and browser checks, including browser engines               |
 | CI, dependencies or unclassified code                    | All suites                                                                  |
 

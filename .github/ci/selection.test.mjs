@@ -15,6 +15,45 @@ test("documentation anywhere is cheap, including archived images", () => {
     [],
   );
 });
+
+test("demo-only CI prepares the JVM and assets before running the interactive terminal test", () => {
+  const plan = selectChecks([
+    "workbench/test/demo-unit/order-terminal.test.ts",
+  ]);
+  assert.deepEqual(
+    suites.filter((suite) => plan[suite]),
+    ["static", "demo"],
+  );
+  const workflow = readFileSync(
+    new URL("../workflows/workbench.yml", import.meta.url),
+    "utf8",
+  );
+  const steps = workflow.split("  ha-faults:")[0].split("\n      - ");
+  function stepIndex(command, condition) {
+    const index = steps.findIndex((step) => step.includes(command));
+    assert.ok(index >= 0, `Missing ${command}`);
+    assert.equal(
+      steps[index].match(/^        if: (.+)$/m)?.[1],
+      condition,
+      command,
+    );
+    return index;
+  }
+  const demo = "fromJSON(inputs.plan).demo";
+  const core = "fromJSON(inputs.plan).core";
+  const service = `${core} || ${demo} || (fromJSON(inputs.plan).reconnect && !fromJSON(inputs.plan).browser)`;
+  const setup = stepIndex("uses: ./.github/actions/setup-maven", service);
+  const prepare = stepIndex("run: npm run prepare:service", service);
+  const assets = stepIndex("run: npm run build:browser", demo);
+  const test = stepIndex("test/demo-unit/*.test.ts", demo);
+  assert.ok(setup < prepare && prepare < test && assets < test);
+  stepIndex("run: npm run prepare:kafka", core);
+  stepIndex("run: npm run prepare:rabbitmq", core);
+  assert.match(
+    workflow,
+    /^  timeline:\n    if: fromJSON\(inputs.plan\)\.core$/m,
+  );
+});
 test("Java assertions need Java; core policy needs real service tests", () => {
   assert.deepEqual(
     selected(["zooglass/src/test/java/io/zooglass/ViewStoreTests.java"]),

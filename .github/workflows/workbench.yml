@@ -28,7 +28,7 @@ jobs:
           cache-dependency-path: workbench/package-lock.json
 
       - uses: ./.github/actions/setup-maven
-        if: fromJSON(inputs.plan).core || (fromJSON(inputs.plan).reconnect && !fromJSON(inputs.plan).browser)
+        if: fromJSON(inputs.plan).core || fromJSON(inputs.plan).demo || (fromJSON(inputs.plan).reconnect && !fromJSON(inputs.plan).browser)
 
       - run: npm ci
       - run: npm run prepare:client
@@ -37,7 +37,7 @@ jobs:
       - run: npm run test:outbox
         if: fromJSON(inputs.plan).static
       - name: Build ZooGlass once before service tests
-        if: fromJSON(inputs.plan).core || (fromJSON(inputs.plan).reconnect && !fromJSON(inputs.plan).browser)
+        if: fromJSON(inputs.plan).core || fromJSON(inputs.plan).demo || (fromJSON(inputs.plan).reconnect && !fromJSON(inputs.plan).browser)
         run: npm run prepare:service
       - name: Prepare Java publication client and Kafka input
         if: fromJSON(inputs.plan).core

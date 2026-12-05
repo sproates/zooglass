@@ -57,6 +57,39 @@ stale merges, another job attempt, manual runs, failed/cancelled/skipped gates a
 missing/ambiguous workflow references. Synthetic fixtures are not hosted fork
 qualification. No real fork-retarget result is claimed yet.
 
+## Hosted qualification so far
+
+Disposable PRs exercise the existing workflow without changing permissions or
+protection. None of these fixture changes is intended for merge.
+
+- [PR #262](https://github.com/sproates/zooglass/pull/262) passed documentation-only
+  validation in run `47505352797`. A title-only edit produced skipped run
+  `47505607011`, started no runners and changed the observed merge state from
+  clean to blocked. This reproduces the problem the replacement must solve.
+- [PR #261](https://github.com/sproates/zooglass/pull/261) first targeted a `no-ci`
+  branch. Run `47505349353` skipped validation. Retargeting to `main` at the same
+  base tip preserved the synthetic merge SHA but produced genuine passing run
+  `47505650365`, returning the open PR to a clean merge state.
+- The two PRs had different synthetic merge SHAs despite sharing head and base
+  commits. This is evidence of same-PR retargeting, not a demonstrated cross-PR
+  shared-SHA collision.
+- The metadata-only and `no-ci` runs had identical skipped job inventories.
+  Skipped jobs alone cannot distinguish those event causes. Empty early inventories
+  likewise cannot establish that an event is harmless metadata.
+
+- [PR #263](https://github.com/sproates/zooglass/pull/263) passed genuine Java-only
+  validation in run `47505771274`. Retargeting to main preserved its merge SHA
+  and selected static/demo checks in run `47512526177`. That run failed because
+  the real terminal test needed a prepared service JAR that demo-only CI had not
+  prepared. The earlier Java pass did not satisfy the new requirements. Explicit
+  service preparation for demo checks repairs this dependency; the tests still
+  launch only prepared artifacts and retain their real-service assertions.
+
+All three fixture PRs are closed without merging. Their temporary branches have
+been removed. Fork provenance, a passing corrected static/demo-only run and
+concurrent-run arbitration remain separate gates. These observations do not enable a publisher or establish
+that a matching merge SHA is sufficient authority to publish a passing status.
+
 ## Proposed publisher
 
 Keep validation on ordinary read-only `pull_request` runs, including actual base

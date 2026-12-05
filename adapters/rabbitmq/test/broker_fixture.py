@@ -1,8 +1,10 @@
 """Owned, pinned RabbitMQ TLS fixture. No image pulls or application builds."""
 import base64
+from dataclasses import dataclass
 import hashlib
 import json
 from pathlib import Path
+import re
 import secrets
 import shutil
 import signal
@@ -27,11 +29,28 @@ def password_hash(password):
     return base64.b64encode(salt + hashlib.sha256(salt + password.encode()).digest()).decode()
 
 
+@dataclass(frozen=True)
+class QueueProfile:
+    vhost: str
+    queue: str
+    key: str
+    principal: str
+    messages: int
+    size_bytes: int
+
+
+DEFAULT_QUEUE = QueueProfile('/input', 'input', 'orders', 'adapter', 100, 1048576)
+# Independently provision the topology the mixed-source operator guide calls for.
+MIXED_ORDERS_QUEUE = QueueProfile('/zooglass', 'zooglass-payments', 'payments',
+                                'zooglass-reader', 10000, 33554432)
+
+
 class BrokerFixture:
-    def __init__(self, frame_max=8192):
+    def __init__(self, frame_max=8192, queue_profile=DEFAULT_QUEUE):
         if frame_max not in (8192, 131072):
             raise ValueError("Unsupported fixture frame bound")
         self.frame_max = frame_max
+        self.profile = queue_profile
         self.owner = uuid.uuid4().hex
         self.name = 'zg-rabbit-input-' + self.owner[:12]
         self.temporary = tempfile.TemporaryDirectory(prefix='zg-rabbit-input-')
@@ -51,21 +70,22 @@ class BrokerFixture:
     def start(self):
         command(['docker', 'image', 'inspect', IMAGE])
         self.certificates()
+        profile = self.profile
         definitions = {
-            'users': [self.user('adapter', self.password, ['management']),
+            'users': [self.user(profile.principal, self.password, ['management']),
                       self.user('fixture-admin', self.admin_password, ['administrator'])],
-            'vhosts': [{'name': '/input'}],
+            'vhosts': [{'name': profile.vhost}],
             'permissions': [
-                {'user': 'adapter', 'vhost': '/input', 'configure': '^$', 'write': '^$', 'read': '^input$'},
-                {'user': 'fixture-admin', 'vhost': '/input', 'configure': '.*', 'write': '.*', 'read': '.*'}],
-            'queues': [{'name': 'input', 'vhost': '/input', 'durable': True, 'auto_delete': False,
+                {'user': profile.principal, 'vhost': profile.vhost, 'configure': '^$', 'write': '^$', 'read': '^' + re.escape(profile.queue) + '$'},
+                {'user': 'fixture-admin', 'vhost': profile.vhost, 'configure': '.*', 'write': '.*', 'read': '.*'}],
+            'queues': [{'name': profile.queue, 'vhost': profile.vhost, 'durable': True, 'auto_delete': False,
                         'arguments': {'x-queue-type': 'quorum', 'x-delivery-limit': -1,
-                                      'x-overflow': 'reject-publish', 'x-max-length': 100,
-                                      'x-max-length-bytes': 1048576, 'x-consumer-timeout': 60000}}],
-            'exchanges': [{'name': 'events', 'vhost': '/input', 'type': 'direct', 'durable': True,
+                                      'x-overflow': 'reject-publish', 'x-max-length': profile.messages,
+                                      'x-max-length-bytes': profile.size_bytes, 'x-consumer-timeout': 60000}}],
+            'exchanges': [{'name': 'events', 'vhost': profile.vhost, 'type': 'direct', 'durable': True,
                            'auto_delete': False, 'internal': False, 'arguments': {}}],
-            'bindings': [{'source': 'events', 'vhost': '/input', 'destination': 'input',
-                          'destination_type': 'queue', 'routing_key': 'orders', 'arguments': {}}],
+            'bindings': [{'source': 'events', 'vhost': profile.vhost, 'destination': profile.queue,
+                          'destination_type': 'queue', 'routing_key': profile.key, 'arguments': {}}],
         }
         (self.root / 'definitions.json').write_text(json.dumps(definitions))
         (self.root / 'enabled_plugins').write_text('[rabbitmq_management].\n')
@@ -153,7 +173,7 @@ definitions.local.path = /tmp/fixture/definitions.json
         return self.request('GET', path, admin=admin)
 
     def request(self, method, path, body=None, admin=True):
-        user, password = ('fixture-admin', self.admin_password) if admin else ('adapter', self.password)
+        user, password = ('fixture-admin', self.admin_password) if admin else (self.profile.principal, self.password)
         request = urllib.request.Request(f'https://localhost:{self.management_port}' + path,
                                          data=None if body is None else json.dumps(body).encode(), method=method)
         request.add_header('Content-Type', 'application/json')

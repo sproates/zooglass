@@ -498,3 +498,29 @@ test("RabbitMQ real-service checks follow explicit adapter and broker preparatio
     assert.ok(before >= 0 && check > before);
   }
 });
+
+test("mixed-source walkthrough checks use both prepared adapters, profiles and brokers", () => {
+  for (const path of [
+    "workbench/test/adapters/mixed-orders.test.ts",
+    "workbench/test/adapters/mixed-orders-support.ts",
+    "examples/mixed-orders/rabbitmq.example.json",
+    "examples/mixed-orders/inputs.json",
+  ]) {
+    assert.deepEqual(selected([path]), ["static", "core"]);
+  }
+  const workflow = readFileSync(
+    new URL("../workflows/workbench.yml", import.meta.url),
+    "utf8",
+  ).split("  ha-faults:")[0];
+  const check = workflow.indexOf("run: npm run test:mixed");
+  for (const prerequisite of [
+    "run: npm run prepare:service",
+    "run: npm run prepare:kafka",
+    "run: npm run prepare:rabbitmq",
+    "docker pull apache/kafka@sha256:",
+    "docker pull rabbitmq@sha256:",
+  ]) {
+    const before = workflow.indexOf(prerequisite);
+    assert.ok(before >= 0 && check > before, prerequisite);
+  }
+});

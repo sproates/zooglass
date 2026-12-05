@@ -56,7 +56,12 @@ export function selectChecks(paths, { forceFull = false } = {}) {
       add(["rabbitmq"], path);
     } else if (/^adapters\/rabbitmq\//.test(path)) {
       add(["static", "core", "rabbitmq"], path);
-    } else if (/^workbench\/test\/adapters\/rabbitmq-.*\.ts$/.test(path)) {
+    } else if (
+      /^workbench\/test\/adapters\/(?:rabbitmq-|mixed-orders[.-]).*\.ts$/.test(
+        path,
+      ) ||
+      /^examples\/mixed-orders\/[^/]+\.json$/.test(path)
+    ) {
       add(["static", "core"], path);
     } else if (/^adapters\/storage\//.test(path)) {
       add(["static", "core", "rabbitmq"], path);

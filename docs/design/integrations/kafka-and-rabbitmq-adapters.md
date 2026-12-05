@@ -313,3 +313,12 @@ evidence and explicit support limits. Distributed Connect workers, automatic
 failover, schema registries, arbitrary transforms, compacted-input bootstrap,
 partition expansion and unattended journal compaction remain follow-ons. No
 Kafka or RabbitMQ downstream adapter or new runtime output facility is included.
+
+## Final upstream acceptance example
+
+PR #258 delivered the RabbitMQ consumer and real-service recovery qualification.
+The [mixed-source order guide](../../../examples/mixed-orders/README.md) demonstrates
+Kafka orders and RabbitMQ payments contributing independently to one view. Its
+[support matrix](../../../examples/mixed-orders/support.md) records integrated
+proofs, component tests and remaining deployment assumptions. The final example
+and independent walkthrough are pending review and merge on this branch.

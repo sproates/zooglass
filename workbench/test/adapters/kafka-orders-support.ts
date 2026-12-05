@@ -36,11 +36,14 @@ export interface ExampleEntry {
 }
 
 // Qualification-only relay: hold a real receipt after commit, never invent an outcome.
-async function receiptRelay(t: TestContext, operatorPort: number) {
+export async function receiptRelay(
+  t: Pick<TestContext, "after">,
+  operatorPort: number,
+) {
   const server = new WebSocketServer({ host: "127.0.0.1", port: 0 });
   await once(server, "listening");
   const address = server.address();
-  assert.ok(typeof address !== "string");
+  assert.ok(address && typeof address !== "string");
   const upstreams = new Set<WebSocket>(),
     sent: string[] = [],
     receipts: string[] = [];

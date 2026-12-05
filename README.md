@@ -196,8 +196,9 @@ staged inputs and an executable lost-receipt recovery walkthrough. PR #255
 completed bounded Kafka acceptance. RabbitMQ qualification and its durable journal
 followed in PRs #256 and #257.
 
-The accepted [RabbitMQ client qualification](docs/design/integrations/rabbitmq-client-qualification.md)
-pins the first broker/client contract. The [RabbitMQ input adapter](adapters/rabbitmq/README.md)
-in this branch adds broker admission, TLS, finite intake and journalled recovery,
-with real-service crash and broker fault qualification. The consumer is pending
-review and merge; final mixed-source acceptance follows.
+The [RabbitMQ input adapter](adapters/rabbitmq/README.md), delivered in PR #258,
+adds broker admission, TLS, finite intake and journalled recovery with real-service
+crash and broker fault qualification. The [mixed-source order example](examples/mixed-orders/README.md)
+in this branch combines Kafka orders and RabbitMQ payments, with independent
+interruption/recovery and a [support matrix](examples/mixed-orders/support.md).
+Final mixed-source acceptance is pending review and merge.

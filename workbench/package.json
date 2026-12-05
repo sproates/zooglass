@@ -96,7 +96,8 @@
     "prepare:java-client": "../clients/java/prepare.sh",
     "prepare:client": "npm ci --prefix ../clients/node && npm run build --prefix ../clients/node",
     "prepare:outbox": "npm ci --prefix ../examples/order-outbox",
-    "test:outbox": "npm test --prefix ../examples/order-outbox"
+    "test:outbox": "npm test --prefix ../examples/order-outbox",
+    "test:mixed": "node --import tsx --test --test-concurrency=1 test/adapters/mixed-orders.test.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

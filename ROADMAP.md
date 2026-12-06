@@ -179,7 +179,9 @@ ZooGlass inside an existing Java application, using the same reconciliation code
 as the service. The first profile is Java 25, one trusted owner, memory or local
 SQLite and static configuration. PR #280 delivered the audited artifact and isolated
 consumer proof; PR #281 delivered publish/read and owned lifecycle handling.
-The current [subscription slice](zooglass/embedded/README.md), pending merge, adds
-bounded pull delivery. The application example and finite qualification remain
-the final slice. Standalone deployment remains
-supported; no public library release is claimed.
+PR #282 delivered bounded pull subscriptions. The final adoption slice, pending
+merge, provides the [order/payment walkthrough](examples/embedded-orders/README.md)
+and [finite qualification report](zooglass/embedded/qualification.md), including
+service parity and freshness recovery. This completes the planned initial profile
+once accepted. Standalone deployment remains supported; no public library release
+is claimed.

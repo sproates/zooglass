@@ -1,5 +1,6 @@
 """The audited class and dependency boundary for the Java 25 packaging proof."""
 from hashlib import sha256
+import json
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -11,6 +12,8 @@ RUNTIME = ROOT.parent / "target/zooglass-runtime.jar"
 ARTIFACT = "zooglass-embedded-0.1.0-SNAPSHOT.jar"
 PROBE = "example.PackagingProbe"
 PROBE_CLASS = Path("classes") / (PROBE.replace(".", "/") + ".class")
+EXAMPLE = ROOT.parents[1] / "examples/embedded-orders"
+EXAMPLE_MAIN = "example.EmbeddedOrders"
 EXTERNAL = {
     "jackson-annotations-2.21.jar",
     "jackson-core-3.1.5.jar",
@@ -25,7 +28,20 @@ def probe_identity(directory):
     inputs = ["pom.xml", "classes.txt", "consumer/pom.xml", "consumer/PackagingProbe.java"]
     hashes = {name: sha256((ROOT / name).read_bytes()).hexdigest() for name in inputs}
     hashes["probe"] = sha256((directory / PROBE_CLASS).read_bytes()).hexdigest()
+    for name in ["pom.xml", "configuration.json", "publications.json"]:
+        hashes["example/" + name] = sha256((EXAMPLE / name).read_bytes()).hexdigest()
+    for path in sorted((EXAMPLE / "src").rglob("*.java")):
+        hashes["example/" + path.relative_to(EXAMPLE).as_posix()] = sha256(path.read_bytes()).hexdigest()
+    for path in sorted((directory / "example-classes").rglob("*")):
+        if path.is_file():
+            hashes[path.relative_to(directory).as_posix()] = sha256(path.read_bytes()).hexdigest()
     return hashes
+
+
+def check_preparation(directory):
+    recorded = json.loads((directory / "probe.json").read_text(encoding="utf-8"))
+    if recorded != probe_identity(directory):
+        raise ValueError("Consumer sources or classes changed; rerun explicit preparation")
 
 
 def approved_entries():

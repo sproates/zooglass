@@ -49,7 +49,8 @@ class EmbeddedPublicApiTests {
                 EmbeddedSnapshot.class, PublicationReceipt.class, PublicationReceipt.Stream.class,
                 PublicationReceipt.Target.class, PublicationReceipt.Field.class, EmbeddedConfigurationException.class,
                 RuntimeUnavailableException.class, RuntimeCloseException.class, RuntimeClosedException.class,
-                SnapshotProjectionException.class)) {
+                SnapshotProjectionException.class, EmbeddedSubscription.class, SubscriptionClosedException.class,
+                SubscriptionClosedException.Reason.class)) {
             admitted(api.getGenericSuperclass());
             for (Type contract : api.getGenericInterfaces()) admitted(contract);
             for (var method : api.getDeclaredMethods()) {

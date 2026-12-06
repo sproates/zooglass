@@ -1,9 +1,9 @@
 # Embedded JVM runtime
 
 Run ZooGlass inside a Java 25 application with the same reconciliation and storage
-implementation as the standalone service. This slice provides `open`, `publish`,
-`snapshot` and `close`. Pull subscriptions and the complete application walkthrough
-remain separate work in the [accepted design](../../docs/design/embedded-jvm-runtime.md).
+implementation as the standalone service. The API provides `open`, `publish`,
+`snapshot`, bounded pull subscriptions and `close`. The complete application
+walkthrough remains separate work in the [accepted design](../../docs/design/embedded-jvm-runtime.md).
 The artifact is locally prepared; it is not published to a public Maven repository.
 
 ## Use the API
@@ -20,8 +20,7 @@ try (var runtime = EmbeddedRuntime.open(configurationJson, EmbeddedOptions.memor
 
 Use `EmbeddedOptions.sqlite(Path.of("views.sqlite"), 8)` for an exclusively owned
 local database. The configuration's `storage` must match. The integer reserves
-an explicit subscription allowance (1–1,024); no subscription API is exposed in
-this slice. No application connection, executor or transaction is accepted.
+an explicit active subscription allowance (1–1,024). No application connection, executor or transaction is accepted.
 
 Configuration is expanded contract-version-2 JSON with static views, untracked
 sources and non-fact fields. Existing mapping, required contributions, priority,
@@ -30,6 +29,51 @@ be `disconnectOnOverflow`, with 2–65,536 queued messages and 1–67,108,864 by
 Profile validation finishes before timers or storage open. Tracked progress, fact
 fields, coalescing, protected stores and PostgreSQL/HA are outside this profile.
 See the [configuration guide](../docs/configuration.md) for shared policies.
+
+## Consume live snapshots
+
+Each subscription follows one exact view/entity. It starts with the current public
+snapshot, then receives subsequent changes in FIFO order. Baseline and listener
+registration are atomic, so an update cannot fall between them.
+
+```java
+try (var subscription = runtime.subscribe("summary", "order-1")) {
+    Optional<EmbeddedSnapshot> next = subscription.next(Duration.ofSeconds(5));
+    // Empty means timeout. Process a returned snapshot on your own thread.
+}
+```
+
+`next(Duration.ZERO)` polls. Positive durations wait against monotonic elapsed
+time. Negative durations and values too large to represent in nanoseconds are
+rejected. One thread may call `next` at a time; a second concurrent reader fails
+immediately with `IllegalStateException`. Interruption throws `InterruptedException`
+and leaves the subscription usable. The runtime creates no consumer threads and
+runs no application callback under its state lock.
+
+Each queue is bounded by the configured message count and encoded UTF-8 bytes.
+An oversized baseline fails opening without retaining a listener or consuming an
+active slot. Unknown views raise `IllegalArgumentException`; reaching the active
+subscription limit raises `IllegalStateException`. A baseline projection failure
+raises `SnapshotProjectionException` without failing the runtime. Closing a handle
+releases its slot, and a failed handle also releases it automatically.
+
+A terminal handle discards queued snapshots and wakes waiting readers.
+`SubscriptionClosedException.reason()` reports the first reason, unchanged by
+later failures or repeated closure:
+
+| Reason | Meaning |
+| --- | --- |
+| `CLOSED` | The application closed this handle. |
+| `RUNTIME_CLOSED` | Runtime shutdown terminated the handle. |
+| `RUNTIME_FAILED` | Processing or autonomous freshness failed. Close and reopen the runtime. |
+| `OVERFLOW` | The pending queue exceeded its count or byte budget. |
+| `SNAPSHOT_TOO_LARGE` | One encoded snapshot exceeded the byte budget. |
+| `PROJECTION_FAILED` | An update could not be projected or encoded. |
+
+After a local queue or projection failure, open a new handle for current state.
+This is a live state feed, not durable event replay. A snapshot already dequeued
+may still be processed after close; no later snapshot can be claimed. Queue limits
+do not bound retained runtime state or snapshots held by application code.
 
 ## Outcomes and ownership
 

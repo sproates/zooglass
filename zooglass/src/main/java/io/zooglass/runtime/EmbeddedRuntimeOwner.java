@@ -3,11 +3,13 @@ package io.zooglass.runtime;
 import io.zooglass.api.ViewSnapshot;
 import io.zooglass.embedded.EmbeddedOptions;
 import io.zooglass.embedded.EmbeddedSnapshot;
+import io.zooglass.embedded.EmbeddedSubscription;
 import io.zooglass.embedded.PublicationReceipt;
 import io.zooglass.embedded.RuntimeCloseException;
 import io.zooglass.embedded.RuntimeClosedException;
 import io.zooglass.embedded.RuntimeUnavailableException;
 import io.zooglass.embedded.SnapshotProjectionException;
+import io.zooglass.embedded.SubscriptionClosedException.Reason;
 
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
@@ -20,28 +22,35 @@ public final class EmbeddedRuntimeOwner implements AutoCloseable {
 
     private final ViewCoordinator coordinator;
     private final OwnedAlarms alarms;
+    private final EmbeddedSubscriptions subscriptions;
     private State state = State.OPEN;
     private Throwable failure;
     private RuntimeCloseException closeFailure;
 
-    private EmbeddedRuntimeOwner(ViewCoordinator coordinator, OwnedAlarms alarms) {
+    private EmbeddedRuntimeOwner(ViewCoordinator coordinator, OwnedAlarms alarms, int capacity) {
         this.coordinator = coordinator;
         this.alarms = alarms;
+        this.subscriptions = new EmbeddedSubscriptions(coordinator, capacity);
     }
 
     public static EmbeddedRuntimeOwner open(String document, EmbeddedOptions options) {
         var configuration = EmbeddedProfile.validate(document, options);
         String database = options.database() == null ? "" : options.database().toString();
         return open(configuration, database, ReceiptClock.SYSTEM,
-                configuration.tracksAge() ? new SystemAlarmScheduler() : null);
+                configuration.tracksAge() ? new SystemAlarmScheduler() : null, options.maxSubscriptions());
     }
 
     static EmbeddedRuntimeOwner open(
             RuntimeConfiguration configuration, String database, ReceiptClock clock, AlarmScheduler driver) {
+        return open(configuration, database, clock, driver, 1);
+    }
+
+    static EmbeddedRuntimeOwner open(RuntimeConfiguration configuration, String database,
+            ReceiptClock clock, AlarmScheduler driver, int capacity) {
         var alarms = driver == null ? null : new OwnedAlarms(driver);
         try {
             var coordinator = new ViewCoordinator(configuration, database, clock, null, () -> alarms);
-            var owner = new EmbeddedRuntimeOwner(coordinator, alarms);
+            var owner = new EmbeddedRuntimeOwner(coordinator, alarms, capacity);
             if (alarms != null) alarms.started.complete(owner);
             return owner;
         } catch (RuntimeException | Error problem) {
@@ -73,25 +82,44 @@ public final class EmbeddedRuntimeOwner implements AutoCloseable {
 
     public Optional<EmbeddedSnapshot> snapshot(String viewId, String entityId) {
         synchronized (coordinator) {
-            requireOpen();
-            if (viewId == null || viewId.isBlank() || entityId == null || entityId.isBlank()) {
-                throw new IllegalArgumentException("View and entity identifiers are required");
-            }
-            StoredJson.requireUnicode(viewId);
-            StoredJson.requireUnicode(entityId);
-            Optional<ViewSnapshot> projected;
-            try {
-                projected = coordinator.projectedSnapshot(viewId, entityId);
-            } catch (ViewCoordinator.SnapshotProjectionFailure problem) {
-                throw new SnapshotProjectionException(problem);
-            } catch (RuntimeException | Error problem) {
-                throw fail(problem);
-            }
-            try {
-                return projected.map(EmbeddedValues::snapshot);
-            } catch (RuntimeException problem) {
-                throw new SnapshotProjectionException(problem);
-            }
+            requireResource(viewId, entityId);
+            return read(viewId, entityId);
+        }
+    }
+
+    public EmbeddedSubscription subscribe(String viewId, String entityId) {
+        synchronized (coordinator) {
+            requireResource(viewId, entityId);
+            if (!coordinator.containsView(viewId)) throw new IllegalArgumentException("Unknown view");
+            subscriptions.requireSlot();
+            // Reading can expire retained values. Existing listeners see expiry before this baseline.
+            var baseline = read(viewId, entityId).orElseThrow();
+            return subscriptions.open(baseline);
+        }
+    }
+
+    private void requireResource(String viewId, String entityId) {
+        requireOpen();
+        if (viewId == null || viewId.isBlank() || entityId == null || entityId.isBlank()) {
+            throw new IllegalArgumentException("View and entity identifiers are required");
+        }
+        StoredJson.requireUnicode(viewId);
+        StoredJson.requireUnicode(entityId);
+    }
+
+    private Optional<EmbeddedSnapshot> read(String viewId, String entityId) {
+        Optional<ViewSnapshot> projected;
+        try {
+            projected = coordinator.projectedSnapshot(viewId, entityId);
+        } catch (ViewCoordinator.SnapshotProjectionFailure problem) {
+            throw new SnapshotProjectionException(problem);
+        } catch (RuntimeException | Error problem) {
+            throw fail(problem);
+        }
+        try {
+            return projected.map(EmbeddedValues::snapshot);
+        } catch (RuntimeException problem) {
+            throw new SnapshotProjectionException(problem);
         }
     }
 
@@ -109,6 +137,7 @@ public final class EmbeddedRuntimeOwner implements AutoCloseable {
     private void markFailed(Throwable problem) {
         state = State.FAILED;
         failure = problem;
+        subscriptions.terminateAll(Reason.RUNTIME_FAILED);
     }
 
     private void alarm(Runnable wake) {
@@ -134,6 +163,7 @@ public final class EmbeddedRuntimeOwner implements AutoCloseable {
                 return;
             }
             state = State.CLOSING;
+            subscriptions.terminateAll(Reason.RUNTIME_CLOSED);
             try {
                 coordinator.close();
             } catch (RuntimeException | Error cleanup) {

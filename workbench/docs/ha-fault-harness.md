@@ -78,9 +78,11 @@ configuration, bounded barriers, expectations and access mode. Each case has a
 | 14   | Stable origin, protected          | Protected | Proxy        | Fresh admission, stale-health refusal, denied renewal, probe/TLS rejection and backend recovery            |
 
 Case 14 waits for restored proxy probes to report the active owner as UP with
-HTTP 200 and the standby as DOWN with HTTP 503 before testing a new untrusted TLS
-connection. A reachable proxy port or one successful snapshot alone does not
-establish that the reloaded backend health state has converged.
+HTTP 200 and the standby as DOWN with HTTP 503 after releasing forced stale health,
+before opening the protected WebSocket, and again after restoring probe settings.
+A reachable proxy port or one successful snapshot alone does not establish that
+backend health has converged. Recorded routing, protected-baseline and revoked-access
+milestones distinguish setup failures from later renewal/publication failures.
 
 Case 10 deliberately uses protected access to exercise an actual candidate tenant
 mismatch. Case 13 selects `coalesceLatestState`; the other cases select

@@ -1,9 +1,9 @@
 # Embedding ZooGlass in an existing JVM service
 
 Status: accepted in PR #279, 6 December 2026. PR #280 delivered packaging.
-The [facade slice](../../zooglass/embedded/README.md), pending merge, implements
-publish/read and owned memory/SQLite lifecycle. Subscriptions and the application
-walkthrough remain planned. Public package release is separate work.
+PR #281 delivered publish/read and owned memory/SQLite lifecycle. The
+[subscription slice](../../zooglass/embedded/README.md), pending merge, implements
+bounded pull delivery. The application walkthrough remains planned. Public package release is separate work.
 
 ## Why provide a library?
 
@@ -54,19 +54,19 @@ caller admission and request limits. Use the
 compatibility, downtime and clock-rollback treatment. Recovery and freshness
 reconciliation finish before the first snapshot or subscription baseline.
 
-## Application API and planned subscriptions
+## Application API
 
 The supported namespace is `io.zooglass.embedded`. Its public signatures use only
 JDK types and immutable library values. They expose no Spring, Jackson, JDBC,
 coordinator, clock, executor or storage implementation objects.
 
 ```java
-// Publish/read/lifecycle are implemented; subscription signatures remain planned.
+// Implemented API; see the embedded guide for preparation and consumption.
 EmbeddedRuntime.open(String configurationJson, EmbeddedOptions options);
 
 PublicationReceipt runtime.publish(String publicationJson);
 Optional<EmbeddedSnapshot> runtime.snapshot(String viewId, String entityId);
-EmbeddedSubscription runtime.subscribe(String viewId, String entityId); // planned
+EmbeddedSubscription runtime.subscribe(String viewId, String entityId);
 void runtime.close(); // EmbeddedRuntime implements AutoCloseable
 
 Optional<EmbeddedSnapshot> subscription.next(Duration timeout) throws InterruptedException;
@@ -234,7 +234,7 @@ SQLite JDBC. The artifact supplies no logging backend.
 flowchart LR
     factory["ServiceRuntimeFactory.java"] -->|Spring settings / resources| core["ViewCoordinator.java + shared strategies/storage"]
     api["EmbeddedRuntime.java"] -->|strict input / owned lifecycle| core
-    api -->|bounded immutable snapshots| queue["EmbeddedSubscription.java (proposed)"]
+    api -->|bounded immutable snapshots| queue["EmbeddedSubscription.java"]
     timeline["TimelineRuntime.java"] -->|controlled internal clock / turns| core
     core -->|same compiled classes| service["Existing service + internal runtime classifier"]
     core -->|audited framework-free closure| jar["zooglass-embedded.jar"]

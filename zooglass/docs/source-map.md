@@ -17,7 +17,9 @@ Applications use the `embedded/` namespace for immutable values and ordinary Jav
 calls. Profile validation runs before resources open. The owner serialises calls,
 background expiry and state transitions on the same coordinator monitor; timer
 termination is joined outside that monitor. No network service is started.
-Subscriptions remain a separate planned slice.
+Subscriptions queue immutable public snapshots; application threads pull them
+without acquiring the coordinator monitor. Terminal handles release their slots
+and listeners while preserving the coordinator-to-queue lock order.
 
 ```mermaid
 flowchart LR
@@ -28,6 +30,9 @@ flowchart LR
   owner -->|detaches immutable results| values["runtime/EmbeddedValues.java"]
   values -->|public receipt and JSON envelope| results["embedded/PublicationReceipt.java + EmbeddedSnapshot.java"]
   owner -->|owns and joins freshness worker| alarms["runtime/SystemAlarmScheduler.java"]
+  owner -->|atomic baseline and registration| subscriptions["runtime/EmbeddedSubscriptions.java"]
+  subscriptions -->|projects matching updates| core
+  subscriptions -->|implements bounded FIFO and terminal reasons| handle["embedded/EmbeddedSubscription.java"]
 ```
 
 The [embedded guide](../embedded/README.md) documents supported calls, failure

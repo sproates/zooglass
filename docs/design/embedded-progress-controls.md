@@ -1,9 +1,11 @@
 # Progress controls in the embedded runtime
 
-Status: design accepted in PR #284; API implementation pending merge.
+Status: design accepted in PR #284; API delivered in PR #285.
+The final [consumer and qualification](../../examples/embedded-progress/README.md)
+slice is pending merge.
 Extension to the [accepted embedded design](embedded-jvm-runtime.md).
-The initial library is delivered through PR #283. Tracked sources remain unsupported
-until this extension is implemented and qualified.
+The initial library is delivered through PR #283. Tracked-source API support is delivered; the final finite consumer/parity evidence
+is recorded in the [qualification report](../../zooglass/embedded/qualification.md).
 
 ## Why extend the API?
 

@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch
 from zipfile import ZipFile
 
-from artifact import (ARTIFACT, EXAMPLE, EXAMPLE_MAIN, EXTERNAL, OUTPUT, PROBE, PROBE_CLASS, ROOT, approved_entries,
+from artifact import (ARTIFACT, EXAMPLE, EXAMPLE_MAIN, PROGRESS_EXAMPLE, PROGRESS_MAIN, EXTERNAL, OUTPUT, PROBE, PROBE_CLASS, ROOT, approved_entries,
                       check_archive, check_consumer, check_preparation)
 
 
@@ -48,6 +48,29 @@ class PackagingTest(unittest.TestCase):
             self.assertIn("FileAlreadyExistsException", repeated.stderr)
             self.assertEqual(database.read_bytes(), original)
 
+    def test_progress_application_across_processes(self):
+        check_preparation(OUTPUT)
+        check_archive(JAR, approved_entries())
+        check_consumer(LIBRARIES, JAR)
+        classpath = os.pathsep.join([str(OUTPUT / "progress-classes"), str(LIBRARIES / "*")])
+        with tempfile.TemporaryDirectory() as directory:
+            database = Path(directory) / "progress.sqlite"
+            command = ["java", "--enable-native-access=ALL-UNNAMED", "-cp", classpath,
+                       PROGRESS_MAIN, PROGRESS_EXAMPLE / "configuration.json",
+                       PROGRESS_EXAMPLE / "publications.json", PROGRESS_EXAMPLE / "controls.json", database]
+            missing = subprocess.run([*command, "reopen"], capture_output=True, text=True, timeout=60)
+            self.assertNotEqual(missing.returncode, 0)
+            self.assertFalse(database.exists(), "Reopen must not initialise missing state")
+            for mode in ["create", "reopen"]:
+                result = subprocess.run([*command, mode], capture_output=True, text=True, timeout=60)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertIn("Embedded progress " + mode + " passed", result.stdout)
+            original = database.read_bytes()
+            repeated = subprocess.run([*command, "create"], capture_output=True, text=True, timeout=60)
+            self.assertNotEqual(repeated.returncode, 0)
+            self.assertIn("FileAlreadyExistsException", repeated.stderr)
+            self.assertEqual(database.read_bytes(), original)
+
     def test_prepared_consumer(self):
         check_archive(JAR, approved_entries())
         check_consumer(LIBRARIES, JAR)
@@ -70,7 +93,7 @@ class PackagingTest(unittest.TestCase):
             prepared = Path(directory) / "prepared"
             prepared.mkdir()
             shutil.copyfile(OUTPUT / "probe.json", prepared / "probe.json")
-            for name in ["classes", "example-classes"]:
+            for name in ["classes", "example-classes", "progress-classes"]:
                 shutil.copytree(OUTPUT / name, prepared / name)
             main = prepared / "example-classes" / (EXAMPLE_MAIN.replace(".", "/") + ".class")
             original = main.read_bytes()
@@ -84,6 +107,27 @@ class PackagingTest(unittest.TestCase):
             shutil.copytree(EXAMPLE, example)
             (example / "publications.json").write_text("[]", encoding="utf-8")
             with patch("artifact.EXAMPLE", example):
+                with self.assertRaisesRegex(ValueError, "rerun explicit preparation"):
+                    check_preparation(prepared)
+
+    def test_rejects_stale_progress_classes_and_controls(self):
+        with tempfile.TemporaryDirectory() as directory:
+            prepared = Path(directory) / "prepared"
+            prepared.mkdir()
+            shutil.copyfile(OUTPUT / "probe.json", prepared / "probe.json")
+            for name in ["classes", "example-classes", "progress-classes"]:
+                shutil.copytree(OUTPUT / name, prepared / name)
+            main = prepared / "progress-classes" / (PROGRESS_MAIN.replace(".", "/") + ".class")
+            original = main.read_bytes()
+            main.write_bytes(original + b"changed")
+            with self.assertRaisesRegex(ValueError, "rerun explicit preparation"):
+                check_preparation(prepared)
+            main.write_bytes(original)
+            check_preparation(prepared)
+            example = Path(directory) / "progress"
+            shutil.copytree(PROGRESS_EXAMPLE, example)
+            (example / "controls.json").write_text("[]", encoding="utf-8")
+            with patch("artifact.PROGRESS_EXAMPLE", example):
                 with self.assertRaisesRegex(ValueError, "rerun explicit preparation"):
                     check_preparation(prepared)
 

@@ -1,0 +1,72 @@
+[
+  {
+    "sourceId": "fleet",
+    "epoch": "v1",
+    "sourceEntityId": "car-gap",
+    "publicationSequence": 40,
+    "type": "position",
+    "payload": {
+      "speed": 40
+    }
+  },
+  {
+    "sourceId": "fleet",
+    "epoch": "v1",
+    "sourceEntityId": "car-gap",
+    "publicationSequence": 42,
+    "type": "position",
+    "payload": {
+      "speed": 42
+    }
+  },
+  {
+    "sourceId": "fleet",
+    "epoch": "v1",
+    "sourceEntityId": "car-gap",
+    "publicationSequence": 41,
+    "type": "position",
+    "payload": {
+      "speed": 41
+    }
+  },
+  {
+    "sourceId": "fleet",
+    "epoch": "v1",
+    "sourceEntityId": "car-complete",
+    "publicationSequence": 40,
+    "type": "position",
+    "payload": {
+      "speed": 40
+    }
+  },
+  {
+    "sourceId": "fleet",
+    "epoch": "v1",
+    "sourceEntityId": "car-complete",
+    "publicationSequence": 41,
+    "type": "position",
+    "payload": {
+      "speed": 41
+    }
+  },
+  {
+    "sourceId": "fleet",
+    "epoch": "v1",
+    "sourceEntityId": "car-complete",
+    "publicationSequence": 42,
+    "type": "position",
+    "payload": {
+      "speed": 42
+    }
+  },
+  {
+    "sourceId": "depot",
+    "epoch": "v1",
+    "sourceEntityId": "car-complete",
+    "publicationSequence": 40,
+    "type": "position",
+    "payload": {
+      "speed": 7
+    }
+  }
+]

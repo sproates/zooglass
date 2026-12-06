@@ -1,0 +1,20 @@
+[
+  {
+    "sourceId": "fleet",
+    "epoch": "v1",
+    "sourceEntityId": "car-gap",
+    "throughSequence": 42
+  },
+  {
+    "sourceId": "fleet",
+    "epoch": "v1",
+    "sourceEntityId": "car-complete",
+    "throughSequence": 42
+  },
+  {
+    "sourceId": "depot",
+    "epoch": "v1",
+    "sourceEntityId": "car-complete",
+    "throughSequence": 40
+  }
+]

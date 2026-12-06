@@ -14,6 +14,8 @@ PROBE = "example.PackagingProbe"
 PROBE_CLASS = Path("classes") / (PROBE.replace(".", "/") + ".class")
 EXAMPLE = ROOT.parents[1] / "examples/embedded-orders"
 EXAMPLE_MAIN = "example.EmbeddedOrders"
+PROGRESS_EXAMPLE = ROOT.parents[1] / "examples/embedded-progress"
+PROGRESS_MAIN = "example.EmbeddedProgress"
 EXTERNAL = {
     "jackson-annotations-2.21.jar",
     "jackson-core-3.1.5.jar",
@@ -28,13 +30,16 @@ def probe_identity(directory):
     inputs = ["pom.xml", "classes.txt", "consumer/pom.xml", "consumer/PackagingProbe.java"]
     hashes = {name: sha256((ROOT / name).read_bytes()).hexdigest() for name in inputs}
     hashes["probe"] = sha256((directory / PROBE_CLASS).read_bytes()).hexdigest()
-    for name in ["pom.xml", "configuration.json", "publications.json"]:
-        hashes["example/" + name] = sha256((EXAMPLE / name).read_bytes()).hexdigest()
-    for path in sorted((EXAMPLE / "src").rglob("*.java")):
-        hashes["example/" + path.relative_to(EXAMPLE).as_posix()] = sha256(path.read_bytes()).hexdigest()
-    for path in sorted((directory / "example-classes").rglob("*")):
-        if path.is_file():
-            hashes[path.relative_to(directory).as_posix()] = sha256(path.read_bytes()).hexdigest()
+    for example, prefix, classes, fixtures in [
+            (EXAMPLE, "example", "example-classes", ["configuration.json", "publications.json"]),
+            (PROGRESS_EXAMPLE, "progress", "progress-classes", ["configuration.json", "publications.json", "controls.json"])]:
+        for name in ["pom.xml", *fixtures]:
+            hashes[prefix + "/" + name] = sha256((example / name).read_bytes()).hexdigest()
+        for path in sorted((example / "src").rglob("*.java")):
+            hashes[prefix + "/" + path.relative_to(example).as_posix()] = sha256(path.read_bytes()).hexdigest()
+        for path in sorted((directory / classes).rglob("*")):
+            if path.is_file():
+                hashes[path.relative_to(directory).as_posix()] = sha256(path.read_bytes()).hexdigest()
     return hashes
 
 

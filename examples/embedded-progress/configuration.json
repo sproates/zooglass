@@ -1,0 +1,62 @@
+{
+  "contractVersion": 2,
+  "storage": "sqlite",
+  "maxStreams": 10,
+  "identityWindow": 20,
+  "maxHistoryEntries": 20,
+  "delivery": {
+    "slowClient": "disconnectOnOverflow",
+    "maxQueuedMessages": 16,
+    "maxQueuedBytes": 65536
+  },
+  "sources": [
+    {
+      "id": "fleet",
+      "epoch": "v1",
+      "progress": {
+        "mode": "contiguousSequence",
+        "startSequence": 40,
+        "maxReceivedRanges": 8,
+        "maxMissingRanges": 8
+      }
+    },
+    {
+      "id": "depot",
+      "epoch": "v1",
+      "progress": {
+        "mode": "contiguousSequence",
+        "startSequence": 40,
+        "maxReceivedRanges": 8,
+        "maxMissingRanges": 8
+      }
+    }
+  ],
+  "views": [
+    {
+      "id": "positions",
+      "fields": {
+        "accept": {
+          "sourceId": "fleet",
+          "type": "position",
+          "mode": "historyBySequence",
+          "late": {
+            "mode": "acceptLate"
+          }
+        },
+        "reject": {
+          "sourceId": "fleet",
+          "type": "position",
+          "mode": "historyBySequence",
+          "late": {
+            "mode": "rejectBehindWatermark"
+          }
+        },
+        "depot": {
+          "sourceId": "depot",
+          "type": "position",
+          "mode": "latestBySequence"
+        }
+      }
+    }
+  ]
+}

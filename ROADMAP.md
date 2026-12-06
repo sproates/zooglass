@@ -1,6 +1,6 @@
 # ZooGlass roadmap
 
-Last reviewed: 4 December 2026.
+Last reviewed: 6 December 2026.
 
 We are building configurable ways to maintain useful live views when events
 arrive late, go missing, conflict or are corrected, and when services or clients
@@ -170,3 +170,13 @@ selected the official Java client in PR #243 after finite local API checks.
 The [Java publication boundary](clients/java/README.md) merged in PR #244. The first Kafka journal/consumer proof covers an observed runtime
 commit followed by adapter process death, held field rejection and checkpoint-reset
 refusal. Later evidence through PR #255 closes the bounded Kafka acceptance programme.
+
+
+## Proposed embedded JVM runtime
+
+The [embedded library design](docs/design/embedded-jvm-runtime.md) proposes running
+ZooGlass inside an existing Java application, using the same reconciliation code
+as the service. The first profile is Java 25, one trusted owner, memory or local
+SQLite, static configuration and bounded pull subscriptions. The design is under
+review; the library is not delivered. Four bounded implementation slices are
+proposed after design acceptance. Standalone deployment remains supported.

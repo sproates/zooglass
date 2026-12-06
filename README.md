@@ -211,3 +211,6 @@ with owned memory or local SQLite storage. The [orders and payments example](exa
 shows adoption, and the [qualification report](zooglass/embedded/qualification.md)
 records evidence and limits. The artifact is locally prepared, not publicly released. Standalone deployment remains
 available.
+
+The [embedded progress-control proposal](docs/design/embedded-progress-controls.md)
+describes tracked-source support as a separate extension; it is not implemented yet.

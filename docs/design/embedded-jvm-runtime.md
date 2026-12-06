@@ -3,7 +3,11 @@
 Status: accepted in PR #279, 6 December 2026. PR #280 delivered packaging.
 PR #281 delivered publish/read and owned memory/SQLite lifecycle; PR #282 delivered
 bounded pull subscriptions. The final [application walkthrough](../../examples/embedded-orders/README.md)
-and [qualification report](../../zooglass/embedded/qualification.md) are pending merge. Public package release is separate work.
+and [qualification report](../../zooglass/embedded/qualification.md) were delivered in PR #283.
+Public package release is separate work.
+
+[Embedded progress controls](embedded-progress-controls.md) proposes the next bounded
+extension. It does not change the implemented profile until accepted and delivered.
 
 ## Why provide a library?
 

@@ -72,6 +72,12 @@ observer policies are described in the [external-viewer guide](external-viewers.
   refusal, readiness gating and timeout, and launcher/host cleanup separation.
 - `test/browser/bridge-replacement.test.ts` uses a deliberately delayed client to
   prove that an old command completion and receipt cannot contaminate its replacement.
+  Its test scope observes pending assertions immediately, attempts both browser
+  and host cleanup, and reports the test-body failure first, retaining pending
+  command and cleanup errors alongside it.
+  `test/browser/replacement-test-scope.test.ts` checks those failure paths without
+  launching a browser. This improves diagnosis; it does not establish the cause
+  of a past control-connection failure.
 - Existing owned-browser, fault, recovery and resource checks retain their separate
   coverage. Automated map tests use local tiles.
 

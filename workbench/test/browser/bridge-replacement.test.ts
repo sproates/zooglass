@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { startApplicationHost } from "../../src/browser/browser-host.js";
 import { launchOwnedBrowser } from "../../src/browser/owned-browser.js";
+import { ReplacementTestScope } from "./support/replacement-test-scope.js";
 import { state, signal } from "./support/view-peer.js";
 
 test(
@@ -45,7 +46,8 @@ test(
       },
     });
     let browser: Awaited<ReturnType<typeof launchOwnedBrowser>> | undefined;
-    try {
+    const scope = new ReplacementTestScope();
+    await scope.run(async () => {
       const first = await host.replaceRun("http://127.0.0.1:1");
       browser = await launchOwnedBrowser(host.pageUrl, {
         headless: true,
@@ -53,21 +55,29 @@ test(
       });
       const page = browser.page;
       await first.waitForReady(signal());
-      const abandoned = assert.rejects(
-        first.executor.execute(state("connected"), signal()),
+      const abandoned = scope.observe(
+        assert.rejects(first.executor.execute(state("connected"), signal())),
       );
-      await page.waitForFunction("typeof clients[0].complete === 'function'");
+      await page.waitForFunction(
+        "typeof clients[0].complete === 'function'",
+        undefined,
+        { timeout: 2_000 },
+      );
       const next = await host.replaceRun("http://127.0.0.1:1");
       await next.waitForReady(signal());
-      await abandoned;
+      await abandoned.wait();
       assert.equal(await page.evaluate("clients[0].closed"), true);
       let completed = false;
-      const command = next.executor
-        .execute(state("connected"), signal())
-        .then(() => {
+      const command = scope.observe(
+        next.executor.execute(state("connected"), signal()).then(() => {
           completed = true;
-        });
-      await page.waitForFunction("typeof clients[1].complete === 'function'");
+        }),
+      );
+      await page.waitForFunction(
+        "typeof clients[1].complete === 'function'",
+        undefined,
+        { timeout: 2_000 },
+      );
       await page.evaluate(`clients[0].complete(99);
       clients[0].report({ type: 'observation', event: 'opened', connectionGeneration: 99, observationIndex: 99 });
       clients[1].report({ type: 'observation', event: 'opened', connectionGeneration: 1, observationIndex: 1 });`);
@@ -77,11 +87,8 @@ test(
       assert.equal(next.signal.aborted, false);
       assert.equal(completed, false);
       await page.evaluate("clients[1].complete(1)");
-      await command;
+      await command.wait();
       assert.equal(completed, true);
-    } finally {
-      await browser?.close();
-      await host.close();
-    }
+    }, [() => browser?.close(), () => host.close()]);
   },
 );

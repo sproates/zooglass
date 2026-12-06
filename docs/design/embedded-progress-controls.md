@@ -53,7 +53,9 @@ representation or renaming an existing API. Copy `changedViews` defensively. The
 record mirrors `ProgressOutcome`: `kind` is `watermark`; malformed input has null
 stream, boundary and version, with an empty changed-view list. A parsed rejection
 retains its stream and boundary and the shared coordinator's current version.
-There are no per-target or per-field outcomes on a control receipt.
+A syntactically valid boundary below the configured `startSequence` returns
+`invalidProgress` with that current version, unlike malformed input. Test both
+cases explicitly. There are no per-target or per-field outcomes on a control receipt.
 
 | Result | Contract |
 | --- | --- |

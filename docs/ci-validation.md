@@ -86,8 +86,12 @@ Manual runs report `manual-validation` and cannot satisfy the required PR check.
 The [provenance assessment](ci-result-provenance.md) records why a separate
 commit-status publisher was rejected as the replacement gate. Read-only probes
 remain available for diagnosis. No status publisher or protection migration is
-part of this approach. Hosted main-text-edit qualification remains pending until
-the workflow change is merged and exercised with a disposable PR.
+part of this approach. Hosted [PR #273](https://github.com/sproates/zooglass/pull/273)
+verified that a title-only edit on an unchanged documentation PR triggered fresh
+native policy/link checks and a successful required gate. The PR became blocked
+once the new run appeared and returned to clean after it passed. GitHub event
+processing is asynchronous: the immediate post-edit read still showed the old
+state. This is not an instantaneous invalidation guarantee.
 
 Before pushing an exception-handling change, include existing storage, access,
 request-error and cleanup tests around that boundary, not just its new tests.

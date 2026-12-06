@@ -274,12 +274,22 @@ This gives up the earlier zero-runner metadata goal and can repeat expensive sui
 for a PR with code changes. This trade-off is explicit in the selected approach. It is not a claim that GitHub validates arbitrary concurrent PRs
 atomically; it avoids introducing the separate stale commit-status authority.
 
-Event/concurrency regression tests cover the routing policy. Hosted qualification
-is pending: after merge, exercise a green disposable PR followed by a title/body
-edit and verify the fresh native gate. Retargeting and newer failures/reruns must
-continue to use native validation. Retain read-only
-permissions for forks and do not merge the disposable proof PRs. Do not enable a
-reporter while investigating cheaper alternatives.
+Event/concurrency regression tests cover the routing policy, including main text
+edits with shortcut source names and combined text/non-main retargeting. Hosted
+[PR #273](https://github.com/sproates/zooglass/pull/273) qualified the main text-edit
+path after [PR #272](https://github.com/sproates/zooglass/pull/272) merged.
+Initial run `47623241971` passed. A title-only edit triggered run `47623323898`:
+policy tests, selection, documentation checks and the native gate ran and passed
+again, while unrelated suites skipped. Head, base and synthetic merge SHA remained
+unchanged. The PR was clean before, blocked with the new gate running, and clean
+afterwards. It closed without merging.
+
+The immediate post-edit read still showed the previous clean state before the
+new run appeared. This demonstrates GitHub's asynchronous event handling, not
+instantaneous invalidation. Required protection remained strict with
+`validation-gate` from GitHub Actions app `15368`. No status publisher or protection
+migration was introduced. The earlier publication/collision experiments remain
+historical investigation, not prerequisites for this selected native repair.
 
 ## Earlier publisher proposal — blocked
 

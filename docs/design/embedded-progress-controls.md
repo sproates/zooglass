@@ -2,7 +2,7 @@
 
 Status: design accepted in PR #284; API delivered in PR #285.
 The final [consumer and qualification](../../examples/embedded-progress/README.md)
-slice is pending merge.
+slice was delivered in PR #286.
 Extension to the [accepted embedded design](embedded-jvm-runtime.md).
 The initial library is delivered through PR #283. Tracked-source API support is delivered; the final finite consumer/parity evidence
 is recorded in the [qualification report](../../zooglass/embedded/qualification.md).

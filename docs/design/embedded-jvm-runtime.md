@@ -7,8 +7,7 @@ and [qualification report](../../zooglass/embedded/qualification.md) were delive
 Public package release is separate work.
 
 [Embedded progress controls](embedded-progress-controls.md) extends this initial
-profile. The API was delivered in PR #285; its final consumer qualification is
-pending merge. The initial-profile exclusions below describe the original scope.
+profile. The API was delivered in PR #285 and its final consumer qualification in PR #286. The initial-profile exclusions below describe the original scope.
 
 ## Why provide a library?
 
@@ -298,3 +297,6 @@ The programme ends with that supported profile, ordinary consumer example, passi
 qualification and readable guide. HA, protected embedded tenants, callbacks,
 coalescing, progress/facts, dynamic views, Spring convenience wrappers and other
 JVM versions remain separately scoped extensions. They are not hidden fifth slices.
+
+[Embedded facts and retirement](embedded-fact-controls.md) proposes the next
+profile extension. Fact fields remain excluded until that implementation lands.

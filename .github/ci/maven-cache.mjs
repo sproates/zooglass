@@ -49,7 +49,7 @@ export function warm(
   }
   const goal =
     "org.apache.maven.plugins:maven-dependency-plugin:3.9.0:go-offline";
-  // Resolve the reactor's external dependencies without installing its client
+  // Resolve the adapter reactors' external dependencies without installing their client
   // artifact. The runtime classifier is deliberately not part of this warm set.
   const requests = [
     ["--batch-mode", goal],
@@ -57,6 +57,13 @@ export function warm(
       "--batch-mode",
       "-f",
       "../adapters/kafka/preparation/pom.xml",
+      goal,
+      "-DexcludeReactor=true",
+    ],
+    [
+      "--batch-mode",
+      "-f",
+      "../adapters/rabbitmq/preparation/pom.xml",
       goal,
       "-DexcludeReactor=true",
     ],

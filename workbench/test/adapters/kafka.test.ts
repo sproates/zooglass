@@ -22,7 +22,7 @@ import {
 } from "./kafka-support.js";
 
 test(
-  "Kafka journal and mapping contracts consume prepared classes",
+  "Kafka journal, mapping and fixture contracts consume prepared classes",
   { timeout: 60000 },
   async () => {
     await execute("python3", [join(root, "artifacts.py"), "--check"]);
@@ -34,6 +34,7 @@ test(
       /Kafka admission process-death boundary passed/,
     );
     assert.match((await java("MappingContractTest", [])).stdout, /passed/i);
+    assert.match((await java("TopicReadinessTest", [])).stdout, /passed/i);
   },
 );
 

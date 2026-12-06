@@ -125,6 +125,10 @@ These are stopped-run identity checks, not atomic fencing against concurrent bro
 administration. A nonzero start is an explicit incomplete-history boundary; it does
 not establish that a resulting view contains all prior business facts.
 
+The test-only broker fixture allows up to five seconds for newly created topic
+metadata to become visible. It retries only unknown-topic responses; other errors
+fail immediately. Topic identity and continuity assertions remain unchanged.
+
 ### Checkpoint interruption and recovery
 
 The [checkpoint proof](../../workbench/test/adapters/kafka-checkpoint.test.ts) uses

@@ -377,6 +377,11 @@ flowchart TB
   outcome["PublicationOutcome.java<br/>Structured source result"]
   coordinator["ViewCoordinator.java<br/>Admit, stage and install"]
   config["RuntimeConfiguration.java<br/>Decode startup definitions"]
+  serviceFactory["ServiceRuntimeFactory.java<br/>Spring resources, settings and lifecycle"]
+  serviceJson["ServiceJsonConfiguration.java<br/>HTTP JSON configuration"]
+  serviceFactory -->|loads and validates| config
+  serviceFactory -->|constructs and closes| coordinator
+  serviceJson -->|uses shared wrapped output constraints| storedJson
   configValidation["ConfigurationValidation.java<br/>References and strategy compatibility"]
   bound["BoundView.java<br/>Bind resolvers, updates and selectors"]
   entitySelection["strategy/identity/EntityStrategySelection.java"]

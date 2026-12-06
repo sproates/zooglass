@@ -200,6 +200,6 @@ class RuntimeConfigurationTests {
     }
 
     private RuntimeConfiguration load(Path path) {
-        return RuntimeConfiguration.load(new DefaultResourceLoader(), path.toUri().toString());
+        return ServiceRuntimeFactory.load(new DefaultResourceLoader(), path.toUri().toString());
     }
 }

@@ -107,6 +107,6 @@ class ProgressConfigurationTests {
     private RuntimeConfiguration load(ObjectNode config) throws Exception {
         Path file = directory.resolve("config.json");
         Files.writeString(file, config.toString());
-        return RuntimeConfiguration.load(new DefaultResourceLoader(), file.toUri().toString());
+        return ServiceRuntimeFactory.load(new DefaultResourceLoader(), file.toUri().toString());
     }
 }

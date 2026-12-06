@@ -172,11 +172,13 @@ commit followed by adapter process death, held field rejection and checkpoint-re
 refusal. Later evidence through PR #255 closes the bounded Kafka acceptance programme.
 
 
-## Proposed embedded JVM runtime
+## Embedded JVM runtime design and packaging
 
-The [embedded library design](docs/design/embedded-jvm-runtime.md) proposes running
+The [embedded library design](docs/design/embedded-jvm-runtime.md), accepted in PR #279, describes running
 ZooGlass inside an existing Java application, using the same reconciliation code
 as the service. The first profile is Java 25, one trusted owner, memory or local
-SQLite, static configuration and bounded pull subscriptions. The design is under
-review; the library is not delivered. Four bounded implementation slices are
-proposed after design acceptance. Standalone deployment remains supported.
+SQLite, static configuration and bounded pull subscriptions. The first slice provides an
+[audited artifact and isolated consumer proof](zooglass/embedded/README.md), pending
+acceptance. The supported facade, subscriptions and application example are still
+to follow in the remaining three slices. Standalone deployment remains supported;
+no public library release is claimed.

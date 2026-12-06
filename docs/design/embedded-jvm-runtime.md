@@ -1,8 +1,9 @@
 # Embedding ZooGlass in an existing JVM service
 
-Status: proposed design, 6 December 2026. The API and artifact below are not yet
-available. Acceptance of this design authorises planning the four delivery slices;
-implementation and release status will be recorded separately.
+Status: accepted in PR #279, 6 December 2026. The supported API below is not yet
+available. The [packaging proof](../../zooglass/embedded/README.md) is the first
+implementation slice, pending acceptance; facade and subscription work follow
+separately. Public package release is not part of this slice.
 
 ## Why provide a library?
 

@@ -1,16 +1,11 @@
 package io.zooglass.runtime;
 
-import org.springframework.boot.jackson.autoconfigure.JsonFactoryBuilderCustomizer;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-
 import tools.jackson.core.StreamReadConstraints;
 import tools.jackson.core.StreamWriteConstraints;
 import tools.jackson.core.json.JsonFactory;
 import tools.jackson.databind.JsonNode;
 
 /** JSON that retains its content when persisted as UTF-8, including inside runtime envelopes. */
-@Configuration(proxyBeanMethods = false)
 class StoredJson {
     // Storage rows, HTTP snapshots and live notifications wrap accepted source values.
     private static final int WRAPPED_DEPTH =
@@ -29,9 +24,8 @@ class StoredJson {
                 .build();
     }
 
-    @Bean
-    JsonFactoryBuilderCustomizer snapshotOutputDepth() {
-        return builder -> builder.streamWriteConstraints(OUTPUT);
+    static StreamWriteConstraints outputConstraints() {
+        return OUTPUT;
     }
 
     static void validateStrings(JsonNode node) {

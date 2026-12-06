@@ -22,7 +22,7 @@ class EntityMappingTests {
 
     static RuntimeConfiguration configuration(String storage) {
         var config =
-                RuntimeConfiguration.load(
+                ServiceRuntimeFactory.load(
                         new DefaultResourceLoader(), "classpath:mapped-views-test.json");
         return new RuntimeConfiguration(2, storage, 10, 10, 3, config.sources(), config.views());
     }

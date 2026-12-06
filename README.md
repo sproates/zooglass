@@ -204,6 +204,7 @@ interruption/recovery and a [support matrix](examples/mixed-orders/support.md).
 This completes acceptance for the documented bounded upstream profiles.
 
 
-The [proposed embedded JVM library](docs/design/embedded-jvm-runtime.md) would let
-Java applications run ZooGlass in-process. This is a design under review, not an
-available library; standalone service deployment remains the supported entry point.
+The [accepted embedded JVM design](docs/design/embedded-jvm-runtime.md) describes
+running ZooGlass in-process. Its first slice is a
+[framework-free packaging proof](zooglass/embedded/README.md); the supported library
+API is not available yet. Standalone deployment remains the supported entry point.

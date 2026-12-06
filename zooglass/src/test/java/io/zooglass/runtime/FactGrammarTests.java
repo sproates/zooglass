@@ -70,7 +70,7 @@ class FactGrammarTests {
         Files.writeString(file, JSON.writeValueAsString(document));
         assertThatThrownBy(
                         () ->
-                                RuntimeConfiguration.load(
+                                ServiceRuntimeFactory.load(
                                         new DefaultResourceLoader(), file.toUri().toString()))
                 .isInstanceOf(RuntimeException.class);
     }
@@ -85,7 +85,7 @@ class FactGrammarTests {
             Files.writeString(file, JSON.writeValueAsString(document));
             assertThatThrownBy(
                             () ->
-                                    RuntimeConfiguration.load(
+                                    ServiceRuntimeFactory.load(
                                             new DefaultResourceLoader(), file.toUri().toString()))
                     .isInstanceOf(IllegalArgumentException.class);
         }
@@ -101,7 +101,7 @@ class FactGrammarTests {
         Files.writeString(file, JSON.writeValueAsString(document));
         assertThatThrownBy(
                         () ->
-                                RuntimeConfiguration.load(
+                                ServiceRuntimeFactory.load(
                                         new DefaultResourceLoader(), file.toUri().toString()))
                 .isInstanceOf(IllegalArgumentException.class);
     }

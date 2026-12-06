@@ -35,7 +35,7 @@ public final class BrokerFixture {
                             "cleanup.policy", "delete", "compression.type", "uncompressed", "max.message.bytes", "65536", "max.decompressed.message.bytes", "65536"))))
                             .all().get(5, TimeUnit.SECONDS);
                     var cluster = admin.describeCluster().clusterId().get(5, TimeUnit.SECONDS);
-                    var id = admin.describeTopics(List.of(topic)).allTopicNames().get(5, TimeUnit.SECONDS).get(topic).topicId();
+                    var id = TopicReadiness.await(admin, topic);
                     System.out.println(AdapterConfig.JSON.writeValueAsString(Map.of("cluster", cluster, "topicId", id.toString())));
                 }
                 case "populate", "populate-one" -> {

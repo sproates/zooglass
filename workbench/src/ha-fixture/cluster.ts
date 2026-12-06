@@ -1,3 +1,4 @@
+import { waitForReadyOwner, type ReadyOwner } from "./owner-readiness.js";
 import { stageClientPackage } from "./client-package.js";
 import { randomBytes } from "node:crypto";
 import { access, cp, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
@@ -540,39 +541,37 @@ export class HaCluster {
       signal ?? this.options.signal,
     );
   }
-  async readyOwner(): Promise<{
-    index: number;
-    generation: bigint;
-    incarnation: string;
-  }> {
-    return waitUntil(async (deadline) => {
-      for (const [index, node] of this.nodes.entries()) {
-        try {
-          const ready = await request(
-            node.viewer + "/ha/ready",
-            this.credentials.probe,
-            this.ca,
-            undefined,
-            deadline,
-          );
-          if (ready.status !== 200) continue;
-          const observed = (await this.control(
-            node,
-            "/owner",
-            undefined,
-            deadline,
-          )) as { generation: string; incarnation: string };
-          return {
-            index,
-            generation: BigInt(observed.generation),
-            incarnation: observed.incarnation,
-          };
-        } catch {
-          /* Both candidates may legitimately be unavailable during takeover. */
-        }
-      }
-      return undefined;
-    }, this.options.signal);
+  async readyOwner(excludedIndex?: number): Promise<ReadyOwner> {
+    return waitForReadyOwner(
+      this.nodes.length,
+      async (index, deadline) => {
+        const node = this.nodes[index];
+        const ready = await request(
+          node.viewer + "/ha/ready",
+          this.credentials.probe,
+          this.ca,
+          undefined,
+          deadline,
+        );
+        if (ready.status !== 200) return undefined;
+        const observed = (await this.control(
+          node,
+          "/owner",
+          undefined,
+          deadline,
+        )) as {
+          generation: string;
+          incarnation: string;
+        };
+        return {
+          index,
+          generation: BigInt(observed.generation),
+          incarnation: observed.incarnation,
+        };
+      },
+      this.options.signal,
+      excludedIndex,
+    );
   }
   private async admin(command: string): Promise<void> {
     const answer = await this.adminReply(command);

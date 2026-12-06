@@ -188,11 +188,19 @@ export async function case8(ctx: CaseContext): Promise<void> {
     channel = await source(ctx, owner.index);
   const node = ctx.cluster.nodes[owner.index],
     token = await node.armBarrier("write-locked");
+  const started = performance.now();
+  const milestone = (name: string) =>
+    ctx.record(name, {
+      elapsedMillis: String(Math.round(performance.now() - started)),
+      pausedOwner: String(owner.index),
+    });
   try {
     channel.send(input(1));
     await node.waitBarrier("write-locked", token);
+    milestone("write-lock-barrier-reached");
     const pid = await lockedServiceBackend(ctx, owner.index);
     await node.pause();
+    milestone("lock-holder-paused");
     await waitFor(
       async () =>
         await ctx.cluster
@@ -204,6 +212,7 @@ export async function case8(ctx: CaseContext): Promise<void> {
       ctx.signal,
       8000,
     );
+    milestone("candidate-blocked-by-lock-holder");
     await waitFor(
       async () =>
         await ctx.cluster
@@ -213,11 +222,15 @@ export async function case8(ctx: CaseContext): Promise<void> {
       ctx.signal,
       12000,
     );
-    const successor = await ctx.cluster.readyOwner();
+    milestone("server-released-lock-holder");
+    const successor = await ctx.cluster.readyOwner(owner.index);
+    milestone("successor-ready");
     assert.notEqual(successor.index, owner.index);
     assert.ok(successor.generation > owner.generation);
     await node.resume();
+    milestone("former-owner-resumed");
     await node.releaseBarrier("write-locked", token);
+    milestone("write-lock-barrier-released");
     await assert.rejects(next(ctx, channel));
     const refused = await rawGet(ctx, node.viewer, "/views/match/42");
     assert.equal(refused.status, 503);

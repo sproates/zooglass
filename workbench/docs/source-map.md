@@ -1569,6 +1569,8 @@ flowchart TB
   cluster -->|service and proxy settings| config["ha-fixture/configuration.ts"]
   cluster -->|ephemeral verified TLS| tls["ha-fixture/certificates.ts"]
   cluster -->|deadline-bound control requests| requests["ha-fixture/requests.ts"]
+  cluster -->|skip deliberately paused owner during successor search| ready["ha-fixture/owner-readiness.ts"]
+  ready -->|bounded polling and cancellation| requests
   cluster -->|arm and release prepared JVM hooks| barriers["ha-fixture/barriers.ts"]
   cluster -->|parse bounded backend health statistics| health["ha-fixture/proxy-health.ts"]
   run["ha-cases/run.ts"] -->|immutable container versions| images["ha-fixture/images.ts"]

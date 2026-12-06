@@ -5,6 +5,8 @@ implementation as the standalone service. The API provides `open`, `publish`,
 `snapshot`, `advanceProgress`, bounded pull subscriptions and `close`. Start with the runnable
 [orders and payments walkthrough](../../examples/embedded-orders/README.md), or read
 the [qualification report](qualification.md) for evidence and limits.
+The [progress walkthrough](../../examples/embedded-progress/README.md) adds source
+watermarks, gap confirmation and separate-process SQLite recovery.
 The artifact is locally prepared; it is not published to a public Maven repository.
 
 ## Use the API
@@ -169,8 +171,9 @@ python3 embedded/verify.py
 assemble the JAR. The POM describes the artifact and has no sources to compile.
 
 Preparation installs the artifact into a temporary Maven repository, resolves
-the [probe](consumer/pom.xml) and [orders application](../../examples/embedded-orders/pom.xml)
-there, and compiles only their Java sources. Both dependency inventories must match
+the [probe](consumer/pom.xml), [orders application](../../examples/embedded-orders/pom.xml)
+and [progress application](../../examples/embedded-progress/pom.xml) there, and compiles
+only their Java sources. All dependency inventories must match
 the audited libraries. Source and prepared-class hashes detect stale examples.
 Maven can download external dependencies. To reuse a populated cache offline,
 run the following in place of the preparation command. The temporary copy
@@ -185,7 +188,9 @@ Maven or a compiler. Repeat preparation after changing either input JAR, the
 allowlist, the POMs, the probe or application inputs/sources. Rebuild the service
 first if its sources changed. Verification also runs the order/payment walkthrough
 against a fresh SQLite path and confirms that a second run refuses that path
-without changing the database.
+without changing the database. It runs the progress application in separate create
+and reopen JVMs, verifies recovered state before retries, refuses missing recovery
+state and confirms that repeated creation cannot modify the database.
 
 ## Use the artifact in your application
 

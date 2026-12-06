@@ -186,6 +186,7 @@ is claimed.
 
 The accepted [progress-control extension](docs/design/embedded-progress-controls.md)
 defines tracked sources through a public Java control API. Its two implementation
-slices cover shared semantics and finite consumer/recovery qualification. It is
-accepted design in PR #284; API implementation is pending merge, with the ordinary
-consumer and final qualification to follow.
+slices cover shared semantics and finite consumer/recovery qualification.
+PR #284 accepted the design; PR #285 delivered the API. The final
+[progress walkthrough](examples/embedded-progress/README.md) and finite qualification
+slice are pending merge. No broader embedded profile or public release is implied.

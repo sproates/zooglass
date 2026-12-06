@@ -6,8 +6,9 @@ bounded pull subscriptions. The final [application walkthrough](../../examples/e
 and [qualification report](../../zooglass/embedded/qualification.md) were delivered in PR #283.
 Public package release is separate work.
 
-[Embedded progress controls](embedded-progress-controls.md) proposes the next bounded
-extension. It does not change the implemented profile until accepted and delivered.
+[Embedded progress controls](embedded-progress-controls.md) extends this initial
+profile. The API was delivered in PR #285; its final consumer qualification is
+pending merge. The initial-profile exclusions below describe the original scope.
 
 ## Why provide a library?
 

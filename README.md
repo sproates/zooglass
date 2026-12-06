@@ -213,5 +213,7 @@ records evidence and limits. The artifact is locally prepared, not publicly rele
 available.
 
 The [embedded progress-control proposal](docs/design/embedded-progress-controls.md)
-is accepted in PR #284. The public API implementation is pending merge;
-ordinary-consumer qualification follows separately.
+was accepted in PR #284 and its API delivered in PR #285. The
+[progress walkthrough](examples/embedded-progress/README.md) demonstrates gap
+confirmation, late events and independent source completeness; final qualification
+is pending merge.

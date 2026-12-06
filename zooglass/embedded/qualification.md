@@ -29,7 +29,8 @@ or make otherwise equal outcomes incomparable.
 ## Progress API extension
 
 The accepted [progress design](../../docs/design/embedded-progress-controls.md)
-adds tracked sources and `advanceProgress`. This API slice is pending merge.
+adds tracked sources and `advanceProgress`. The API was delivered in PR #285. Its final consumer/parity qualification slice
+is pending merge.
 [Public API tests](../src/test/java/io/zooglass/embedded/EmbeddedProgressTests.java)
 cover strict parsing, nullable immutable receipts, gap confirmation, late policies,
 latest-boundary retries and SQLite reopen. [Composition tests](../src/test/java/io/zooglass/embedded/EmbeddedProgressCompositionTests.java)
@@ -38,9 +39,18 @@ status-only subscription delivery/overflow. [Lifecycle tests](../src/test/java/i
 cover expiry before controls, SQLite failure wakeup/recovery and shutdown ordering.
 
 These are core API contracts using the real runtime. The initial walkthrough and
-service-parity evidence above remain for untracked publications. A progress-specific
-ordinary consumer, separate-JVM retry and service-parity qualification are the next
-slice; they are not claimed by these tests. Shared progress strategy tests and
+service-parity evidence above remain for untracked publications. The [progress walkthrough](../../examples/embedded-progress/README.md) now runs
+against the isolated plain artifact in separate create/reopen JVMs. It verifies
+recovered state before retrying, retained watermark versions and no retry delivery;
+missing state and repeated creation are rejected. This proves orderly separate-process
+recovery, not abrupt process-death behaviour.
+
+[Progress service parity](../src/test/java/io/zooglass/runtime/EmbeddedProgressServiceParityTest.java)
+uses the same fixed input fixtures with independent expected receipts and status,
+then compares full public snapshots over actual HTTP and both WebSocket endpoints
+in memory and SQLite modes. It covers a confirmed gap and late violation, a completed
+prefix on another entity, and independently advancing sources. Freshness is disabled
+in this fixture; the separate lifecycle tests cover expiry ordering. Shared progress strategy tests and
 existing timeline-host regression checks continue to apply.
 
 ## Repeat the checks

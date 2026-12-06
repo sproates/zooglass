@@ -1,12 +1,15 @@
 # Keep validation results independent of PR text edits
 
-A title or description edit currently creates a skipped Validation run. It starts
-no test runners, but GitHub can stop counting a prior passing `validation-gate`
+Previously, a title or description edit created a skipped Validation run. It started
+no test runners, but GitHub could stop counting a prior passing `validation-gate`
 because required checks use the latest check suite for each workflow. This was
 observed after a completely green validation run; rerunning only the old gate did
 not repair it.
 
-This document proposes a staged repair. The accompanying probe reads existing
+The read-only qualification stages are delivered. Publication remains blocked by
+the concurrency limitation described below; a replacement required status is not
+ready for activation. The selected approach retains native checks and accepts
+additional validation on main-targeted text edits. The accompanying probe reads existing
 GitHub evidence. It does not publish a status, change workflows, modify protection
 or make a merge decision.
 
@@ -229,7 +232,60 @@ The local modules separate responsibilities:
 - `probe-pr.mjs` supplies GET-only CLI transport and prints the assessment.
 - `validation-evidence.mjs` evaluates the collected scope and run ordering.
 
-## Proposed publisher
+## Publication safety assessment — 6 December 2026
+
+The proposed commit-status reporter cannot satisfy the requirement that a newer
+active or failed validation must immediately supersede an earlier success. It must
+not replace the native required gate under the current contract.
+
+Assume `validation-result` has replaced `validation-gate` and all other merge
+requirements pass. Consider one synthetic merge commit `M`:
+
+1. Run A passes. The reporter collects consistent native evidence for `M`.
+2. After its final read, GitHub starts a newer genuine run or rerun for `M`.
+3. The reporter posts success for `M` using the older observation.
+4. A merge can be admitted before another reporter posts pending or failure.
+
+The same problem exists when the earlier success was already published before
+the rerun started. Serialising reporters prevents concurrent writes from those
+reporters; it does not serialise GitHub's run creation or merge decisions. A
+post-write read can detect a change but cannot undo a merge during that interval.
+Additional reads and later pending notifications cannot eliminate the interval
+between the final observation and the merge decision. `workflow_run: requested` also excludes reruns.
+
+This is a design counterexample, not an observed unauthorised merge. GitHub's
+[commit-status API](https://docs.github.com/en/rest/commits/statuses) publishes a
+state for a SHA/context without a documented expected-run-generation precondition.
+[Workflow events](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_run)
+and [concurrency groups](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency)
+do not provide a transaction across run creation, status publication and merging.
+The read-only collector remains useful for diagnosis; its stable observation is
+not an atomic authorisation to publish a required pass.
+
+### Selected native-check approach
+
+Keep the native `validation-gate`, strict up-to-date checks and administrator
+enforcement. The workflow runs genuine existing path-selected validation on main-targeted
+title/body edits, just as on other validation events.
+The latest native suite then contains its own real required gate. No status writer,
+new write permissions or protection-context migration is needed.
+
+This gives up the earlier zero-runner metadata goal and can repeat expensive suites
+for a PR with code changes. This trade-off is explicit in the selected approach. It is not a claim that GitHub validates arbitrary concurrent PRs
+atomically; it avoids introducing the separate stale commit-status authority.
+
+Event/concurrency regression tests cover the routing policy. Hosted qualification
+is pending: after merge, exercise a green disposable PR followed by a title/body
+edit and verify the fresh native gate. Retargeting and newer failures/reruns must
+continue to use native validation. Retain read-only
+permissions for forks and do not merge the disposable proof PRs. Do not enable a
+reporter while investigating cheaper alternatives.
+
+## Earlier publisher proposal — blocked
+
+The following records the investigated architecture and outstanding gates. It is
+retained for context, not an approved activation plan.
+
 
 Keep validation on ordinary read-only `pull_request` runs, including actual base
 retargeting. A separate default-branch `workflow_run` reporter would receive only
@@ -262,7 +318,7 @@ Before enabling any writer, qualify:
 A run or check name alone is insufficient identity. A tuple inside a PR-produced
 artifact is not authoritative proof of which merge triggered the run.
 
-## Activation and rollback
+## Earlier activation and rollback proposal — not authorised
 
 Keep today's enforced `validation-gate` while the proposed reporter runs under an
 explicit non-required shadow context. Hosted observations must demonstrate the

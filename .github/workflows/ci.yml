@@ -19,16 +19,16 @@ permissions:
   contents: read
 
 concurrency:
-  # Metadata edits must neither cancel nor queue ahead of code validation.
-  group: validation-${{ github.event_name }}-${{ (github.event_name == 'pull_request' && github.event.action == 'edited' && !github.event.changes.base && (github.event.changes.title || github.event.changes.body)) && format('metadata-{0}', github.run_id) || github.event.pull_request.number || github.run_id }}
+  # Main edits use normal PR validation; only non-main text edits are isolated.
+  group: validation-${{ github.event_name }}-${{ (github.event_name == 'pull_request' && github.base_ref != 'main' && github.event.action == 'edited' && !github.event.changes.base && (github.event.changes.title || github.event.changes.body)) && format('metadata-{0}', github.run_id) || github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   select:
-    # Title/body-only edits start no runners. Retargeting still validates.
+    # Non-main title/body-only edits start no runners. Main edits always validate.
     # Main PRs and explicit manual runs override branch shortcuts.
     if: >-
-      !(github.event_name == 'pull_request' && github.event.action == 'edited' && !github.event.changes.base && (github.event.changes.title || github.event.changes.body)) &&
+      !(github.event_name == 'pull_request' && github.base_ref != 'main' && github.event.action == 'edited' && !github.event.changes.base && (github.event.changes.title || github.event.changes.body)) &&
       (github.event_name == 'workflow_dispatch' || github.base_ref == 'main' ||
        (!contains(format('/{0}/', github.head_ref), '/no-ci/') &&
         !contains(format('/{0}/', github.base_ref), '/no-ci/')))
@@ -92,9 +92,9 @@ jobs:
         run: python3 adapters/rabbitmq/qualification/run.py "${{ runner.temp }}/rabbit-probe"
 
   validation-gate:
-    # Skipped jobs count as passing: metadata edits need a different check name.
+    # Non-main metadata skips never substitute for the required main gate.
     # Manual runs also never satisfy the PR's required gate context.
-    name: ${{ github.event_name == 'workflow_dispatch' && 'manual-validation' || (github.event_name == 'pull_request' && github.event.action == 'edited' && !github.event.changes.base && (github.event.changes.title || github.event.changes.body)) && 'metadata-validation' || 'validation-gate' }}
+    name: ${{ github.event_name == 'workflow_dispatch' && 'manual-validation' || (github.event_name == 'pull_request' && github.base_ref != 'main' && github.event.action == 'edited' && !github.event.changes.base && (github.event.changes.title || github.event.changes.body)) && 'metadata-validation' || 'validation-gate' }}
     needs: [select, java, workbench, rabbitmq]
     if: always() && needs.select.result != 'skipped'
     runs-on: ubuntu-latest

@@ -118,6 +118,6 @@ class SourcePriorityConfigurationTests {
     private RuntimeConfiguration load(ObjectNode config) throws Exception {
         Path path = directory.resolve("config.json");
         Files.writeString(path, config.toString());
-        return RuntimeConfiguration.load(new DefaultResourceLoader(), path.toUri().toString());
+        return ServiceRuntimeFactory.load(new DefaultResourceLoader(), path.toUri().toString());
     }
 }

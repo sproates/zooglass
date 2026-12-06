@@ -2,7 +2,6 @@ package io.zooglass.runtime;
 
 import io.zooglass.api.ViewSnapshot;
 import io.zooglass.logging.ViewerLog;
-import io.zooglass.access.AdmissionAccess;
 import io.zooglass.logging.OperationalLog;
 import io.zooglass.runtime.StateImage.Receipt;
 import io.zooglass.runtime.StateImage.StoredView;
@@ -11,13 +10,6 @@ import io.zooglass.runtime.StateImage.ViewEntity;
 import io.zooglass.strategy.progress.ProgressRejected;
 import io.zooglass.strategy.progress.ProgressStrategy;
 import io.zooglass.strategy.progress.ProgressStrategySelection;
-
-import jakarta.annotation.PreDestroy;
-
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.core.env.Environment;
-import org.springframework.core.io.ResourceLoader;
-import org.springframework.stereotype.Component;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.JsonNodeFactory;
@@ -37,8 +29,6 @@ import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 
 /** Serialises admission, storage commits and snapshot reads. */
-@io.zooglass.runtime.StandaloneDeployment
-@Component
 public final class ViewCoordinator implements AutoCloseable {
 
     private final Map<String, String> epochs;
@@ -62,47 +52,6 @@ public final class ViewCoordinator implements AutoCloseable {
 
     private final List<Listener> listeners = new ArrayList<>();
     private boolean closed;
-
-    public ViewCoordinator(ResourceLoader resources, Environment environment, AdmissionAccess access) {
-        this(resources, environment, access, Optional.empty());
-    }
-
-    @Autowired
-    public ViewCoordinator(ResourceLoader resources, Environment environment, AdmissionAccess access,
-            Optional<OperationalLog> recorder) {
-        this(loadConfiguration(resources, environment, recorder.orElse(OperationalLog.NONE)),
-                environment.getProperty("zooglass.database", ""), ReceiptClock.SYSTEM, access.tenant(),
-                SystemAlarmScheduler::new, recorder.orElse(OperationalLog.NONE));
-    }
-
-    private static RuntimeConfiguration loadConfiguration(ResourceLoader resources, Environment environment,
-            OperationalLog recorder) {
-        try {
-            return loadConfiguration(resources, environment);
-        } catch (RuntimeException failure) {
-            recorder.startupConfigurationFailed();
-            throw failure;
-        }
-    }
-
-    private static RuntimeConfiguration loadConfiguration(
-            ResourceLoader resources, Environment environment) {
-        if (environment.containsProperty("zooglass.views.config")) {
-            throw new IllegalArgumentException(
-                    "Migrate the view definitions from zooglass.views.config to a runtime"
-                            + " configuration and set zooglass.config");
-        }
-        for (String setting : List.of("config", "database")) {
-            String oldName = "zooglass.v2." + setting;
-            if (environment.containsProperty(oldName)) {
-                throw new IllegalArgumentException(
-                        "Replace " + oldName + " with zooglass." + setting);
-            }
-        }
-        return RuntimeConfiguration.load(
-                resources,
-                environment.getProperty("zooglass.config", "classpath:runtime-views.json"));
-    }
 
     public ViewCoordinator(RuntimeConfiguration configuration) {
         this(configuration, "");
@@ -729,7 +678,6 @@ public final class ViewCoordinator implements AutoCloseable {
     }
 
     @Override
-    @PreDestroy
     public void close() {
         try {
             closeRuntime();

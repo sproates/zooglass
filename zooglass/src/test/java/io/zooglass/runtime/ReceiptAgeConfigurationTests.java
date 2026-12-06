@@ -58,7 +58,7 @@ class ReceiptAgeConfigurationTests {
         }
         Path file = directory.resolve("views.json");
         Files.writeString(file, root.toString());
-        return RuntimeConfiguration.load(new DefaultResourceLoader(), file.toUri().toString())
+        return ServiceRuntimeFactory.load(new DefaultResourceLoader(), file.toUri().toString())
                 .views()
                 .getFirst()
                 .fields()

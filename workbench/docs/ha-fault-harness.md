@@ -99,6 +99,13 @@ Probe faults use a [master-worker reload](https://docs.haproxy.org/3.2/managemen
 inside the existing container, preserving its published client address. Each reload
 checks that address; it does not restart a container with a newly allocated port.
 
+Case 8 excludes the deliberately paused owner from its successor readiness search,
+so it does not spend an HTTP timeout on a process known to be stopped. It still
+checks the successor's distinct node and higher generation, the old owner's
+refusal, and the final committed state. Elapsed-time observations cover the lock,
+database timeout, successor readiness and barrier release; the 20-second fault
+barrier deadline remains unchanged.
+
 ## Fault barriers and negative controls
 
 The explicitly prepared test agent pauses real service calls before a write

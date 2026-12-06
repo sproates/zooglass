@@ -6,6 +6,7 @@ import io.zooglass.runtime.Publication;
 import io.zooglass.runtime.RuntimeConfiguration;
 import io.zooglass.runtime.StoreAdoption;
 import io.zooglass.runtime.ViewCoordinator;
+import io.zooglass.runtime.ServiceRuntimeFactory;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -19,6 +20,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 class AdmissionStoreStartupTests {
 
@@ -36,7 +38,8 @@ class AdmissionStoreStartupTests {
         Files.writeString(config, json.writeValueAsString(configuration));
         var environment = new MockEnvironment().withProperty("zooglass.config", config.toUri().toString())
                 .withProperty("zooglass.database", database.toString());
-        try (var runtime = new ViewCoordinator(new DefaultResourceLoader(), environment, new AdmissionAccess())) {
+        try (var runtime = new ServiceRuntimeFactory().coordinator(
+                new DefaultResourceLoader(), environment, new AdmissionAccess(), Optional.empty())) {
             runtime.apply(new Publication("feed", "run", "42", 1, "value", json.readTree("{\"private\":true}")));
         }
         StoreAdoption.adopt(database, "tenant-a");
@@ -46,7 +49,7 @@ class AdmissionStoreStartupTests {
                             : new AdmissionAccess(new ApplicationPolicyAccess(tenant,
                                     (credential, resource) -> AdmissionBoundaryTests.allow(), System::nanoTime),
                                     tenant, AdmissionBoundaryTests.ORIGIN, "session"))
-                    .withBean(ViewCoordinator.class)
+                    .withUserConfiguration(ServiceRuntimeFactory.class)
                     .withPropertyValues("zooglass.config=" + config.toUri(), "zooglass.database=" + database)
                     .run(context -> {
                         if ("tenant-a".equals(tenant)) {

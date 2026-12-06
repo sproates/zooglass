@@ -11,8 +11,6 @@ import io.zooglass.strategy.freshness.FreshnessStrategySelection;
 import io.zooglass.strategy.publication.PublicationStrategy;
 import io.zooglass.strategy.publication.PublicationStrategySelection;
 
-import org.springframework.core.io.ResourceLoader;
-
 import tools.jackson.core.StreamReadFeature;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.JsonNode;
@@ -22,7 +20,6 @@ import tools.jackson.databind.cfg.CoercionInputShape;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.type.LogicalType;
 
-import java.io.IOException;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
@@ -305,20 +302,6 @@ public record RuntimeConfiguration(
                 .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
                 .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
                 .build();
-    }
-
-    static RuntimeConfiguration load(ResourceLoader resources, String location) {
-        var mapper = configurationMapper();
-        try (var input = resources.getResource(location).getInputStream()) {
-            RuntimeConfiguration config = decode(mapper, mapper.readTree(input));
-            if (config == null) {
-                throw new IllegalArgumentException("Missing configuration");
-            }
-            config.validate();
-            return config;
-        } catch (IOException exception) {
-            throw new IllegalStateException("Cannot load configuration: " + location, exception);
-        }
     }
 
     static RuntimeConfiguration decode(JsonMapper mapper, JsonNode document) {

@@ -133,6 +133,14 @@ and qualified Fleet, Order, Sports and static-view configurations. See the
 [timeline capability guide](../workbench/docs/timeline-guide.md) for exact limits;
 service configuration support does not imply timeline admission.
 
+## Embedded packaging proof
+
+The [embedded artifact proof](embedded/README.md) checks that an ordinary Java 25
+consumer can load the shared runtime without Spring or the service artifact.
+It packages audited classes from an explicitly prepared service build; it does not
+provide the supported embedding facade or subscriptions yet. Those remain later
+slices of the [accepted design](../docs/design/embedded-jvm-runtime.md).
+
 ## Tests and ownership
 
 Run `./mvnw --batch-mode clean verify` for Java tests and JaCoCo coverage.

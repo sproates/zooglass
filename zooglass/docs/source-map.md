@@ -11,6 +11,29 @@ boxes represent external framework machinery. These are static relationships,
 not a timeline of a request or a deployment diagram. Framework and library
 dependencies are omitted except where needed to explain startup.
 
+## Embedded application entry point
+
+Applications use the `embedded/` namespace for immutable values and ordinary Java
+calls. Profile validation runs before resources open. The owner serialises calls,
+background expiry and state transitions on the same coordinator monitor; timer
+termination is joined outside that monitor. No network service is started.
+Subscriptions remain a separate planned slice.
+
+```mermaid
+flowchart LR
+  api["embedded/EmbeddedRuntime.java"] -->|delegates owned lifecycle| owner["runtime/EmbeddedRuntimeOwner.java"]
+  owner -->|validates before startup| profile["runtime/EmbeddedProfile.java"]
+  profile -->|uses shared decoder and validator| inspection["runtime/ConfigurationInspection.java"]
+  owner -->|publishes and projects under one monitor| core["runtime/ViewCoordinator.java"]
+  owner -->|detaches immutable results| values["runtime/EmbeddedValues.java"]
+  values -->|public receipt and JSON envelope| results["embedded/PublicationReceipt.java + EmbeddedSnapshot.java"]
+  owner -->|owns and joins freshness worker| alarms["runtime/SystemAlarmScheduler.java"]
+```
+
+The [embedded guide](../embedded/README.md) documents supported calls, failure
+handling and prepared-artifact checks. The explicit class allowlist preserves
+byte parity with the service; it does not turn internal classes into public API.
+
 ## Offline configuration inspection
 
 The application dispatches `config` commands before Spring starts. Inspection uses

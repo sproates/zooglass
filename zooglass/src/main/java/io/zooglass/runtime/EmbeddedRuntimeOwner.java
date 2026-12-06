@@ -1,0 +1,213 @@
+package io.zooglass.runtime;
+
+import io.zooglass.api.ViewSnapshot;
+import io.zooglass.embedded.EmbeddedOptions;
+import io.zooglass.embedded.EmbeddedSnapshot;
+import io.zooglass.embedded.PublicationReceipt;
+import io.zooglass.embedded.RuntimeCloseException;
+import io.zooglass.embedded.RuntimeClosedException;
+import io.zooglass.embedded.RuntimeUnavailableException;
+import io.zooglass.embedded.SnapshotProjectionException;
+
+import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+
+/** Internal bridge. All admission and state transitions use the coordinator monitor. */
+public final class EmbeddedRuntimeOwner implements AutoCloseable {
+    private enum State { OPEN, FAILED, CLOSING, CLOSED }
+
+    private final ViewCoordinator coordinator;
+    private final OwnedAlarms alarms;
+    private State state = State.OPEN;
+    private Throwable failure;
+    private RuntimeCloseException closeFailure;
+
+    private EmbeddedRuntimeOwner(ViewCoordinator coordinator, OwnedAlarms alarms) {
+        this.coordinator = coordinator;
+        this.alarms = alarms;
+    }
+
+    public static EmbeddedRuntimeOwner open(String document, EmbeddedOptions options) {
+        var configuration = EmbeddedProfile.validate(document, options);
+        String database = options.database() == null ? "" : options.database().toString();
+        return open(configuration, database, ReceiptClock.SYSTEM,
+                configuration.tracksAge() ? new SystemAlarmScheduler() : null);
+    }
+
+    static EmbeddedRuntimeOwner open(
+            RuntimeConfiguration configuration, String database, ReceiptClock clock, AlarmScheduler driver) {
+        var alarms = driver == null ? null : new OwnedAlarms(driver);
+        try {
+            var coordinator = new ViewCoordinator(configuration, database, clock, null, () -> alarms);
+            var owner = new EmbeddedRuntimeOwner(coordinator, alarms);
+            if (alarms != null) alarms.started.complete(owner);
+            return owner;
+        } catch (RuntimeException | Error problem) {
+            if (alarms != null) {
+                alarms.started.complete(null);
+                alarms.finish(problem);
+            }
+            if (problem instanceof Error error) throw error;
+            throw new RuntimeUnavailableException(problem);
+        }
+    }
+
+    public PublicationReceipt publish(String json) {
+        synchronized (coordinator) {
+            requireOpen();
+            Publication publication;
+            try {
+                publication = PublicationJson.parse(json);
+            } catch (RuntimeException malformed) {
+                return EmbeddedValues.receipt(PublicationOutcome.malformed());
+            }
+            try {
+                return EmbeddedValues.receipt(coordinator.apply(publication));
+            } catch (RuntimeException | Error problem) {
+                throw fail(problem);
+            }
+        }
+    }
+
+    public Optional<EmbeddedSnapshot> snapshot(String viewId, String entityId) {
+        synchronized (coordinator) {
+            requireOpen();
+            if (viewId == null || viewId.isBlank() || entityId == null || entityId.isBlank()) {
+                throw new IllegalArgumentException("View and entity identifiers are required");
+            }
+            StoredJson.requireUnicode(viewId);
+            StoredJson.requireUnicode(entityId);
+            Optional<ViewSnapshot> projected;
+            try {
+                projected = coordinator.projectedSnapshot(viewId, entityId);
+            } catch (ViewCoordinator.SnapshotProjectionFailure problem) {
+                throw new SnapshotProjectionException(problem);
+            } catch (RuntimeException | Error problem) {
+                throw fail(problem);
+            }
+            try {
+                return projected.map(EmbeddedValues::snapshot);
+            } catch (RuntimeException problem) {
+                throw new SnapshotProjectionException(problem);
+            }
+        }
+    }
+
+    private void requireOpen() {
+        if (state == State.FAILED) throw new RuntimeUnavailableException(failure);
+        if (state != State.OPEN) throw new RuntimeClosedException();
+    }
+
+    private RuntimeUnavailableException fail(Throwable problem) {
+        markFailed(problem);
+        if (problem instanceof Error error) throw error;
+        return new RuntimeUnavailableException(problem);
+    }
+
+    private void markFailed(Throwable problem) {
+        state = State.FAILED;
+        failure = problem;
+    }
+
+    private void alarm(Runnable wake) {
+        synchronized (coordinator) {
+            if (state != State.OPEN) return;
+            try {
+                wake.run();
+            } catch (RuntimeException | Error problem) {
+                // Scheduled tasks retain their own exceptions. Record the loss before releasing admission.
+                markFailed(problem);
+                throw problem;
+            }
+        }
+    }
+
+    /** The owner monitor serialises close callers only. An alarm never needs it to finish. */
+    @Override
+    public synchronized void close() {
+        Throwable problem = null;
+        synchronized (coordinator) {
+            if (state == State.CLOSED) {
+                if (closeFailure != null) throw closeFailure;
+                return;
+            }
+            state = State.CLOSING;
+            try {
+                coordinator.close();
+            } catch (RuntimeException | Error cleanup) {
+                problem = cleanup;
+            }
+        }
+        if (alarms != null) problem = alarms.finish(problem);
+        synchronized (coordinator) {
+            state = State.CLOSED;
+            if (problem != null) {
+                closeFailure = new RuntimeCloseException(problem);
+                throw closeFailure;
+            }
+        }
+    }
+
+    /** A recovered deadline may fire while ViewCoordinator is still being constructed. */
+    private static final class OwnedAlarms implements AlarmScheduler {
+        private final AlarmScheduler driver;
+        private final CompletableFuture<EmbeddedRuntimeOwner> started = new CompletableFuture<>();
+        private boolean stopped;
+
+        OwnedAlarms(AlarmScheduler driver) {
+            this.driver = driver;
+        }
+
+        @Override
+        public Task schedule(Runnable wake, long delayMillis) {
+            return driver.schedule(() -> {
+                var owner = started.join();
+                if (owner != null) owner.alarm(wake);
+            }, delayMillis);
+        }
+
+        @Override
+        public void close() {
+            if (!stopped) {
+                stopped = true;
+                driver.close();
+            }
+        }
+
+        Throwable finish(Throwable primary) {
+            // Construction may have failed before the coordinator took ownership of this driver.
+            try {
+                close();
+            } catch (RuntimeException | Error problem) {
+                primary = combine(primary, problem);
+            }
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+            boolean interrupted = false;
+            try {
+                while (true) {
+                    long remaining = deadline - System.nanoTime();
+                    try {
+                        if (remaining > 0 && driver.awaitTermination(remaining, TimeUnit.NANOSECONDS)) {
+                            return primary;
+                        }
+                        return combine(primary, new TimeoutException("Alarm worker did not stop within five seconds"));
+                    } catch (InterruptedException retry) {
+                        interrupted = true;
+                    }
+                }
+            } catch (RuntimeException | Error problem) {
+                return combine(primary, problem);
+            } finally {
+                if (interrupted) Thread.currentThread().interrupt();
+            }
+        }
+
+        private static Throwable combine(Throwable primary, Throwable next) {
+            if (primary == null) return next;
+            if (primary != next) primary.addSuppressed(next);
+            return primary;
+        }
+    }
+}

@@ -7,6 +7,15 @@ delivery.DisconnectOnOverflow
 delivery.FreshSnapshot
 delivery.SlowClientPolicy
 delivery.ViewUpdate
+embedded.EmbeddedConfigurationException
+embedded.EmbeddedOptions
+embedded.EmbeddedRuntime
+embedded.EmbeddedSnapshot
+embedded.PublicationReceipt
+embedded.RuntimeCloseException
+embedded.RuntimeClosedException
+embedded.RuntimeUnavailableException
+embedded.SnapshotProjectionException
 logging.DeferredViewerEvents
 logging.OperationalLog
 logging.ViewerLog
@@ -16,6 +25,9 @@ runtime.BoundView
 runtime.ClockRollback
 runtime.ConfigurationInspection
 runtime.ConfigurationValidation
+runtime.EmbeddedProfile
+runtime.EmbeddedRuntimeOwner
+runtime.EmbeddedValues
 runtime.ExplainedPublication
 runtime.FactEnvelope
 runtime.FactOrigins

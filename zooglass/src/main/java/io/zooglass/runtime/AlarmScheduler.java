@@ -1,5 +1,7 @@
 package io.zooglass.runtime;
 
+import java.util.concurrent.TimeUnit;
+
 /** Owns deferred, one-shot wakeups. Scheduling never invokes the callback inline. */
 interface AlarmScheduler extends AutoCloseable {
     Task schedule(Runnable wake, long delayMillis);
@@ -14,4 +16,9 @@ interface AlarmScheduler extends AutoCloseable {
     /** Cancel outstanding wakeups and release owned resources. */
     @Override
     void close();
+
+    /** After close, wait outside the coordinator monitor. Manual dispatchers own no worker. */
+    default boolean awaitTermination(long timeout, TimeUnit unit) throws InterruptedException {
+        return true;
+    }
 }

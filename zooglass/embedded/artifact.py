@@ -9,7 +9,7 @@ OUTPUT = ROOT / "target/proof"
 SERVICE = ROOT.parent / "target/zooglass.jar"
 RUNTIME = ROOT.parent / "target/zooglass-runtime.jar"
 ARTIFACT = "zooglass-embedded-0.1.0-SNAPSHOT.jar"
-PROBE = "io.zooglass.runtime.PackagingProbe"
+PROBE = "example.PackagingProbe"
 PROBE_CLASS = Path("classes") / (PROBE.replace(".", "/") + ".class")
 EXTERNAL = {
     "jackson-annotations-2.21.jar",

@@ -160,10 +160,14 @@ public final class ViewCoordinator implements AutoCloseable {
                     storage.install(freshness.recover(storage.current()));
                 }
             }
-        } catch (RuntimeException failure) {
+        } catch (RuntimeException | Error failure) {
             if (configuration.storage().equals("sqlite")) operations.startupStorageFailed();
             if (freshness != null) {
-                freshness.close();
+                try {
+                    freshness.close();
+                } catch (RuntimeException | Error cleanupFailure) {
+                    if (failure != cleanupFailure) failure.addSuppressed(cleanupFailure);
+                }
             }
             throw failure;
         }
@@ -171,11 +175,11 @@ public final class ViewCoordinator implements AutoCloseable {
             if (freshness != null) {
                 freshness.arm();
             }
-        } catch (RuntimeException failure) {
+        } catch (RuntimeException | Error failure) {
             try {
                 close();
-            } catch (RuntimeException cleanupFailure) {
-                failure.addSuppressed(cleanupFailure);
+            } catch (RuntimeException | Error cleanupFailure) {
+                if (failure != cleanupFailure) failure.addSuppressed(cleanupFailure);
             }
             throw failure;
         }
@@ -690,12 +694,10 @@ public final class ViewCoordinator implements AutoCloseable {
     private synchronized void closeRuntime() {
         closed = true;
         listeners.clear();
-        try {
+        try (storage) {
             if (freshness != null) {
                 freshness.close();
             }
-        } finally {
-            storage.close();
         }
     }
 

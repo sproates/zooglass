@@ -1,14 +1,15 @@
 # Keep validation results independent of PR text edits
 
-A title or description edit currently creates a skipped Validation run. It starts
-no test runners, but GitHub can stop counting a prior passing `validation-gate`
+Previously, a title or description edit created a skipped Validation run. It started
+no test runners, but GitHub could stop counting a prior passing `validation-gate`
 because required checks use the latest check suite for each workflow. This was
 observed after a completely green validation run; rerunning only the old gate did
 not repair it.
 
 The read-only qualification stages are delivered. Publication remains blocked by
 the concurrency limitation described below; a replacement required status is not
-ready for activation. The accompanying probe reads existing
+ready for activation. The selected approach retains native checks and accepts
+additional validation on main-targeted text edits. The accompanying probe reads existing
 GitHub evidence. It does not publish a status, change workflows, modify protection
 or make a merge decision.
 
@@ -261,22 +262,22 @@ do not provide a transaction across run creation, status publication and merging
 The read-only collector remains useful for diagnosis; its stable observation is
 not an atomic authorisation to publish a required pass.
 
-### Proposed bounded fallback, pending decision
+### Selected native-check approach
 
 Keep the native `validation-gate`, strict up-to-date checks and administrator
-enforcement. A conservative alternative is to run genuine existing path-selected
-validation on main-targeted title/body edits, just as on other validation events.
+enforcement. The workflow runs genuine existing path-selected validation on main-targeted
+title/body edits, just as on other validation events.
 The latest native suite then contains its own real required gate. No status writer,
 new write permissions or protection-context migration is needed.
 
 This gives up the earlier zero-runner metadata goal and can repeat expensive suites
-for a PR with code changes. It therefore requires an explicit scope decision before
-implementation. It is not a claim that GitHub validates arbitrary concurrent PRs
+for a PR with code changes. This trade-off is explicit in the selected approach. It is not a claim that GitHub validates arbitrary concurrent PRs
 atomically; it avoids introducing the separate stale commit-status authority.
 
-If selected, the next bounded slice must update event/concurrency policy and its
-regression tests, qualify a green PR followed by a title/body edit, and show that
-retargeting and newer failures/reruns still use the native gate. Retain read-only
+Event/concurrency regression tests cover the routing policy. Hosted qualification
+is pending: after merge, exercise a green disposable PR followed by a title/body
+edit and verify the fresh native gate. Retargeting and newer failures/reruns must
+continue to use native validation. Retain read-only
 permissions for forks and do not merge the disposable proof PRs. Do not enable a
 reporter while investigating cheaper alternatives.
 

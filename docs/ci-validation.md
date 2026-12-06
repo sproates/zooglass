@@ -66,24 +66,28 @@ Manual runs report `manual-validation`; they don't replace a PR's required gate.
 
 ## PR text edits and failure diagnosis
 
-Editing a PR title or description without changing its target branch starts no
-validation runners and does not cancel an active validation run. GitHub still
-creates a skipped workflow run. The separate `metadata-validation` name prevents
-that skipped job from impersonating the required `validation-gate`.
+Editing the title or description of a PR targeting `main` runs normal validation
+for the complete changed-file scope. A documentation-only PR runs policy and link
+checks; a code PR repeats its selected suites. These edits share the PR's normal
+concurrency group and may cancel an older run. Finish PR wording before starting
+expensive validation where practical.
 
-There is a remaining platform limitation: GitHub evaluates only the latest check
-suite for each workflow. A metadata-only run can therefore hide an earlier genuine
-passing gate and leave the merge requirement waiting. A different skipped-job name
-alone does not solve this. Inspect the run history before retrying; reopening the
-PR triggers fresh genuine validation, but is only an operational recovery.
+This ensures the latest native Validation suite contains genuine validation and
+the required `validation-gate`, rather than a skipped metadata job hiding the
+previous pass. Main ignores `no-ci` and `core-ci` shortcuts for these edits too.
+Target-branch changes continue to validate the new comparison. A failed selection
+or selected suite cannot produce a passing gate.
 
-Target-branch changes still validate the new comparison, including moves to main.
-Edits without a recognised title/body change also retain validation. Manual runs
-use `manual-validation` and cannot satisfy the required PR check.
+For non-main targets, title/body-only edits still start no runners and remain
+isolated from active validation. Their skipped suites can hide an earlier check
+in GitHub's display; this optimisation is not used for protected main merges.
+Manual runs report `manual-validation` and cannot satisfy the required PR check.
 
-The [result-provenance probe and migration plan](ci-result-provenance.md) describe
-the proposed repair. The probe is read-only. Current protection remains in force;
-no status publisher or required-check migration has been activated.
+The [provenance assessment](ci-result-provenance.md) records why a separate
+commit-status publisher was rejected as the replacement gate. Read-only probes
+remain available for diagnosis. No status publisher or protection migration is
+part of this approach. Hosted main-text-edit qualification remains pending until
+the workflow change is merged and exercised with a disposable PR.
 
 Before pushing an exception-handling change, include existing storage, access,
 request-error and cleanup tests around that boundary, not just its new tests.

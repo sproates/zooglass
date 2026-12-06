@@ -61,14 +61,18 @@ function routing(github) {
   };
 }
 
-test("title/body edits cannot cancel, queue with, or satisfy code validation", () => {
-  const active = routing(context("synchronize"));
+test("non-main title/body edits remain isolated from code validation", () => {
+  const active = routing(
+    context("synchronize", {}, { base_ref: "integration/example" }),
+  );
   for (const changes of [
     { title: { from: "old" } },
     { body: { from: "old" } },
     { title: { from: "old" }, body: { from: "old" } },
   ]) {
-    const event = context("edited", changes);
+    const event = context("edited", changes, {
+      base_ref: "integration/example",
+    });
     const metadata = routing(event);
     assert.equal(metadata.selected, false);
     assert.notEqual(metadata.group, active.group);
@@ -158,4 +162,44 @@ test("failed selection still reaches the real required gate", () => {
   );
   assert.equal(interpolate(name, event), "validation-gate");
   assert.match(gate, /run: test "\$SELECTION" = success/);
+});
+
+test("main text edits run genuine validation and supersede earlier PR runs", () => {
+  for (const changes of [
+    { title: { from: "old" } },
+    { body: { from: "old" } },
+    { title: { from: "old" }, body: { from: "old" } },
+  ]) {
+    for (const head_ref of [
+      "fix/example",
+      "test/no-ci/example",
+      "test/core-ci/example",
+    ]) {
+      const event = context("edited", changes, { head_ref });
+      assert.deepEqual(routing(event), {
+        selected: true,
+        group: "validation-pull_request-42",
+        cancel: true,
+        check: "validation-gate",
+      });
+      assert.equal(
+        evaluate(gateCondition, event, { select: { result: "failure" } }),
+        true,
+      );
+    }
+  }
+});
+
+test("combined text and non-main retarget edits retain genuine validation", () => {
+  const event = context(
+    "edited",
+    { base: { ref: { from: "integration/old" } }, body: { from: "old" } },
+    { base_ref: "integration/new" },
+  );
+  assert.deepEqual(routing(event), {
+    selected: true,
+    group: "validation-pull_request-42",
+    cancel: true,
+    check: "validation-gate",
+  });
 });

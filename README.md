@@ -1,5 +1,7 @@
 # ZooGlass
 
+<!-- Disposable main text-edit validation fixture; not intended for merge. -->
+
 ### Configurable live views from independent event sources
 
 [![Validation](https://github.com/sproates/zooglass/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sproates/zooglass/actions/workflows/ci.yml)

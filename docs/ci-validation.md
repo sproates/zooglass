@@ -111,7 +111,7 @@ required dependencies normally.
 
 [Warm Maven dependencies](../.github/workflows/maven-cache.yml) runs on trusted
 `main` when those inputs change, or through manual dispatch on `main`. It resolves
-the core POM and client/Kafka reactor's external dependencies and plugins on Linux,
+the core POM and client/Kafka/RabbitMQ reactors' external dependencies and plugins on Linux,
 macOS and Windows. Reactor artifacts are excluded from resolution, so the local
 client JAR is not downloaded or installed by the warmer.
 It does not compile ZooGlass, run tests or create project JARs. Only this workflow
@@ -162,3 +162,19 @@ dependency trees. A failing timeline job restored the dependency cache but then
 requested the older driver descriptors, which received Central HTTP429 responses.
 Aligning consumers removes those divergent requests; it does not guarantee that
 all Maven goals work offline or eliminate cold-cache repository failures.
+
+### RabbitMQ warm-set qualification
+
+The RabbitMQ preparation reactor is included in the external dependency warm set.
+From an empty isolated Maven repository, `go-offline` with `excludeReactor=true`
+resolved its dependencies without creating project artifacts or build output.
+The normal `adapters/rabbitmq/prepare.sh` then succeeded with Maven forced offline
+against that same repository, and the prepared-class contracts passed. This was
+verified on macOS; hosted cache population on each OS is checked after merge.
+
+The standalone broker probe in `adapters/rabbitmq/qualification/prepare.py` still
+fetches its SHA-256-pinned libraries directly with Python. Those requests are
+outside Maven's cache; this change does not cache them or the broker image.
+A separately investigated browser-host parent-POM HTTP429 followed a Maven cache
+miss with the correct repository path. Warming cannot guarantee repository
+availability when a new cache key is cold or a cache has been evicted.

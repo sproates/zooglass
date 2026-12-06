@@ -18,11 +18,12 @@ test("all Java validation jobs use the shared dependency cache policy", () => {
   const workflows = [
     file("../workflows/zooglass.yml"),
     file("../workflows/workbench.yml"),
+    file("../workflows/ci.yml"),
   ];
   assert.equal(
     workflows.join("\n").match(/uses: \.\/\.github\/actions\/setup-maven/g)
       ?.length ?? 0,
-    7,
+    8,
   );
   for (const workflow of workflows)
     assert.doesNotMatch(workflow, /uses: actions\/setup-java/);
@@ -102,12 +103,22 @@ test("warmer is restricted to main and invokes dependency resolution only on eac
     warm(environment, platform, execute);
   assert.deepEqual(
     calls.map(([command]) => command),
-    ["./mvnw", "./mvnw", "./mvnw", "./mvnw", "mvnw.cmd", "mvnw.cmd"],
+    [
+      "./mvnw",
+      "./mvnw",
+      "./mvnw",
+      "./mvnw",
+      "./mvnw",
+      "./mvnw",
+      "mvnw.cmd",
+      "mvnw.cmd",
+      "mvnw.cmd",
+    ],
   );
   for (const [index, [, args, options]] of calls.entries()) {
     assert.deepEqual(
       args,
-      index % 2 === 0
+      index % 3 === 0
         ? [
             "--batch-mode",
             "org.apache.maven.plugins:maven-dependency-plugin:3.9.0:go-offline",
@@ -115,7 +126,9 @@ test("warmer is restricted to main and invokes dependency resolution only on eac
         : [
             "--batch-mode",
             "-f",
-            "../adapters/kafka/preparation/pom.xml",
+            index % 3 === 1
+              ? "../adapters/kafka/preparation/pom.xml"
+              : "../adapters/rabbitmq/preparation/pom.xml",
             "org.apache.maven.plugins:maven-dependency-plugin:3.9.0:go-offline",
             "-DexcludeReactor=true",
           ],
@@ -123,8 +136,7 @@ test("warmer is restricted to main and invokes dependency resolution only on eac
     assert.equal(options.cwd, join("/checkout", "zooglass"));
     assert.equal(options.env, environment);
   }
-  assert.equal(calls[4][2].shell, true);
-  assert.equal(calls[5][2].shell, true);
+  for (const call of calls.slice(6)) assert.equal(call[2].shell, true);
   assert.throws(
     () =>
       warm(
@@ -134,7 +146,7 @@ test("warmer is restricted to main and invokes dependency resolution only on eac
       ),
     /trusted main/,
   );
-  assert.equal(calls.length, 6);
+  assert.equal(calls.length, 9);
   assert.throws(
     () => warm(environment, "linux", () => ({ status: 1 })),
     /warming failed/,
@@ -155,7 +167,7 @@ test("a warmer cannot save project artifacts even after dependency resolution su
     GITHUB_REF: "refs/heads/main",
     GITHUB_WORKSPACE: root,
   };
-  for (const producingCall of [1, 2]) {
+  for (const producingCall of [1, 2, 3]) {
     let count = 0;
     assert.throws(
       () =>
@@ -174,13 +186,13 @@ test("a warmer cannot save project artifacts even after dependency resolution su
   }
 });
 
-test("either failed dependency resolution prevents saving a partial warm result", () => {
+test("any failed dependency resolution prevents saving a partial warm result", () => {
   const environment = {
     GITHUB_ACTIONS: "true",
     GITHUB_REF: "refs/heads/main",
     GITHUB_WORKSPACE: "/checkout",
   };
-  for (const failingCall of [1, 2]) {
+  for (const failingCall of [1, 2, 3]) {
     let count = 0;
     assert.throws(
       () =>

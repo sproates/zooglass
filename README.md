@@ -205,6 +205,8 @@ This completes acceptance for the documented bounded upstream profiles.
 
 
 The [accepted embedded JVM design](docs/design/embedded-jvm-runtime.md) describes
-running ZooGlass in-process. Its first slice is a
-[framework-free packaging proof](zooglass/embedded/README.md); the supported library
-API is not available yet. Standalone deployment remains the supported entry point.
+running ZooGlass in-process. The [embedded runtime](zooglass/embedded/README.md)
+provides a framework-free Java 25 publish/read API with owned memory or local SQLite
+storage. Pull subscriptions and the application walkthrough remain planned; the
+artifact is locally prepared, not publicly released. Standalone deployment remains
+available.

@@ -39,8 +39,8 @@ final class SqliteState implements StateStore {
             throw new IllegalArgumentException("SQLite requires zooglass.database");
         }
         connection = SqliteConnection.open(location);
-        rows = new SqliteStateRows(connection);
         try {
+            rows = new SqliteStateRows(connection);
             SqliteConnection.configure(connection);
             connection.setAutoCommit(false);
             boolean bind = StoreTenant.check(connection, tenant);
@@ -57,6 +57,9 @@ final class SqliteState implements StateStore {
         } catch (SQLException | RuntimeException failure) {
             closeAfterFailure(failure);
             throw new IllegalStateException("Cannot restore SQLite state", failure);
+        } catch (Error failure) {
+            closeAfterFailure(failure);
+            throw failure;
         }
     }
 
@@ -105,7 +108,7 @@ final class SqliteState implements StateStore {
         return new StorageUnavailable(message, failure);
     }
 
-    private void closeAfterFailure(Exception failure) {
+    private void closeAfterFailure(Throwable failure) {
         try {
             if (!connection.getAutoCommit()) {
                 connection.rollback();

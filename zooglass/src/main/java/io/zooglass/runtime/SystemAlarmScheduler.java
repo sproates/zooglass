@@ -29,4 +29,9 @@ final class SystemAlarmScheduler implements AlarmScheduler {
     public void close() {
         timer.shutdownNow();
     }
+
+    @Override
+    public boolean awaitTermination(long timeout, TimeUnit unit) throws InterruptedException {
+        return timer.awaitTermination(timeout, unit);
+    }
 }

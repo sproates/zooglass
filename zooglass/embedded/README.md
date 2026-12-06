@@ -1,10 +1,71 @@
-# Embedded JVM packaging proof
+# Embedded JVM runtime
 
-This is the first slice of the [embedded runtime design](../../docs/design/embedded-jvm-runtime.md).
-It checks whether a Java 25 application can run the shared reconciliation and
-SQLite code without the ZooGlass service or Spring on its classpath. There is
-**no supported embedding API yet**. The package-local [probe](consumer/PackagingProbe.java)
-uses internal classes for this check only.
+Run ZooGlass inside a Java 25 application with the same reconciliation and storage
+implementation as the standalone service. This slice provides `open`, `publish`,
+`snapshot` and `close`. Pull subscriptions and the complete application walkthrough
+remain separate work in the [accepted design](../../docs/design/embedded-jvm-runtime.md).
+The artifact is locally prepared; it is not published to a public Maven repository.
+
+## Use the API
+
+Only `io.zooglass.embedded` is the supported application namespace. Its signatures
+use JDK types and immutable values; internal runtime classes are not API.
+
+```java
+try (var runtime = EmbeddedRuntime.open(configurationJson, EmbeddedOptions.memory(8))) {
+    PublicationReceipt receipt = runtime.publish(publicationJson);
+    Optional<EmbeddedSnapshot> snapshot = runtime.snapshot("summary", "order-1");
+}
+```
+
+Use `EmbeddedOptions.sqlite(Path.of("views.sqlite"), 8)` for an exclusively owned
+local database. The configuration's `storage` must match. The integer reserves
+an explicit subscription allowance (1–1,024); no subscription API is exposed in
+this slice. No application connection, executor or transaction is accepted.
+
+Configuration is expanded contract-version-2 JSON with static views, untracked
+sources and non-fact fields. Existing mapping, required contributions, priority,
+history and receipt-age strategies work through the shared runtime. Delivery must
+be `disconnectOnOverflow`, with 2–65,536 queued messages and 1–67,108,864 bytes.
+Profile validation finishes before timers or storage open. Tracked progress, fact
+fields, coalescing, protected stores and PostgreSQL/HA are outside this profile.
+See the [configuration guide](../docs/configuration.md) for shared policies.
+
+## Outcomes and ownership
+
+`publish` returns the existing receipt meaning: memory reports `applied`, SQLite
+reports `committed`, and retries retain the original version and target outcomes.
+An overall commit can include rejected targets or fields: inspect `targets`,
+including nullable entity IDs and historical target/field details. A malformed
+publication returns `rejected` / `invalidEnvelope`. Well-formed fact metadata follows
+the shared source/epoch checks before `factsNotConfigured`.
+
+Snapshots contain the full public JSON envelope, preserving exact numbers without
+exposing mutable JSON trees. Unknown views return `Optional.empty()`; a known view
+without input returns its version-zero baseline. Returned receipts and snapshots
+remain detached from subsequent publications and shutdown.
+
+One owner serialises publication, reads, freshness and closure. All callers are
+trusted, so the host application supplies its own authentication and admission
+limits. Embedding does not share a transaction with your application's database,
+create clustering, or make wall-clock execution deterministic.
+
+* Invalid configuration raises `EmbeddedConfigurationException` with a sanitised
+  code, path and reason. Unsupported profile settings acquire no store.
+* Processing or background freshness failure makes the handle unavailable.
+  `RuntimeUnavailableException` retains the cause; a publication may have committed.
+  Close, reopen and retry the same identity and bytes to recover safely.
+* A projection-only read failure raises `SnapshotProjectionException` without
+  treating a healthy store as failed.
+* Closing rejects new calls with `RuntimeClosedException`, attempts all owned
+  cleanup and waits up to five seconds for the timer worker outside the state lock.
+  Interrupt status is restored. Cleanup failure raises `RuntimeCloseException`;
+  repeated closes report the same cleanup result.
+
+Use try-with-resources. The library installs no shutdown hook or network listener.
+SQLite has exclusive process ownership and rejects protected stores. Use a local
+filesystem with suitable locking, and follow the [recovery contract](../docs/sqlite-storage.md)
+for compatible configuration, downtime expiry and clock rollback.
 
 ## Prepare and verify
 
@@ -47,10 +108,9 @@ allowlist, the POMs or the probe. Rebuild the service first if its sources chang
   SLF4J API and SQLite JDBC byte for byte. An SLF4J warning about a missing
   provider is expected because the proof supplies no logging backend.
 * `jdeps` checks class references with just those five external JARs available.
-  The probe parses a configuration and publication, applies the publication in
-  memory and checks the projected value and version. It then commits to a new
-  SQLite database, closes and reopens it in the same JVM, and checks duplicate
-  recognition and the recovered projection.
+  The ordinary application probe imports only the public embedded API. It applies
+  in memory, commits in a separate JVM, then reopens SQLite in another JVM to check
+  duplicate recognition and the recovered projection.
 * Negative tests remove a referenced class, alter a production class, add Boot
   auto-configuration metadata and introduce an extra consumer dependency.
 

@@ -39,8 +39,12 @@ class PackagingTest(unittest.TestCase):
         check_references(JAR)
         classpath = os.pathsep.join([str(OUTPUT / "classes"), str(LIBRARIES / "*")])
         with tempfile.TemporaryDirectory() as directory:
-            subprocess.run(["java", "--enable-native-access=ALL-UNNAMED", "-cp", classpath,
-                            PROBE, Path(directory) / "probe.sqlite"], check=True, timeout=60)
+            command = ["java", "--enable-native-access=ALL-UNNAMED", "-cp", classpath, PROBE]
+            subprocess.run(command, check=True, timeout=60)
+            database = Path(directory) / "probe.sqlite"
+            # Separate JVMs prove ownership release and durable identity recovery.
+            subprocess.run([*command, database, "committed"], check=True, timeout=60)
+            subprocess.run([*command, database, "duplicate"], check=True, timeout=60)
 
     def test_rejects_missing_projection_dependency(self):
         with tempfile.TemporaryDirectory() as directory:

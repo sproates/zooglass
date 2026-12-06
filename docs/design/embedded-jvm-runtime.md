@@ -1,9 +1,9 @@
 # Embedding ZooGlass in an existing JVM service
 
-Status: accepted in PR #279, 6 December 2026. The supported API below is not yet
-available. The [packaging proof](../../zooglass/embedded/README.md) is the first
-implementation slice, pending acceptance; facade and subscription work follow
-separately. Public package release is not part of this slice.
+Status: accepted in PR #279, 6 December 2026. PR #280 delivered packaging.
+The [facade slice](../../zooglass/embedded/README.md), pending merge, implements
+publish/read and owned memory/SQLite lifecycle. Subscriptions and the application
+walkthrough remain planned. Public package release is separate work.
 
 ## Why provide a library?
 
@@ -54,19 +54,19 @@ caller admission and request limits. Use the
 compatibility, downtime and clock-rollback treatment. Recovery and freshness
 reconciliation finish before the first snapshot or subscription baseline.
 
-## Proposed application API
+## Application API and planned subscriptions
 
 The supported namespace is `io.zooglass.embedded`. Its public signatures use only
 JDK types and immutable library values. They expose no Spring, Jackson, JDBC,
 coordinator, clock, executor or storage implementation objects.
 
 ```java
-// Proposed signatures, not code that can be compiled against today's build.
+// Publish/read/lifecycle are implemented; subscription signatures remain planned.
 EmbeddedRuntime.open(String configurationJson, EmbeddedOptions options);
 
 PublicationReceipt runtime.publish(String publicationJson);
 Optional<EmbeddedSnapshot> runtime.snapshot(String viewId, String entityId);
-EmbeddedSubscription runtime.subscribe(String viewId, String entityId);
+EmbeddedSubscription runtime.subscribe(String viewId, String entityId); // planned
 void runtime.close(); // EmbeddedRuntime implements AutoCloseable
 
 Optional<EmbeddedSnapshot> subscription.next(Duration timeout) throws InterruptedException;
@@ -218,23 +218,22 @@ and [`StoredJson`](../../zooglass/src/main/java/io/zooglass/runtime/StoredJson.j
 remains the strict admission parser; these internal classes are evidence for this
 proposal, not an already supported embedding API.
 
-Move Spring construction and configuration resource loading out of
-`ViewCoordinator` and `RuntimeConfiguration` into service composition. Separate
-`StoredJson`'s Boot customiser from shared parsing limits. Keep reconciliation,
-strategies, receipt semantics, projection and storage implementation shared.
+PR #280 moved Spring construction and configuration resource loading into
+`ServiceRuntimeFactory`, and Boot output limits into `ServiceJsonConfiguration`.
+Reconciliation, strategies, receipt semantics, projection and storage remain shared.
 
 The first packaging route is a distinct ordinary `io.zooglass:zooglass-embedded`
 JAR with an independent consumer POM. Package an explicit audited closure of the
 same compiled production classes plus the embedded facade. This is an artifact
 boundary, not a claim that the source tree has already become separate modules.
 Do not copy implementations or ask consumers to install the service artifact.
-Jackson, its annotations, SLF4J API and SQLite JDBC are candidate dependencies;
-freeze the actual minimal closure in the first slice. Supply no logging backend.
+The audited closure uses Jackson core/databind and annotations, SLF4J API and
+SQLite JDBC. The artifact supplies no logging backend.
 
 ```mermaid
 flowchart LR
-    factory["ServiceRuntimeFactory.java (proposed)"] -->|Spring settings / resources| core["ViewCoordinator.java + shared strategies/storage"]
-    api["EmbeddedRuntime.java (proposed facade)"] -->|strict input / owned lifecycle| core
+    factory["ServiceRuntimeFactory.java"] -->|Spring settings / resources| core["ViewCoordinator.java + shared strategies/storage"]
+    api["EmbeddedRuntime.java"] -->|strict input / owned lifecycle| core
     api -->|bounded immutable snapshots| queue["EmbeddedSubscription.java (proposed)"]
     timeline["TimelineRuntime.java"] -->|controlled internal clock / turns| core
     core -->|same compiled classes| service["Existing service + internal runtime classifier"]

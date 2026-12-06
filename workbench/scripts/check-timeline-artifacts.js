@@ -55,6 +55,13 @@ const embedded = entries.filter((name) =>
   /^BOOT-INF\/lib\/zooglass-[\w.-]+-runtime\.jar$/.test(name),
 );
 assert.equal(embedded.length, 1, "Exactly one ordinary runtime dependency");
+const external = (names) =>
+  names.filter((name) => /^BOOT-INF\/lib\/.+\.jar$/.test(name)).sort();
+assert.deepEqual(
+  external(entries.filter((name) => !embedded.includes(name))),
+  external(list(service)),
+  "Host external dependencies match production versions",
+);
 const directory = await mkdtemp(join(tmpdir(), "zooglass-artifacts-"));
 try {
   execFileSync("jar", ["xf", host, embedded[0], "META-INF/MANIFEST.MF"], {

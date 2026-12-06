@@ -146,3 +146,19 @@ that repository. This verifies the client/adapter preparation path, not every
 possible Maven goal. Neither stage built the ZooGlass service. A change to the
 warming script changes the cache key, so the expanded cache must be populated on
 main before subsequent PRs can reuse it.
+
+### Runtime dependency alignment
+
+The simulation host and projection proof consume the runtime classifier but also
+inherit Spring Boot dependency management. Their PostgreSQL and SQLite properties
+must match the service's explicit versions; otherwise Maven can select older
+transitive drivers even when the embedded runtime classes match exactly.
+The CI policy test checks these declarations, and timeline preparation verifies
+that the prepared host and service contain the same external library filenames
+and versions, excluding only the host's embedded runtime classifier.
+
+The December 2026 audit found this mismatch in prepared artifacts and effective
+dependency trees. A failing timeline job restored the dependency cache but then
+requested the older driver descriptors, which received Central HTTP429 responses.
+Aligning consumers removes those divergent requests; it does not guarantee that
+all Maven goals work offline or eliminate cold-cache repository failures.

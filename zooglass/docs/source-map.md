@@ -23,7 +23,8 @@ and listeners while preserving the coordinator-to-queue lock order.
 
 ```mermaid
 flowchart LR
-  api["embedded/EmbeddedRuntime.java"] -->|delegates owned lifecycle| owner["runtime/EmbeddedRuntimeOwner.java"]
+  example["examples/embedded-orders/src/main/java/example/EmbeddedOrders.java (repository root)"] -->|ordinary application owns runtime and subscriptions| api["embedded/EmbeddedRuntime.java"]
+  api -->|delegates owned lifecycle| owner["runtime/EmbeddedRuntimeOwner.java"]
   owner -->|validates before startup| profile["runtime/EmbeddedProfile.java"]
   profile -->|uses shared decoder and validator| inspection["runtime/ConfigurationInspection.java"]
   owner -->|publishes and projects under one monitor| core["runtime/ViewCoordinator.java"]

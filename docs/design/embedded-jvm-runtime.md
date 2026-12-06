@@ -1,9 +1,9 @@
 # Embedding ZooGlass in an existing JVM service
 
 Status: accepted in PR #279, 6 December 2026. PR #280 delivered packaging.
-PR #281 delivered publish/read and owned memory/SQLite lifecycle. The
-[subscription slice](../../zooglass/embedded/README.md), pending merge, implements
-bounded pull delivery. The application walkthrough remains planned. Public package release is separate work.
+PR #281 delivered publish/read and owned memory/SQLite lifecycle; PR #282 delivered
+bounded pull subscriptions. The final [application walkthrough](../../examples/embedded-orders/README.md)
+and [qualification report](../../zooglass/embedded/qualification.md) are pending merge. Public package release is separate work.
 
 ## Why provide a library?
 

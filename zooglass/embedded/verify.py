@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 """Verify prepared artifacts only. No Maven invocation, compilation or download."""
-import json
 import os
 from pathlib import Path
 import shutil
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 from zipfile import ZipFile
 
-from artifact import (ARTIFACT, EXTERNAL, OUTPUT, PROBE, PROBE_CLASS, ROOT, approved_entries,
-                      check_archive, check_consumer, probe_identity)
+from artifact import (ARTIFACT, EXAMPLE, EXAMPLE_MAIN, EXTERNAL, OUTPUT, PROBE, PROBE_CLASS, ROOT, approved_entries,
+                      check_archive, check_consumer, check_preparation)
 
 
 LIBRARIES = OUTPUT / "lib"
@@ -28,12 +28,31 @@ def check_references(archive):
 
 
 class PackagingTest(unittest.TestCase):
+    def test_order_application(self):
+        check_preparation(OUTPUT)
+        check_archive(JAR, approved_entries())
+        check_consumer(LIBRARIES, JAR)
+        classpath = os.pathsep.join([str(OUTPUT / "example-classes"), str(LIBRARIES / "*")])
+        with tempfile.TemporaryDirectory() as directory:
+            database = Path(directory) / "orders.sqlite"
+            command = ["java", "--enable-native-access=ALL-UNNAMED", "-cp", classpath,
+                       EXAMPLE_MAIN, EXAMPLE / "configuration.json", EXAMPLE / "publications.json", database]
+            result = subprocess.run(command, capture_output=True, text=True, timeout=60)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn("Embedded orders passed", result.stdout)
+            self.assertTrue(database.is_file())
+            # A rerun must not silently adopt a previous walkthrough's state.
+            original = database.read_bytes()
+            repeated = subprocess.run(command, capture_output=True, text=True, timeout=60)
+            self.assertNotEqual(repeated.returncode, 0)
+            self.assertIn("FileAlreadyExistsException", repeated.stderr)
+            self.assertEqual(database.read_bytes(), original)
+
     def test_prepared_consumer(self):
         check_archive(JAR, approved_entries())
         check_consumer(LIBRARIES, JAR)
         self.assertEqual((OUTPUT / "pom.xml").read_bytes(), (ROOT / "pom.xml").read_bytes())
-        self.assertEqual(json.loads((OUTPUT / "probe.json").read_text(encoding="utf-8")),
-                         probe_identity(OUTPUT), "Probe changed; rerun explicit preparation")
+        check_preparation(OUTPUT)
         self.assertEqual([path for path in (OUTPUT / "classes").rglob("*") if path.is_file()],
                          [OUTPUT / PROBE_CLASS], "Unexpected classes on the consumer classpath")
         check_references(JAR)
@@ -45,6 +64,28 @@ class PackagingTest(unittest.TestCase):
             # Separate JVMs prove ownership release and durable identity recovery.
             subprocess.run([*command, database, "committed"], check=True, timeout=60)
             subprocess.run([*command, database, "duplicate"], check=True, timeout=60)
+
+    def test_rejects_stale_example_classes_and_inputs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            prepared = Path(directory) / "prepared"
+            prepared.mkdir()
+            shutil.copyfile(OUTPUT / "probe.json", prepared / "probe.json")
+            for name in ["classes", "example-classes"]:
+                shutil.copytree(OUTPUT / name, prepared / name)
+            main = prepared / "example-classes" / (EXAMPLE_MAIN.replace(".", "/") + ".class")
+            original = main.read_bytes()
+            main.write_bytes(original + b"changed")
+            with self.assertRaisesRegex(ValueError, "rerun explicit preparation"):
+                check_preparation(prepared)
+            main.write_bytes(original)
+            check_preparation(prepared)
+
+            example = Path(directory) / "example"
+            shutil.copytree(EXAMPLE, example)
+            (example / "publications.json").write_text("[]", encoding="utf-8")
+            with patch("artifact.EXAMPLE", example):
+                with self.assertRaisesRegex(ValueError, "rerun explicit preparation"):
+                    check_preparation(prepared)
 
     def test_rejects_missing_projection_dependency(self):
         with tempfile.TemporaryDirectory() as directory:

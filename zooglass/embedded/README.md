@@ -2,8 +2,9 @@
 
 Run ZooGlass inside a Java 25 application with the same reconciliation and storage
 implementation as the standalone service. The API provides `open`, `publish`,
-`snapshot`, bounded pull subscriptions and `close`. The complete application
-walkthrough remains separate work in the [accepted design](../../docs/design/embedded-jvm-runtime.md).
+`snapshot`, bounded pull subscriptions and `close`. Start with the runnable
+[orders and payments walkthrough](../../examples/embedded-orders/README.md), or read
+the [qualification report](qualification.md) for evidence and limits.
 The artifact is locally prepared; it is not published to a public Maven repository.
 
 ## Use the API
@@ -20,7 +21,8 @@ try (var runtime = EmbeddedRuntime.open(configurationJson, EmbeddedOptions.memor
 
 Use `EmbeddedOptions.sqlite(Path.of("views.sqlite"), 8)` for an exclusively owned
 local database. The configuration's `storage` must match. The integer reserves
-an explicit active subscription allowance (1–1,024). No application connection, executor or transaction is accepted.
+an explicit active subscription allowance (1–1,024). No application connection,
+executor or transaction is accepted.
 
 Configuration is expanded contract-version-2 JSON with static views, untracked
 sources and non-fact fields. Existing mapping, required contributions, priority,
@@ -128,7 +130,9 @@ python3 embedded/verify.py
 assemble the JAR. The POM describes the artifact and has no sources to compile.
 
 Preparation installs the artifact into a temporary Maven repository, resolves
-the [example consumer](consumer/pom.xml) there and compiles only the probe.
+the [probe](consumer/pom.xml) and [orders application](../../examples/embedded-orders/pom.xml)
+there, and compiles only their Java sources. Both dependency inventories must match
+the audited libraries. Source and prepared-class hashes detect stale examples.
 Maven can download external dependencies. To reuse a populated cache offline,
 run the following in place of the preparation command. The temporary copy
 excludes `io/zooglass` and is removed after preparation.
@@ -139,7 +143,43 @@ MAVEN_ARGS=--offline python3 embedded/prepare.py --seed "$HOME/.m2/repository"
 
 [Verification](verify.py) runs against prepared artifacts. It never invokes
 Maven or a compiler. Repeat preparation after changing either input JAR, the
-allowlist, the POMs or the probe. Rebuild the service first if its sources changed.
+allowlist, the POMs, the probe or application inputs/sources. Rebuild the service
+first if its sources changed. Verification also runs the order/payment walkthrough
+against a fresh SQLite path and confirms that a second run refuses that path
+without changing the database.
+
+## Use the artifact in your application
+
+After preparation, install the plain JAR and its independent POM into your local
+Maven repository. Run from `zooglass/`:
+
+```sh
+./mvnw --batch-mode org.apache.maven.plugins:maven-install-plugin:3.1.4:install-file \
+  -Dfile=embedded/target/proof/zooglass-embedded-0.1.0-SNAPSHOT.jar \
+  -DpomFile=embedded/pom.xml
+```
+
+Your application then declares:
+
+```xml
+<dependency>
+  <groupId>io.zooglass</groupId>
+  <artifactId>zooglass-embedded</artifactId>
+  <version>0.1.0-SNAPSHOT</version>
+</dependency>
+```
+
+Run on Java 25. SQLite uses native code; the prepared example uses
+`--enable-native-access=ALL-UNNAMED`. Choose your own SLF4J provider if you need
+logging. The supported API is experimental while ZooGlass is pre-1.0; requalify
+when changing the JVM or dependencies. This local installation is not a Maven
+Central release or a long-term compatibility promise.
+
+Embedding suits a trusted application that owns its runtime lifecycle and store.
+Use the separate service when you need independent deployment, process isolation,
+protected viewer access or the existing PostgreSQL HA profile. Multiple embedded
+instances do not share state, and application transactions do not include a
+ZooGlass commit. Embedding is not itself deterministic timeline execution.
 
 ## What the proof checks
 

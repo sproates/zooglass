@@ -1,0 +1,42 @@
+{
+  "contractVersion": 2,
+  "storage": "sqlite",
+  "maxStreams": 16,
+  "identityWindow": 32,
+  "maxHistoryEntries": 8,
+  "delivery": {
+    "slowClient": "disconnectOnOverflow",
+    "maxQueuedMessages": 2,
+    "maxQueuedBytes": 65536
+  },
+  "sources": [
+    { "id": "orders", "epoch": "example-1" },
+    { "id": "payments", "epoch": "example-1" }
+  ],
+  "views": [
+    {
+      "id": "summary",
+      "entities": {
+        "payments": {
+          "mode": "lookupEntity",
+          "keys": { "payment-500": "order-100" }
+        }
+      },
+      "publication": {
+        "mode": "requireContributions",
+        "fields": ["order", "payment"],
+        "maxPendingEntities": 8
+      },
+      "fields": {
+        "order": { "sourceId": "orders", "type": "order", "mode": "latestBySequence" },
+        "payment": { "sourceId": "payments", "type": "payment", "mode": "latestBySequence" }
+      }
+    },
+    {
+      "id": "payment-details",
+      "fields": {
+        "payment": { "sourceId": "payments", "type": "payment", "mode": "latestBySequence" }
+      }
+    }
+  ]
+}

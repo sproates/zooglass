@@ -1,0 +1,54 @@
+# Embedded runtime qualification
+
+This report covers the initial Java 25 embedded profile: one trusted owner,
+expanded static configuration, untracked sources, non-fact fields, memory or
+exclusive local SQLite, public reads and bounded pull subscriptions. The final
+adoption slice is pending merge. See the [usage guide](README.md) and
+[accepted design](../../docs/design/embedded-jvm-runtime.md) for the full contract.
+
+## What is checked
+
+| Behaviour | Evidence | Boundary |
+| --- | --- | --- |
+| Ordinary application consumption | [Orders application](../../examples/embedded-orders/README.md), independently resolved POM and `test_order_application` in [verify.py](verify.py) | Application runs with only the plain artifact and audited libraries, without Spring or a service process. |
+| Mapping, required contributions and partial targets | The example holds the summary until payment arrives, then commits an unmapped payment to its detail view while rejecting its summary target. | Explicit expected values, versions and every target outcome; an overall commit is not universal target success. |
+| Overflow and resubscription | The example fills a two-item queue, observes `OVERFLOW`, opens a new handle and verifies the current version-two baseline. | Live snapshots, not event replay. |
+| SQLite identity recovery | The example reopens SQLite and checks all three retained receipts; the packaging probe also commits and retries in separate JVMs. | Original versions/targets retained, no second application. No shared application transaction. |
+| Service equivalence | [EmbeddedServiceParityTest](../src/test/java/io/zooglass/runtime/EmbeddedServiceParityTest.java) compares memory and SQLite receipts over actual WebSocket publication and public HTTP reads. | Same inputs and literal independent expectations; service starts from prepared classes. This is semantic equivalence, not throughput or network-failure qualification. |
+| Autonomous freshness | [EmbeddedFreshnessQualificationTest](../src/test/java/io/zooglass/runtime/EmbeddedFreshnessQualificationTest.java) observes fresh then stale subscription snapshots using the production clock/scheduler, without another publication or snapshot read. | A bounded real-time test; no timing-performance claim. |
+| Downtime and clock rollback | The same test reopens real SQLite with the existing injected clock seam, verifying stale/age-unknown baseline version two and duplicate receipt version one. | Clock movement is controlled in-process; no claim that the test changes the host clock or simulates process death. |
+| Lifecycle and delivery failures | [Owner tests](../src/test/java/io/zooglass/runtime/EmbeddedRuntimeOwnerTest.java), [subscription failure tests](../src/test/java/io/zooglass/runtime/EmbeddedSubscriptionFailureTest.java) and [opening tests](../src/test/java/io/zooglass/runtime/EmbeddedSubscriptionOpeningTest.java) | Real SQLite write failures, startup cleanup, admission/close races, atomic baseline registration, terminal wakeup and slot release. |
+| Framework/dependency boundary | [Archive checks](artifact.py) and [prepared verification](verify.py) | Explicit class allowlist, service/classifier byte parity, dependency inventory, `jdeps`, executable consumers and negative checks. |
+
+The service comparison checks every example publication receipt and public state
+at each step, then retries the partial-target input. It compares independently
+constructed expected receipts as well as service/embedded equality. Freshness is
+qualified separately so uncontrolled receipt timestamps do not disguise differences
+or make otherwise equal outcomes incomparable.
+
+## Repeat the checks
+
+Prepare explicitly, then run tests against those outputs. From `zooglass/`:
+
+```sh
+./mvnw --batch-mode package -DskipTests
+python3 embedded/prepare.py
+python3 embedded/verify.py
+./mvnw --batch-mode surefire:test '-Dtest=Embedded*Tests,Embedded*Test'
+```
+
+The preparation commands may compile or download dependencies; verification never
+invokes a build. See the [usage guide](README.md#prepare-and-verify) for offline cache
+reuse. CI runs the Java contracts and isolated consumer verification. The existing
+[deterministic timeline tests](../../workbench/docs/timeline-guide.md) continue to
+exercise the same production runtime; the embedded API does not replace that host.
+
+## Limits of the conclusion
+
+This is a finite qualification of the documented profile, not proof of every
+strategy combination or all application failure modes. Existing shared-runtime
+strategy tests remain part of the evidence. It provides no embedded throughput,
+total-heap, multi-owner, protected-access, PostgreSQL/HA or distributed-transaction
+guarantee. Progress controls, facts, coalescing, dynamic registration, callbacks,
+Spring convenience, other JVM versions and JPMS remain outside this initial API.
+Public artifact release and a long-term compatibility policy are separate decisions.

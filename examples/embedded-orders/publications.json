@@ -1,0 +1,26 @@
+[
+  {
+    "sourceId": "orders",
+    "epoch": "example-1",
+    "sourceEntityId": "order-100",
+    "publicationSequence": 1,
+    "type": "order",
+    "payload": { "total": 19.95 }
+  },
+  {
+    "sourceId": "payments",
+    "epoch": "example-1",
+    "sourceEntityId": "payment-500",
+    "publicationSequence": 1,
+    "type": "payment",
+    "payload": { "paid": 19.95 }
+  },
+  {
+    "sourceId": "payments",
+    "epoch": "example-1",
+    "sourceEntityId": "unmapped-payment",
+    "publicationSequence": 1,
+    "type": "payment",
+    "payload": { "paid": 7 }
+  }
+]

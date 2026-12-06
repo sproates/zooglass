@@ -1,6 +1,7 @@
 # Progress controls in the embedded runtime
 
-Status: proposed extension to the [accepted embedded design](embedded-jvm-runtime.md).
+Status: design accepted in PR #284; API implementation pending merge.
+Extension to the [accepted embedded design](embedded-jvm-runtime.md).
 The initial library is delivered through PR #283. Tracked sources remain unsupported
 until this extension is implemented and qualified.
 

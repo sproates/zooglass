@@ -5,6 +5,8 @@ import io.zooglass.embedded.EmbeddedOptions;
 import io.zooglass.embedded.EmbeddedSnapshot;
 import io.zooglass.embedded.EmbeddedSubscription;
 import io.zooglass.embedded.PublicationReceipt;
+import io.zooglass.embedded.ProgressReceipt;
+import java.util.List;
 import io.zooglass.embedded.RuntimeCloseException;
 import io.zooglass.embedded.RuntimeClosedException;
 import io.zooglass.embedded.RuntimeUnavailableException;
@@ -74,6 +76,24 @@ public final class EmbeddedRuntimeOwner implements AutoCloseable {
             }
             try {
                 return EmbeddedValues.receipt(coordinator.apply(publication));
+            } catch (RuntimeException | Error problem) {
+                throw fail(problem);
+            }
+        }
+    }
+
+    public ProgressReceipt advanceProgress(String json) {
+        synchronized (coordinator) {
+            requireOpen();
+            ProgressControl control;
+            try {
+                control = ProgressControl.parse(json);
+            } catch (RuntimeException malformed) {
+                return EmbeddedValues.receipt(
+                        new ProgressOutcome("rejected", "invalidProgress", null, null, List.of()));
+            }
+            try {
+                return EmbeddedValues.receipt(coordinator.advance(control));
             } catch (RuntimeException | Error problem) {
                 throw fail(problem);
             }

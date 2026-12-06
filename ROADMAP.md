@@ -184,7 +184,8 @@ and [finite qualification report](zooglass/embedded/qualification.md), including
 service parity and freshness recovery. The planned initial profile is complete. Standalone deployment remains supported; no public library release
 is claimed.
 
-The proposed [progress-control extension](docs/design/embedded-progress-controls.md)
-would admit tracked sources through a public Java control API. Its two implementation
+The accepted [progress-control extension](docs/design/embedded-progress-controls.md)
+defines tracked sources through a public Java control API. Its two implementation
 slices cover shared semantics and finite consumer/recovery qualification. It is
-design work; current embedded support still excludes tracked sources.
+accepted design in PR #284; API implementation is pending merge, with the ordinary
+consumer and final qualification to follow.

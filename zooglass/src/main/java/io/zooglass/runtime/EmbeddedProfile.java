@@ -18,11 +18,6 @@ final class EmbeddedProfile {
         var configuration = result.configuration();
         String storage = options.storage() == EmbeddedOptions.Storage.MEMORY ? "memory" : "sqlite";
         if (!configuration.storage().equals(storage)) reject("/storage", "Storage must match embedded options");
-        for (int index = 0; index < configuration.sources().size(); index++) {
-            if (!"untracked".equals(configuration.sources().get(index).progress().mode())) {
-                reject("/sources/" + index + "/progress", "Embedded progress controls are not supported yet");
-            }
-        }
         if (configuration.tracksFacts()) reject("/views", "Embedded fact controls are not supported yet");
         var delivery = configuration.delivery();
         if (!(delivery.slowClient() instanceof DisconnectOnOverflow)) {

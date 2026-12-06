@@ -1557,7 +1557,7 @@ flowchart TB
   semantic -->|authored semantic assertions| context
   semantic -->|observe expired lease and real acquisition rollback| binding["ha-cases/binding-observation.ts"]
   proxy -->|real TLS frames and delayed callbacks| wire["ha-cases/wire.ts"]
-  proxy -->|require completed failed backend probes| health["ha-fixture/proxy-health.ts"]
+  proxy -->|require completed refusal and restored owner probes| health["ha-fixture/proxy-health.ts"]
   context -->|verified HTTP and WebSocket transport| transport["service/ha/transport.ts"]
   wire -->|real service socket observations| transport
   run -->|own two JVMs and supporting containers| cluster["ha-fixture/cluster.ts"]

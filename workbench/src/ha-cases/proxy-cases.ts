@@ -308,6 +308,15 @@ export async function case14(ctx: CaseContext): Promise<void> {
     await ctx.cluster.proxy.pinHealth(undefined);
   }
   owner = await ctx.cluster.readyOwner();
+  await waitForRestoredProxy(
+    ctx.cluster.proxy.health,
+    ctx.cluster.nodes[owner.index].name,
+    ctx.signal,
+  );
+  ctx.record("restored-proxy-routing", {
+    owner: String(owner.index),
+    health: (await ctx.cluster.proxy.health()).map((row) => ({ ...row })),
+  });
   await waitFor(
     async () =>
       await rawGet(ctx, ctx.cluster.proxy.origin, "/views/match/42").then(
@@ -332,6 +341,7 @@ export async function case14(ctx: CaseContext): Promise<void> {
     const baseline = await next(ctx, channel);
     assert.equal(baseline.kind, "baseline");
     assertScore(object(baseline.payload.snapshot), 2);
+    ctx.record("protected-proxy-baseline", { version: "2" });
     await ctx.cluster.policy("deny");
     const denied = await rawGet(
       ctx,
@@ -352,6 +362,7 @@ export async function case14(ctx: CaseContext): Promise<void> {
       false,
       "Denied renewal must close before the harness deadline",
     );
+    ctx.record("protected-proxy-access-revoked");
     const receipt = await publish(
       ctx,
       owner.index,

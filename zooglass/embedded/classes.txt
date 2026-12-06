@@ -11,11 +11,13 @@ embedded.EmbeddedConfigurationException
 embedded.EmbeddedOptions
 embedded.EmbeddedRuntime
 embedded.EmbeddedSnapshot
+embedded.EmbeddedSubscription
 embedded.PublicationReceipt
 embedded.RuntimeCloseException
 embedded.RuntimeClosedException
 embedded.RuntimeUnavailableException
 embedded.SnapshotProjectionException
+embedded.SubscriptionClosedException
 logging.DeferredViewerEvents
 logging.OperationalLog
 logging.ViewerLog
@@ -27,6 +29,7 @@ runtime.ConfigurationInspection
 runtime.ConfigurationValidation
 runtime.EmbeddedProfile
 runtime.EmbeddedRuntimeOwner
+runtime.EmbeddedSubscriptions
 runtime.EmbeddedValues
 runtime.ExplainedPublication
 runtime.FactEnvelope

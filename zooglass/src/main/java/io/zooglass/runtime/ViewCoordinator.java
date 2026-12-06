@@ -469,19 +469,19 @@ public final class ViewCoordinator implements AutoCloseable {
     /** An independently mutable public result, projected directly from the installed values. */
     public synchronized Optional<ViewSnapshot> projectedSnapshot(String viewId, String entityId) {
         expire();
-        return retainedSnapshot(storage.current(), viewId, entityId).map(ViewCoordinator::project);
+        return project(storage.current(), viewId, entityId);
     }
 
-    /** Conversion failed after the coordinator read the retained values and status. */
+    /** Status or value conversion failed after the coordinator acquired the installed image. */
     public static final class SnapshotProjectionFailure extends RuntimeException {
         private SnapshotProjectionFailure(RuntimeException cause) {
             super("Could not project public snapshot", cause);
         }
     }
 
-    private static ViewSnapshot project(Snapshot retained) {
+    private Optional<ViewSnapshot> project(StateImage image, String viewId, String entityId) {
         try {
-            return ViewSnapshot.from(retained);
+            return retainedSnapshot(image, viewId, entityId).map(ViewSnapshot::from);
         } catch (RuntimeException failure) {
             throw new SnapshotProjectionFailure(failure);
         }
@@ -545,18 +545,14 @@ public final class ViewCoordinator implements AutoCloseable {
         return register(new Listener(
                 interested,
                 (image, key) -> {
-                    var retained = retainedSnapshot(image, key.viewId(), key.entityId());
-                    if (retained.isEmpty()) {
-                        return;
-                    }
-                    ViewSnapshot projected;
+                    Optional<ViewSnapshot> projected;
                     try {
-                        projected = project(retained.orElseThrow());
+                        projected = project(image, key.viewId(), key.entityId());
                     } catch (SnapshotProjectionFailure failure) {
                         projectionFailed.accept(key.viewId(), key.entityId());
                         return;
                     }
-                    receive.accept(projected);
+                    projected.ifPresent(receive);
                 }));
     }
 

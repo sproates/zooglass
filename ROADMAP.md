@@ -178,7 +178,8 @@ The [embedded library design](docs/design/embedded-jvm-runtime.md), accepted in 
 ZooGlass inside an existing Java application, using the same reconciliation code
 as the service. The first profile is Java 25, one trusted owner, memory or local
 SQLite and static configuration. PR #280 delivered the audited artifact and isolated
-consumer proof. The current [facade slice](zooglass/embedded/README.md), pending merge,
-adds publish/read and owned lifecycle handling. Bounded pull subscriptions and the
-application example remain the final two slices. Standalone deployment remains
+consumer proof; PR #281 delivered publish/read and owned lifecycle handling.
+The current [subscription slice](zooglass/embedded/README.md), pending merge, adds
+bounded pull delivery. The application example and finite qualification remain
+the final slice. Standalone deployment remains
 supported; no public library release is claimed.

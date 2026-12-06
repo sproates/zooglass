@@ -21,6 +21,18 @@ public final class EmbeddedRuntime implements AutoCloseable {
         return owner.snapshot(viewId, entityId);
     }
 
+    /**
+     * Start with the current snapshot and queue matching updates in order.
+     *
+     * @throws IllegalArgumentException for an unknown view or invalid identifier
+     * @throws IllegalStateException if the active subscription limit has been reached
+     * @throws SubscriptionClosedException if the baseline exceeds the queue byte limit
+     * @throws SnapshotProjectionException if the baseline cannot be projected or encoded
+     */
+    public EmbeddedSubscription subscribe(String viewId, String entityId) {
+        return owner.subscribe(viewId, entityId);
+    }
+
     /** Releases owned resources exactly once. No callback or application-owned executor is involved. */
     @Override
     public void close() { owner.close(); }

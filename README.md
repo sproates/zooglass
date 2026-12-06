@@ -202,3 +202,8 @@ crash and broker fault qualification. The [mixed-source order example](examples/
 delivered in PR #259 combines Kafka orders and RabbitMQ payments, with independent
 interruption/recovery and a [support matrix](examples/mixed-orders/support.md).
 This completes acceptance for the documented bounded upstream profiles.
+
+
+The [proposed embedded JVM library](docs/design/embedded-jvm-runtime.md) would let
+Java applications run ZooGlass in-process. This is a design under review, not an
+available library; standalone service deployment remains the supported entry point.

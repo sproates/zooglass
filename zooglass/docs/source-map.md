@@ -27,9 +27,10 @@ flowchart LR
   api -->|delegates owned lifecycle| owner["runtime/EmbeddedRuntimeOwner.java"]
   owner -->|validates before startup| profile["runtime/EmbeddedProfile.java"]
   profile -->|uses shared decoder and validator| inspection["runtime/ConfigurationInspection.java"]
-  owner -->|publishes and projects under one monitor| core["runtime/ViewCoordinator.java"]
+  owner -->|publishes, advances progress and projects under one monitor| core["runtime/ViewCoordinator.java"]
+  owner -->|strict watermark envelope| control["runtime/ProgressControl.java"]
   owner -->|detaches immutable results| values["runtime/EmbeddedValues.java"]
-  values -->|public receipt and JSON envelope| results["embedded/PublicationReceipt.java + EmbeddedSnapshot.java"]
+  values -->|public receipt and JSON envelope| results["embedded/PublicationReceipt.java + ProgressReceipt.java + EmbeddedSnapshot.java"]
   owner -->|owns and joins freshness worker| alarms["runtime/SystemAlarmScheduler.java"]
   owner -->|atomic baseline and registration| subscriptions["runtime/EmbeddedSubscriptions.java"]
   subscriptions -->|projects matching updates| core

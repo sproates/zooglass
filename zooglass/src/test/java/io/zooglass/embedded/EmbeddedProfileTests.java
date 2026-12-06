@@ -53,7 +53,6 @@ class EmbeddedProfileTests {
     void unsupportedProfilesAndUnknownSettingsAreRejectedBeforeStoreCreation() throws Exception {
         String base = configuration("sqlite");
         var invalid = List.of(
-                base.replace("\"epoch\":\"v1\"", "\"epoch\":\"v1\",\"progress\":{\"mode\":\"contiguousSequence\",\"startSequence\":1,\"maxReceivedRanges\":2,\"maxMissingRanges\":2}"),
                 base.replace("\"mode\":\"latestBySequence\"", "\"mode\":\"activeFacts\",\"facts\":{\"revision\":\"latestFactRevision\",\"maxRetainedFacts\":10,\"minimumBirthSequence\":1}"),
                 base.replace("\"storage\":\"sqlite\"", "\"storage\":\"postgres\""),
                 base.replaceFirst("\\{", "{\"ha\":{},"),
@@ -78,10 +77,9 @@ class EmbeddedProfileTests {
     void validExcludedPoliciesReachTheEmbeddedAdmissionBoundary() {
         String base = configuration("sqlite");
         var documents = List.of(
-                base.replace("\"epoch\":\"v1\"", "\"epoch\":\"v1\",\"progress\":{\"mode\":\"contiguousSequence\",\"startSequence\":1,\"maxReceivedRanges\":2,\"maxMissingRanges\":2}"),
                 base.replace("\"mode\":\"latestBySequence\"", "\"mode\":\"activeFacts\",\"facts\":{\"revision\":\"latestFactRevision\",\"maxRetainedFacts\":10,\"minimumBirthSequence\":1}"),
                 base.replaceFirst("\\{", "{\"delivery\":{\"slowClient\":\"coalesceLatestState\"},"));
-        var paths = List.of("/sources/0/progress", "/views", "/delivery/slowClient");
+        var paths = List.of("/views", "/delivery/slowClient");
         for (int index = 0; index < documents.size(); index++) {
             String document = documents.get(index);
             var failure = assertThrows(EmbeddedConfigurationException.class,

@@ -2,8 +2,8 @@
 
 This report covers the initial Java 25 embedded profile: one trusted owner,
 expanded static configuration, untracked sources, non-fact fields, memory or
-exclusive local SQLite, public reads and bounded pull subscriptions. The final
-adoption slice is pending merge. See the [usage guide](README.md) and
+exclusive local SQLite, public reads and bounded pull subscriptions. The initial
+adoption slice was delivered in PR #283. See the [usage guide](README.md) and
 [accepted design](../../docs/design/embedded-jvm-runtime.md) for the full contract.
 
 ## What is checked
@@ -25,6 +25,23 @@ at each step, then retries the partial-target input. It compares independently
 constructed expected receipts as well as service/embedded equality. Freshness is
 qualified separately so uncontrolled receipt timestamps do not disguise differences
 or make otherwise equal outcomes incomparable.
+
+## Progress API extension
+
+The accepted [progress design](../../docs/design/embedded-progress-controls.md)
+adds tracked sources and `advanceProgress`. This API slice is pending merge.
+[Public API tests](../src/test/java/io/zooglass/embedded/EmbeddedProgressTests.java)
+cover strict parsing, nullable immutable receipts, gap confirmation, late policies,
+latest-boundary retries and SQLite reopen. [Composition tests](../src/test/java/io/zooglass/embedded/EmbeddedProgressCompositionTests.java)
+cover mapped independent sources, required contributions, stream/range bounds and
+status-only subscription delivery/overflow. [Lifecycle tests](../src/test/java/io/zooglass/runtime/EmbeddedProgressLifecycleTest.java)
+cover expiry before controls, SQLite failure wakeup/recovery and shutdown ordering.
+
+These are core API contracts using the real runtime. The initial walkthrough and
+service-parity evidence above remain for untracked publications. A progress-specific
+ordinary consumer, separate-JVM retry and service-parity qualification are the next
+slice; they are not claimed by these tests. Shared progress strategy tests and
+existing timeline-host regression checks continue to apply.
 
 ## Repeat the checks
 
@@ -49,6 +66,7 @@ This is a finite qualification of the documented profile, not proof of every
 strategy combination or all application failure modes. Existing shared-runtime
 strategy tests remain part of the evidence. It provides no embedded throughput,
 total-heap, multi-owner, protected-access, PostgreSQL/HA or distributed-transaction
-guarantee. Progress controls, facts, coalescing, dynamic registration, callbacks,
+guarantee. The progress API evidence and remaining qualification are separated above.
+Facts, coalescing, dynamic registration, callbacks,
 Spring convenience, other JVM versions and JPMS remain outside this initial API.
 Public artifact release and a long-term compatibility policy are separate decisions.

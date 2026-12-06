@@ -2,7 +2,7 @@
 
 Run ZooGlass inside a Java 25 application with the same reconciliation and storage
 implementation as the standalone service. The API provides `open`, `publish`,
-`snapshot`, bounded pull subscriptions and `close`. Start with the runnable
+`snapshot`, `advanceProgress`, bounded pull subscriptions and `close`. Start with the runnable
 [orders and payments walkthrough](../../examples/embedded-orders/README.md), or read
 the [qualification report](qualification.md) for evidence and limits.
 The artifact is locally prepared; it is not published to a public Maven repository.
@@ -24,13 +24,52 @@ local database. The configuration's `storage` must match. The integer reserves
 an explicit active subscription allowance (1–1,024). No application connection,
 executor or transaction is accepted.
 
-Configuration is expanded contract-version-2 JSON with static views, untracked
+Configuration is expanded contract-version-2 JSON with static views, untracked or contiguous-sequence
 sources and non-fact fields. Existing mapping, required contributions, priority,
 history and receipt-age strategies work through the shared runtime. Delivery must
 be `disconnectOnOverflow`, with 2–65,536 queued messages and 1–67,108,864 bytes.
-Profile validation finishes before timers or storage open. Tracked progress, fact
-fields, coalescing, protected stores and PostgreSQL/HA are outside this profile.
+Profile validation finishes before timers or storage open. Fact fields, coalescing, protected stores and PostgreSQL/HA are outside this profile.
 See the [configuration guide](../docs/configuration.md) for shared policies.
+
+## Declare source progress
+
+Use contiguous tracking only when each original source entity has its own contiguous
+publication sequence. A feed-wide offset shared by several entities does not qualify.
+Configure `progress.mode: contiguousSequence` and its start/range bounds as described
+in the [source progress guide](../docs/source-progress.md).
+
+```java
+ProgressReceipt result = runtime.advanceProgress("""
+    {"sourceId":"fleet","epoch":"trip-1","sourceEntityId":"car-1","throughSequence":42}
+    """);
+```
+
+This promises no new publications through 42 for that source, epoch and entity.
+It confirms gaps without filling them. Inspect `status.inputs` in snapshots for
+missing ranges, `completeThrough` and promise violations. Sequence completeness
+and required-field readiness are different: neither means business completion.
+
+The receipt preserves the service's watermark fields and reasons. Memory reports
+`applied`; SQLite reports `committed`. Retrying the latest equal boundary returns
+`duplicate`, its original version and no changed views. A lower boundary is rejected;
+historical control receipts are not retained. Controls consume no data sequence
+and do not move its identity floor. They can create a stream within `maxStreams`.
+
+Malformed text, including null, returns `rejected/invalidProgress` with null identity,
+boundary and version. A valid boundary below the configured start is also
+`invalidProgress` but retains identity, boundary and the current version. Normal
+rejections leave the runtime usable. Processing failures throw
+`RuntimeUnavailableException`, close admission and terminate subscriptions. The
+outcome may have committed: reopen and retry the same boundary before advancing.
+
+Progress-only status changes reach existing pull subscriptions and use their usual
+queue limits. Valid controls perform due freshness expiry first, including retries
+and rejections; their changed-view list describes the control itself. Watermarks
+do not refresh receipt age. Malformed controls never reach reconciliation.
+
+SQLite reopen retains progress and the latest control's version. Existing source
+contracts are immutable: enabling tracking on a previously untracked source is not
+an automatic database migration. No extra thread or application transaction is added.
 
 ## Consume live snapshots
 

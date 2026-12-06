@@ -3,6 +3,7 @@ package io.zooglass.runtime;
 import io.zooglass.api.ViewSnapshot;
 import io.zooglass.embedded.EmbeddedSnapshot;
 import io.zooglass.embedded.PublicationReceipt;
+import io.zooglass.embedded.ProgressReceipt;
 
 /** Copies the existing public contract without leaking mutable JSON or internal runtime types. */
 final class EmbeddedValues {
@@ -16,6 +17,14 @@ final class EmbeddedValues {
                 : result.targets().stream().map(EmbeddedValues::target).toList();
         return new PublicationReceipt(result.status(), result.reason(), stream, result.publicationSequence(),
                 result.version(), result.changedViews(), targets);
+    }
+
+    static ProgressReceipt receipt(ProgressOutcome result) {
+        var key = result.stream();
+        var stream = key == null ? null : new PublicationReceipt.Stream(
+                key.sourceId(), key.epoch(), key.sourceEntityId());
+        return new ProgressReceipt(result.kind(), result.status(), result.reason(), stream,
+                result.throughSequence(), result.version(), result.changedViews());
     }
 
     private static PublicationReceipt.Target target(TargetOutcome target) {

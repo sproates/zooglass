@@ -16,6 +16,13 @@ public final class EmbeddedRuntime implements AutoCloseable {
     /** Returns all target outcomes; an overall commit does not mean every field was accepted. */
     public PublicationReceipt publish(String publicationJson) { return owner.publish(publicationJson); }
 
+    /**
+     * Declare that no new publications through this boundary will arrive for the source stream.
+     * Malformed controls return rejected/invalidProgress; processing failures throw
+     * RuntimeUnavailableException and may have committed. Retry the same boundary after recovery.
+     */
+    public ProgressReceipt advanceProgress(String controlJson) { return owner.advanceProgress(controlJson); }
+
     /** Unknown views return empty; known views have a baseline even before their first input. */
     public Optional<EmbeddedSnapshot> snapshot(String viewId, String entityId) {
         return owner.snapshot(viewId, entityId);

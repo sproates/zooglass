@@ -213,4 +213,5 @@ records evidence and limits. The artifact is locally prepared, not publicly rele
 available.
 
 The [embedded progress-control proposal](docs/design/embedded-progress-controls.md)
-describes tracked-source support as a separate extension; it is not implemented yet.
+is accepted in PR #284. The public API implementation is pending merge;
+ordinary-consumer qualification follows separately.

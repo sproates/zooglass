@@ -29,8 +29,7 @@ or make otherwise equal outcomes incomparable.
 ## Progress API extension
 
 The accepted [progress design](../../docs/design/embedded-progress-controls.md)
-adds tracked sources and `advanceProgress`. The API was delivered in PR #285. Its final consumer/parity qualification slice
-is pending merge.
+adds tracked sources and `advanceProgress`. The API was delivered in PR #285. Its final consumer/parity qualification was delivered in PR #286.
 [Public API tests](../src/test/java/io/zooglass/embedded/EmbeddedProgressTests.java)
 cover strict parsing, nullable immutable receipts, gap confirmation, late policies,
 latest-boundary retries and SQLite reopen. [Composition tests](../src/test/java/io/zooglass/embedded/EmbeddedProgressCompositionTests.java)
@@ -52,6 +51,22 @@ in memory and SQLite modes. It covers a confirmed gap and late violation, a comp
 prefix on another entity, and independently advancing sources. Freshness is disabled
 in this fixture; the separate lifecycle tests cover expiry ordering. Shared progress strategy tests and
 existing timeline-host regression checks continue to apply.
+
+## Fact API extension
+
+The [accepted fact design](../../docs/design/embedded-fact-controls.md) admits retained
+collections/sums through publish and adds retireFacts. This core API slice is pending
+merge. [Publication tests](../src/test/java/io/zooglass/embedded/EmbeddedFactPublicationTests.java)
+and [retirement tests](../src/test/java/io/zooglass/embedded/EmbeddedFactRetirementTests.java)
+cover memory/SQLite revisions, retractions/restoration,
+first-fact target contrast, exact totals, canonical immutable retirement receipts,
+capacity reclamation and basic reopen. [Failure tests](../src/test/java/io/zooglass/runtime/EmbeddedFactFailureTest.java)
+verify real SQLite retirement failure, blocked-reader wakeup, failed/closed admission
+and recovery without partial retirement.
+
+This is core contract evidence. The planned adverse recovery/interaction slice and
+fact-specific ordinary consumer, crash and service-parity qualification are not
+claimed here. The initial orders and progress examples retain their existing scope.
 
 ## Repeat the checks
 
@@ -77,6 +92,7 @@ strategy combination or all application failure modes. Existing shared-runtime
 strategy tests remain part of the evidence. It provides no embedded throughput,
 total-heap, multi-owner, protected-access, PostgreSQL/HA or distributed-transaction
 guarantee. The progress API evidence and remaining qualification are separated above.
-Facts, coalescing, dynamic registration, callbacks,
+Fact core evidence and remaining qualification are separated above.
+Coalescing, dynamic registration, callbacks,
 Spring convenience, other JVM versions and JPMS remain outside this initial API.
 Public artifact release and a long-term compatibility policy are separate decisions.

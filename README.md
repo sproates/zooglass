@@ -218,4 +218,5 @@ was accepted in PR #284 and its API delivered in PR #285. The
 confirmation, late events and independent source completeness, qualified in PR #286.
 
 The [embedded facts and retirement proposal](docs/design/embedded-fact-controls.md)
-describes corrections, retained collections and sums as a separate extension.
+was accepted in PR #287. Its core API implementation is pending merge, with
+recovery/interactions and consumer qualification to follow.

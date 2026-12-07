@@ -191,7 +191,7 @@ PR #284 accepted the design; PR #285 delivered the API. The final
 [progress walkthrough](examples/embedded-progress/README.md) and finite qualification
 were delivered in PR #286. No broader embedded profile or public release is implied.
 
-The proposed [facts and retirement extension](docs/design/embedded-fact-controls.md)
+The accepted [facts and retirement extension](docs/design/embedded-fact-controls.md)
 adds fact-profile admission and a public retirement control. Three implementation
-slices would cover core contracts, recovery/interactions and consumer qualification.
-This is design work, not an implemented embedded capability.
+slices cover core contracts, recovery/interactions and consumer qualification.
+The design is accepted in PR #287; core API implementation is pending merge.

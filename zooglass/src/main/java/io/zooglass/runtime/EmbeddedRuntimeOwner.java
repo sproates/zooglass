@@ -6,13 +6,14 @@ import io.zooglass.embedded.EmbeddedSnapshot;
 import io.zooglass.embedded.EmbeddedSubscription;
 import io.zooglass.embedded.PublicationReceipt;
 import io.zooglass.embedded.ProgressReceipt;
-import java.util.List;
+import io.zooglass.embedded.FactRetirementReceipt;
 import io.zooglass.embedded.RuntimeCloseException;
 import io.zooglass.embedded.RuntimeClosedException;
 import io.zooglass.embedded.RuntimeUnavailableException;
 import io.zooglass.embedded.SnapshotProjectionException;
 import io.zooglass.embedded.SubscriptionClosedException.Reason;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
@@ -94,6 +95,24 @@ public final class EmbeddedRuntimeOwner implements AutoCloseable {
             }
             try {
                 return EmbeddedValues.receipt(coordinator.advance(control));
+            } catch (RuntimeException | Error problem) {
+                throw fail(problem);
+            }
+        }
+    }
+
+    public FactRetirementReceipt retireFacts(String json) {
+        synchronized (coordinator) {
+            requireOpen();
+            FactRetirement control;
+            try {
+                control = FactRetirement.parse(json);
+            } catch (RuntimeException malformed) {
+                return EmbeddedValues.receipt(
+                        FactRetirementOutcome.rejected(null, null, "invalidFactRetirement"));
+            }
+            try {
+                return EmbeddedValues.receipt(coordinator.retire(control));
             } catch (RuntimeException | Error problem) {
                 throw fail(problem);
             }

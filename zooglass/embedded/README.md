@@ -2,7 +2,7 @@
 
 Run ZooGlass inside a Java 25 application with the same reconciliation and storage
 implementation as the standalone service. The API provides `open`, `publish`,
-`snapshot`, `advanceProgress`, bounded pull subscriptions and `close`. Start with the runnable
+`snapshot`, `advanceProgress`, `retireFacts`, bounded pull subscriptions and `close`. Start with the runnable
 [orders and payments walkthrough](../../examples/embedded-orders/README.md), or read
 the [qualification report](qualification.md) for evidence and limits.
 The [progress walkthrough](../../examples/embedded-progress/README.md) adds source
@@ -27,10 +27,10 @@ an explicit active subscription allowance (1–1,024). No application connection
 executor or transaction is accepted.
 
 Configuration is expanded contract-version-2 JSON with static views, untracked or contiguous-sequence
-sources and non-fact fields. Existing mapping, required contributions, priority,
+sources, ordinary fields and retained fact collections/sums. Existing mapping, required contributions, priority,
 history and receipt-age strategies work through the shared runtime. Delivery must
 be `disconnectOnOverflow`, with 2–65,536 queued messages and 1–67,108,864 bytes.
-Profile validation finishes before timers or storage open. Fact fields, coalescing, protected stores and PostgreSQL/HA are outside this profile.
+Profile validation finishes before timers or storage open. Coalescing, protected stores and PostgreSQL/HA are outside this profile.
 See the [configuration guide](../docs/configuration.md) for shared policies.
 
 ## Declare source progress
@@ -72,6 +72,48 @@ do not refresh receipt age. Malformed controls never reach reconciliation.
 SQLite reopen retains progress and the latest control's version. Existing source
 contracts are immutable: enabling tracking on a previously untracked source is not
 an automatic database migration. No extra thread or application transaction is added.
+
+## Correct and retire facts
+
+Configure `activeFacts` or `sumActiveFacts` fields and publish their create, revise
+and retract envelopes through `publish`. The [fact guide](../docs/fact-collections.md)
+explains birth sequences, revisions, exact totals and capacity. Each field has one
+source; both tracked and untracked sources are supported. Retractions retain
+counted tombstones. To reclaim capacity, retire old births explicitly:
+
+```java
+FactRetirementReceipt result = runtime.retireFacts("""
+    {"viewId":"match","entityId":"game","fields":["goals","score"],"minimumBirthSequence":41}
+    """);
+```
+
+This removes births below 41 from the named fields together, including active facts
+and tombstones, and recalculates their projections. Use the canonical view entity ID;
+named fields must share a source and mapping. Retirement does not update other views.
+Inspect every publication target: a correction can update a latest-revision field
+while a first-fact target rejects it. Whole-publication failures such as unknown
+facts or capacity exhaustion consume no identity and can be retried once resolved.
+
+An advancing retirement reports `applied` or `committed`, a null reason, resulting
+floors and a new version. Equal floors report `unchanged` at the current runtime
+version, not a retained original version. Lower floors reject the whole control.
+Malformed input, including null, returns `invalidFactRetirement` with null control
+and version. Parsed rejections retain the canonical control and current version.
+Both rejection forms have empty floors and changed-view collections. Returned maps,
+lists and nested control fields are immutable.
+
+Retirement never refreshes receipt age or advances source progress. Due freshness
+expiry runs before a valid control, even if it is unchanged or rejected. Fact/status
+changes use the normal bounded subscriptions. A storage/processing failure throws
+`RuntimeUnavailableException` and terminates handles; the outcome may have committed.
+Close/reopen and retry the same control, accepting its current-state `unchanged`
+result. An older control can become backwards after a later floor advance.
+
+Fact-enabled SQLite uses the existing schema/recovery rules. Retained duplicate
+publications keep their original receipts without restoring retired facts. This
+API slice provides core contracts; adverse recovery/interactions and the dedicated
+consumer/service-parity walkthrough remain separate qualification slices in the
+[accepted plan](../../docs/design/embedded-fact-controls.md).
 
 ## Consume live snapshots
 

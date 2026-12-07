@@ -11,7 +11,7 @@ watermark describes sequence progress, not business completion or source health.
 
 ## Prepare once
 
-From `zooglass/`, prepare the library and both examples explicitly:
+From `zooglass/`, prepare the library and examples explicitly:
 
 ```sh
 ./mvnw --batch-mode package -DskipTests

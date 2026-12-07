@@ -113,9 +113,10 @@ Fact-enabled SQLite uses the existing schema/recovery rules. Retained duplicate
 publications keep their original receipts without restoring retired facts. This
 API was delivered in PR #288. Recovery/interactions, including four embedded
 process-death cases, are recorded in the [qualification report](qualification.md);
-that slice is pending merge. The dedicated consumer/service-parity walkthrough
-remains the final slice in the
-[accepted plan](../../docs/design/embedded-fact-controls.md).
+that slice was delivered in PR #289. Follow the
+[fact walkthrough](../../examples/embedded-facts/README.md) for a runnable Java
+application, separate-process recovery and capacity reclamation. Its final consumer
+and service-parity qualification is implemented, pending merge.
 
 ## Consume live snapshots
 
@@ -215,8 +216,9 @@ python3 embedded/verify.py
 assemble the JAR. The POM describes the artifact and has no sources to compile.
 
 Preparation installs the artifact into a temporary Maven repository, resolves
-the [probe](consumer/pom.xml), [orders application](../../examples/embedded-orders/pom.xml)
-and [progress application](../../examples/embedded-progress/pom.xml) there, and compiles
+the [probe](consumer/pom.xml), [orders application](../../examples/embedded-orders/pom.xml),
+[progress application](../../examples/embedded-progress/pom.xml)
+and [fact application](../../examples/embedded-facts/pom.xml) there, and compiles
 only their Java sources. All dependency inventories must match
 the audited libraries. Source and prepared-class hashes detect stale examples.
 Maven can download external dependencies. To reuse a populated cache offline,

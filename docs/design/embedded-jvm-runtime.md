@@ -299,5 +299,6 @@ coalescing, progress/facts, dynamic views, Spring convenience wrappers and other
 JVM versions remain separately scoped extensions. They are not hidden fifth slices.
 
 [Embedded facts and retirement](embedded-fact-controls.md) was accepted in PR #287.
-Its core API was delivered in PR #288; recovery/interactions qualification is
-pending merge, with the ordinary fact consumer still to follow.
+Its core API was delivered in PR #288; recovery/interactions qualification was
+delivered in PR #289. The ordinary fact consumer and final service-parity
+qualification are implemented, pending merge.

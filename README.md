@@ -218,6 +218,7 @@ was accepted in PR #284 and its API delivered in PR #285. The
 confirmation, late events and independent source completeness, qualified in PR #286.
 
 The [embedded facts and retirement proposal](docs/design/embedded-fact-controls.md)
-was accepted in PR #287 and its core API delivered in PR #288. Recovery/interactions
-qualification is pending merge; the fact consumer and service-parity walkthrough
-remain the final slice.
+was accepted in PR #287 and its core API delivered in PR #288. PR #289 delivered recovery/interactions qualification. The
+[fact walkthrough](examples/embedded-facts/README.md) demonstrates corrections,
+withdrawal, restoration and retirement with the plain library. Final consumer and
+service-parity qualification is implemented, pending merge.

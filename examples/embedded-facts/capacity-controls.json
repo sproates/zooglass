@@ -1,0 +1,20 @@
+[
+  {
+    "viewId": "corrected",
+    "entityId": "game",
+    "fields": [
+      "score",
+      "goals"
+    ],
+    "minimumBirthSequence": 3
+  },
+  {
+    "viewId": "original",
+    "entityId": "game",
+    "fields": [
+      "score",
+      "goals"
+    ],
+    "minimumBirthSequence": 3
+  }
+]

@@ -56,7 +56,7 @@ existing timeline-host regression checks continue to apply.
 
 The [accepted fact design](../../docs/design/embedded-fact-controls.md) admits retained
 collections/sums through publish and adds retireFacts. The core API was delivered in PR #288; recovery/interactions
-qualification is pending merge. [Publication tests](../src/test/java/io/zooglass/embedded/EmbeddedFactPublicationTests.java)
+qualification was delivered in PR #289. [Publication tests](../src/test/java/io/zooglass/embedded/EmbeddedFactPublicationTests.java)
 and [retirement tests](../src/test/java/io/zooglass/embedded/EmbeddedFactRetirementTests.java)
 cover memory/SQLite revisions, retractions/restoration,
 first-fact target contrast, exact totals, canonical immutable retirement receipts,
@@ -86,8 +86,18 @@ from a retained create retry. The wrapper is absent from production artifacts.
 This is process-death evidence on local SQLite, not power-loss/filesystem durability
 or an exhaustive crash-point campaign.
 
-The dedicated fact consumer and actual-service parity remain the final slice.
-The initial orders and progress examples retain their existing scope.
+The [fact consumer](../../examples/embedded-facts/README.md) has its own POM,
+resolved independently against the audited plain library. Its final qualification
+is implemented, pending merge. The initial orders and progress examples retain
+their existing scope.
+
+| Behaviour | Evidence | Boundary |
+| --- | --- | --- |
+| Corrections and withdrawals | The ordinary fact application checks two creates, a correction, withdrawal and restoration, with literal decimal totals and complete receipts. | Latest-revision and first-fact views deliberately return different target outcomes. |
+| Retirement and capacity | The application retires an old birth across collection and sum fields, retries a retained create without resurrection and demonstrates tombstones retaining capacity until retirement. | Floors are per view; retirement is not source progress or an unlimited audit history. |
+| Orderly recovery | `test_fact_application_across_processes` in [verify.py](verify.py) runs separate create/reopen JVMs, inspecting recovered state before retries. | Missing state and repeated creation are refused. Abrupt process death is qualified separately above. |
+| Service equivalence | [EmbeddedFactServiceParityTest](../src/test/java/io/zooglass/runtime/EmbeddedFactServiceParityTest.java) uses actual `/events`, `/facts/retire` and HTTP reads in memory and SQLite. | Each implementation is checked against independent expectations before full snapshot comparison; no throughput claim. |
+| Consumer integrity | Source, fixtures and prepared class fingerprints, isolated POM resolution and negative stale-artifact checks. | Tests execute prepared code and never compile or download. |
 
 ## Repeat the checks
 
@@ -112,8 +122,7 @@ This is a finite qualification of the documented profile, not proof of every
 strategy combination or all application failure modes. Existing shared-runtime
 strategy tests remain part of the evidence. It provides no embedded throughput,
 total-heap, multi-owner, protected-access, PostgreSQL/HA or distributed-transaction
-guarantee. The progress API evidence and remaining qualification are separated above.
-Fact core evidence and remaining qualification are separated above.
+guarantee. Progress and fact extension evidence is separated above.
 Coalescing, dynamic registration, callbacks,
 Spring convenience, other JVM versions and JPMS remain outside this initial API.
 Public artifact release and a long-term compatibility policy are separate decisions.

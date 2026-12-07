@@ -1,0 +1,45 @@
+[
+  {
+    "sourceId": "match",
+    "epoch": "v1",
+    "sourceEntityId": "game",
+    "publicationSequence": 1,
+    "type": "goal",
+    "fact": {
+      "birthSequence": 1,
+      "revision": 1,
+      "operation": "create"
+    },
+    "payload": {
+      "points": 1
+    }
+  },
+  {
+    "sourceId": "match",
+    "epoch": "v1",
+    "sourceEntityId": "game",
+    "publicationSequence": 2,
+    "type": "goal",
+    "fact": {
+      "birthSequence": 1,
+      "revision": 2,
+      "operation": "retract"
+    },
+    "payload": {}
+  },
+  {
+    "sourceId": "match",
+    "epoch": "v1",
+    "sourceEntityId": "game",
+    "publicationSequence": 3,
+    "type": "goal",
+    "fact": {
+      "birthSequence": 3,
+      "revision": 1,
+      "operation": "create"
+    },
+    "payload": {
+      "points": 2
+    }
+  }
+]

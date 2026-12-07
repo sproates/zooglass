@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch
 from zipfile import ZipFile
 
-from artifact import (ARTIFACT, EXAMPLE, EXAMPLE_MAIN, PROGRESS_EXAMPLE, PROGRESS_MAIN, EXTERNAL, OUTPUT, PROBE, PROBE_CLASS, ROOT, approved_entries,
+from artifact import (ARTIFACT, EXAMPLE, EXAMPLE_MAIN, PROGRESS_EXAMPLE, PROGRESS_MAIN, FACT_EXAMPLE, FACT_MAIN, EXTERNAL, OUTPUT, PROBE, PROBE_CLASS, ROOT, approved_entries,
                       check_archive, check_consumer, check_preparation)
 
 
@@ -71,6 +71,43 @@ class PackagingTest(unittest.TestCase):
             self.assertIn("FileAlreadyExistsException", repeated.stderr)
             self.assertEqual(database.read_bytes(), original)
 
+    def test_fact_application_across_processes(self):
+        check_preparation(OUTPUT)
+        check_archive(JAR, approved_entries())
+        check_consumer(LIBRARIES, JAR)
+        classpath = os.pathsep.join([str(OUTPUT / "facts-classes"), str(LIBRARIES / "*")])
+        with tempfile.TemporaryDirectory() as directory:
+            database = Path(directory) / "facts.sqlite"
+            capacity = Path(str(database) + ".capacity")
+            command = ["java", "--enable-native-access=ALL-UNNAMED", "-cp", classpath,
+                       FACT_MAIN, FACT_EXAMPLE / "configuration.json",
+                       FACT_EXAMPLE / "publications.json", FACT_EXAMPLE / "controls.json", database]
+            missing = subprocess.run([*command, "reopen"], capture_output=True, text=True, timeout=60)
+            self.assertNotEqual(missing.returncode, 0)
+            self.assertFalse(database.exists(), "Reopen must not initialise missing state")
+            self.assertFalse(capacity.exists())
+            # Reserving the second file must preserve it and release only the new first file.
+            capacity.write_bytes(b"existing capacity store")
+            conflict = subprocess.run([*command, "create"], capture_output=True, text=True, timeout=60)
+            self.assertNotEqual(conflict.returncode, 0)
+            self.assertIn("FileAlreadyExistsException", conflict.stderr)
+            self.assertFalse(database.exists())
+            self.assertEqual(capacity.read_bytes(), b"existing capacity store")
+            capacity.unlink()
+            for mode in ["memory", "create", "reopen"]:
+                result = subprocess.run([*command, mode], capture_output=True, text=True, timeout=60)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertIn("Embedded facts " + mode + " passed", result.stdout)
+                if mode == "memory":
+                    self.assertFalse(database.exists())
+                    self.assertFalse(capacity.exists())
+            original = {path: path.read_bytes() for path in [database, capacity]}
+            repeated = subprocess.run([*command, "create"], capture_output=True, text=True, timeout=60)
+            self.assertNotEqual(repeated.returncode, 0)
+            self.assertIn("FileAlreadyExistsException", repeated.stderr)
+            for path, data in original.items():
+                self.assertEqual(path.read_bytes(), data)
+
     def test_prepared_consumer(self):
         check_archive(JAR, approved_entries())
         check_consumer(LIBRARIES, JAR)
@@ -93,7 +130,7 @@ class PackagingTest(unittest.TestCase):
             prepared = Path(directory) / "prepared"
             prepared.mkdir()
             shutil.copyfile(OUTPUT / "probe.json", prepared / "probe.json")
-            for name in ["classes", "example-classes", "progress-classes"]:
+            for name in ["classes", "example-classes", "progress-classes", "facts-classes"]:
                 shutil.copytree(OUTPUT / name, prepared / name)
             main = prepared / "example-classes" / (EXAMPLE_MAIN.replace(".", "/") + ".class")
             original = main.read_bytes()
@@ -115,7 +152,7 @@ class PackagingTest(unittest.TestCase):
             prepared = Path(directory) / "prepared"
             prepared.mkdir()
             shutil.copyfile(OUTPUT / "probe.json", prepared / "probe.json")
-            for name in ["classes", "example-classes", "progress-classes"]:
+            for name in ["classes", "example-classes", "progress-classes", "facts-classes"]:
                 shutil.copytree(OUTPUT / name, prepared / name)
             main = prepared / "progress-classes" / (PROGRESS_MAIN.replace(".", "/") + ".class")
             original = main.read_bytes()
@@ -130,6 +167,32 @@ class PackagingTest(unittest.TestCase):
             with patch("artifact.PROGRESS_EXAMPLE", example):
                 with self.assertRaisesRegex(ValueError, "rerun explicit preparation"):
                     check_preparation(prepared)
+
+    def test_rejects_stale_fact_classes_and_fixtures(self):
+        with tempfile.TemporaryDirectory() as directory:
+            prepared = Path(directory) / "prepared"
+            prepared.mkdir()
+            shutil.copyfile(OUTPUT / "probe.json", prepared / "probe.json")
+            for name in ["classes", "example-classes", "progress-classes", "facts-classes"]:
+                shutil.copytree(OUTPUT / name, prepared / name)
+            main = prepared / "facts-classes" / (FACT_MAIN.replace(".", "/") + ".class")
+            original = main.read_bytes()
+            main.write_bytes(original + b"changed")
+            with self.assertRaisesRegex(ValueError, "rerun explicit preparation"):
+                check_preparation(prepared)
+            main.write_bytes(original)
+            check_preparation(prepared)
+            example = Path(directory) / "facts"
+            shutil.copytree(FACT_EXAMPLE, example)
+            for fixture in ["configuration.json", "publications.json", "controls.json",
+                            "capacity-configuration.json", "capacity-publications.json", "capacity-controls.json"]:
+                path = example / fixture
+                original = path.read_bytes()
+                path.write_text("[]", encoding="utf-8")
+                with patch("artifact.FACT_EXAMPLE", example):
+                    with self.assertRaisesRegex(ValueError, "rerun explicit preparation"):
+                        check_preparation(prepared)
+                path.write_bytes(original)
 
     def test_rejects_missing_projection_dependency(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -25,6 +25,7 @@ and listeners while preserving the coordinator-to-queue lock order.
 flowchart LR
   example["examples/embedded-orders/src/main/java/example/EmbeddedOrders.java (repository root)"] -->|ordinary application owns runtime and subscriptions| api["embedded/EmbeddedRuntime.java"]
   progressExample["examples/embedded-progress/src/main/java/example/EmbeddedProgress.java (repository root)"] -->|source controls and separate-process recovery| api
+  factExample["examples/embedded-facts/src/main/java/example/EmbeddedFacts.java (repository root)"] -->|fact corrections, retirement and recovery| api
   api -->|delegates owned lifecycle| owner["runtime/EmbeddedRuntimeOwner.java"]
   owner -->|validates before startup| profile["runtime/EmbeddedProfile.java"]
   profile -->|uses shared decoder and validator| inspection["runtime/ConfigurationInspection.java"]

@@ -1,0 +1,75 @@
+[
+  {
+    "sourceId": "match",
+    "epoch": "v1",
+    "sourceEntityId": "game",
+    "publicationSequence": 1,
+    "type": "goal",
+    "fact": {
+      "birthSequence": 1,
+      "revision": 1,
+      "operation": "create"
+    },
+    "payload": {
+      "points": 0.1
+    }
+  },
+  {
+    "sourceId": "match",
+    "epoch": "v1",
+    "sourceEntityId": "game",
+    "publicationSequence": 2,
+    "type": "goal",
+    "fact": {
+      "birthSequence": 2,
+      "revision": 1,
+      "operation": "create"
+    },
+    "payload": {
+      "points": 0.2
+    }
+  },
+  {
+    "sourceId": "match",
+    "epoch": "v1",
+    "sourceEntityId": "game",
+    "publicationSequence": 3,
+    "type": "goal",
+    "fact": {
+      "birthSequence": 1,
+      "revision": 2,
+      "operation": "revise"
+    },
+    "payload": {
+      "points": 0.125
+    }
+  },
+  {
+    "sourceId": "match",
+    "epoch": "v1",
+    "sourceEntityId": "game",
+    "publicationSequence": 4,
+    "type": "goal",
+    "fact": {
+      "birthSequence": 1,
+      "revision": 3,
+      "operation": "retract"
+    },
+    "payload": {}
+  },
+  {
+    "sourceId": "match",
+    "epoch": "v1",
+    "sourceEntityId": "game",
+    "publicationSequence": 5,
+    "type": "goal",
+    "fact": {
+      "birthSequence": 1,
+      "revision": 4,
+      "operation": "revise"
+    },
+    "payload": {
+      "points": 0.3
+    }
+  }
+]

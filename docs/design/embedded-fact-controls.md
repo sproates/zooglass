@@ -1,8 +1,7 @@
 # Facts, corrections and retirement in the embedded runtime
 
-Status: proposed extension after the completed embedded progress programme,
-PRs #284–286. Fact fields remain outside the implemented embedded profile until
-this extension is delivered. See the [embedded design](embedded-jvm-runtime.md)
+Status: accepted in PR #287. Core API implementation is pending merge;
+recovery/interactions and consumer qualification remain later slices. See the [embedded design](embedded-jvm-runtime.md)
 and [fact contract](../../zooglass/docs/fact-collections.md).
 
 ## What an application needs

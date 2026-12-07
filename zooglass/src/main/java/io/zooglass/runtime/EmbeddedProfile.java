@@ -18,7 +18,6 @@ final class EmbeddedProfile {
         var configuration = result.configuration();
         String storage = options.storage() == EmbeddedOptions.Storage.MEMORY ? "memory" : "sqlite";
         if (!configuration.storage().equals(storage)) reject("/storage", "Storage must match embedded options");
-        if (configuration.tracksFacts()) reject("/views", "Embedded fact controls are not supported yet");
         var delivery = configuration.delivery();
         if (!(delivery.slowClient() instanceof DisconnectOnOverflow)) {
             reject("/delivery/slowClient", "Embedded delivery requires disconnectOnOverflow");

@@ -53,7 +53,6 @@ class EmbeddedProfileTests {
     void unsupportedProfilesAndUnknownSettingsAreRejectedBeforeStoreCreation() throws Exception {
         String base = configuration("sqlite");
         var invalid = List.of(
-                base.replace("\"mode\":\"latestBySequence\"", "\"mode\":\"activeFacts\",\"facts\":{\"revision\":\"latestFactRevision\",\"maxRetainedFacts\":10,\"minimumBirthSequence\":1}"),
                 base.replace("\"storage\":\"sqlite\"", "\"storage\":\"postgres\""),
                 base.replaceFirst("\\{", "{\"ha\":{},"),
                 base.replaceFirst("\\{", "{\"delivery\":{\"slowClient\":\"coalesceLatestState\"},"),
@@ -74,20 +73,14 @@ class EmbeddedProfileTests {
     }
 
     @Test
-    void validExcludedPoliciesReachTheEmbeddedAdmissionBoundary() {
-        String base = configuration("sqlite");
-        var documents = List.of(
-                base.replace("\"mode\":\"latestBySequence\"", "\"mode\":\"activeFacts\",\"facts\":{\"revision\":\"latestFactRevision\",\"maxRetainedFacts\":10,\"minimumBirthSequence\":1}"),
-                base.replaceFirst("\\{", "{\"delivery\":{\"slowClient\":\"coalesceLatestState\"},"));
-        var paths = List.of("/views", "/delivery/slowClient");
-        for (int index = 0; index < documents.size(); index++) {
-            String document = documents.get(index);
-            var failure = assertThrows(EmbeddedConfigurationException.class,
-                    () -> EmbeddedRuntime.open(document, EmbeddedOptions.sqlite(directory.resolve("excluded/state.db"), 1)));
-            assertThat(failure.code()).isEqualTo("unsupported-embedded-profile");
-            assertThat(failure.path()).isEqualTo(paths.get(index));
-            assertThat(Files.exists(directory.resolve("excluded"))).isFalse();
-        }
+    void coalescingReachesTheEmbeddedAdmissionBoundary() {
+        String document = configuration("sqlite").replaceFirst("\\{",
+                "{\"delivery\":{\"slowClient\":\"coalesceLatestState\"},");
+        var failure = assertThrows(EmbeddedConfigurationException.class,
+                () -> EmbeddedRuntime.open(document, EmbeddedOptions.sqlite(directory.resolve("excluded/state.db"), 1)));
+        assertThat(failure.code()).isEqualTo("unsupported-embedded-profile");
+        assertThat(failure.path()).isEqualTo("/delivery/slowClient");
+        assertThat(Files.exists(directory.resolve("excluded"))).isFalse();
     }
 
     @Test

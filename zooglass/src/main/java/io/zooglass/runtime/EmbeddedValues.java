@@ -4,6 +4,7 @@ import io.zooglass.api.ViewSnapshot;
 import io.zooglass.embedded.EmbeddedSnapshot;
 import io.zooglass.embedded.PublicationReceipt;
 import io.zooglass.embedded.ProgressReceipt;
+import io.zooglass.embedded.FactRetirementReceipt;
 
 /** Copies the existing public contract without leaking mutable JSON or internal runtime types. */
 final class EmbeddedValues {
@@ -25,6 +26,14 @@ final class EmbeddedValues {
                 key.sourceId(), key.epoch(), key.sourceEntityId());
         return new ProgressReceipt(result.kind(), result.status(), result.reason(), stream,
                 result.throughSequence(), result.version(), result.changedViews());
+    }
+
+    static FactRetirementReceipt receipt(FactRetirementOutcome result) {
+        var original = result.control();
+        var control = original == null ? null : new FactRetirementReceipt.Control(
+                original.viewId(), original.entityId(), original.fields(), original.minimumBirthSequence());
+        return new FactRetirementReceipt(result.kind(), result.status(), result.reason(), control,
+                result.version(), result.floors(), result.changedViews());
     }
 
     private static PublicationReceipt.Target target(TargetOutcome target) {

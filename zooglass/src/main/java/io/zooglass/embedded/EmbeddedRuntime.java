@@ -23,6 +23,13 @@ public final class EmbeddedRuntime implements AutoCloseable {
      */
     public ProgressReceipt advanceProgress(String controlJson) { return owner.advanceProgress(controlJson); }
 
+    /**
+     * Remove births below a floor from the named fact fields atomically.
+     * Equal floors report unchanged at the current version, not an original receipt version.
+     * Processing failures may have committed; reopen and retry the same control after recovery.
+     */
+    public FactRetirementReceipt retireFacts(String controlJson) { return owner.retireFacts(controlJson); }
+
     /** Unknown views return empty; known views have a baseline even before their first input. */
     public Optional<EmbeddedSnapshot> snapshot(String viewId, String entityId) {
         return owner.snapshot(viewId, entityId);

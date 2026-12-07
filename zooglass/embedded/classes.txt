@@ -12,6 +12,7 @@ embedded.EmbeddedOptions
 embedded.EmbeddedRuntime
 embedded.EmbeddedSnapshot
 embedded.EmbeddedSubscription
+embedded.FactRetirementReceipt
 embedded.ProgressReceipt
 embedded.PublicationReceipt
 embedded.RuntimeCloseException

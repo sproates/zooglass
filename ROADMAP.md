@@ -1,6 +1,6 @@
 # ZooGlass roadmap
 
-Last reviewed: 6 December 2026.
+Last reviewed: 7 December 2026.
 
 We are building configurable ways to maintain useful live views when events
 arrive late, go missing, conflict or are corrected, and when services or clients
@@ -197,4 +197,9 @@ slices cover core contracts, recovery/interactions and consumer qualification.
 PR #287 accepted the design; PR #288 delivered the core API. PR #289 delivered recovery/interactions qualification, including embedded
 before/after-commit process-death cases. The final
 [fact walkthrough](examples/embedded-facts/README.md), separate-process recovery and
-actual-service parity qualification are implemented, pending merge.
+actual-service parity qualification were delivered in PR #290.
+
+
+The [embedded release proposal](docs/design/embedded-release.md) describes Maven
+Central distribution, compatibility checks and an explicitly approved publication
+process. It is awaiting design acceptance; no public artifact release is available.

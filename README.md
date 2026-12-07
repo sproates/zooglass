@@ -220,5 +220,9 @@ confirmation, late events and independent source completeness, qualified in PR #
 The [embedded facts and retirement proposal](docs/design/embedded-fact-controls.md)
 was accepted in PR #287 and its core API delivered in PR #288. PR #289 delivered recovery/interactions qualification. The
 [fact walkthrough](examples/embedded-facts/README.md) demonstrates corrections,
-withdrawal, restoration and retirement with the plain library. Final consumer and
-service-parity qualification is implemented, pending merge.
+withdrawal, restoration and retirement with the plain library. PR #290 delivered final consumer and service-parity qualification.
+
+
+The [embedded release proposal](docs/design/embedded-release.md) describes Maven
+Central distribution, compatibility checks and an explicitly approved publication
+process. It is awaiting design acceptance; no public artifact release is available.

@@ -116,7 +116,7 @@ process-death cases, are recorded in the [qualification report](qualification.md
 that slice was delivered in PR #289. Follow the
 [fact walkthrough](../../examples/embedded-facts/README.md) for a runnable Java
 application, separate-process recovery and capacity reclamation. Its final consumer
-and service-parity qualification is implemented, pending merge.
+and service-parity qualification was delivered in PR #290.
 
 ## Consume live snapshots
 
@@ -263,7 +263,9 @@ Run on Java 25. SQLite uses native code; the prepared example uses
 `--enable-native-access=ALL-UNNAMED`. Choose your own SLF4J provider if you need
 logging. The supported API is experimental while ZooGlass is pre-1.0; requalify
 when changing the JVM or dependencies. This local installation is not a Maven
-Central release or a long-term compatibility promise.
+Central release or a long-term compatibility promise. The
+[release proposal](../../docs/design/embedded-release.md) defines a prospective
+distribution and compatibility policy, awaiting design acceptance.
 
 Embedding suits a trusted application that owns its runtime lifecycle and store.
 Use the separate service when you need independent deployment, process isolation,

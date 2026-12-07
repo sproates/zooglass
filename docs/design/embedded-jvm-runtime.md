@@ -301,4 +301,4 @@ JVM versions remain separately scoped extensions. They are not hidden fifth slic
 [Embedded facts and retirement](embedded-fact-controls.md) was accepted in PR #287.
 Its core API was delivered in PR #288; recovery/interactions qualification was
 delivered in PR #289. The ordinary fact consumer and final service-parity
-qualification are implemented, pending merge.
+qualification were delivered in PR #290.

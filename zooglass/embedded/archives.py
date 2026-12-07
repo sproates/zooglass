@@ -13,4 +13,3 @@ def write_archive(path, entries):
             info.create_system = 3
             info.external_attr = 0o100644 << 16
             archive.writestr(info, content, compress_type=ZIP_DEFLATED, compresslevel=9)
-

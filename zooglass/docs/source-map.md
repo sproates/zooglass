@@ -67,6 +67,25 @@ The [candidate guide](../embedded/release.md) distinguishes unsigned packaging f
 compatibility qualification and publication. The source archive includes required
 implementation sources; only the embedded API is documented as supported.
 
+## Embedded compatibility evidence
+
+The baseline owns its original consumer and closed store. New candidates retain
+current-source verification; importing a pinned baseline never relabels its commit.
+All paths below are relative to `zooglass/`.
+
+```mermaid
+flowchart LR
+  prep["embedded/prepare_compatibility.py"] -->|freeze and compile| probe["embedded/compatibility/CompatibilityProbe.java"]
+  tests["embedded/test_compatibility.py"] -->|negative controls| check["embedded/compatibility.py"]
+  check -->|validate pins| manifest["embedded/compatibility_manifest.py"]
+  check -->|check source and payload| candidate["embedded/release.py"]
+  check -->|run bytecode on store copies| probe
+```
+
+The [compatibility guide](../embedded/compatibility.md) explains self-baseline versus
+candidate comparison, separate dependency classpaths and directional SQLite checks.
+Neither qualification mode claims historical public-release compatibility.
+
 ## Offline configuration inspection
 
 The application dispatches `config` commands before Spring starts. Inspection uses

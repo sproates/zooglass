@@ -30,6 +30,14 @@ jobs:
           python3 embedded/release.py embedded/target/release-candidate/first --compare embedded/target/release-candidate/second
           python3 embedded/verify.py --prepared embedded/target/release-candidate/first/proof --inputs embedded/target/release-candidate/first/inputs
           python3 embedded/test_release.py
+      - name: Prepare frozen embedded compatibility evidence
+        run: python3 embedded/prepare_compatibility.py --candidate embedded/target/release-candidate/first --output embedded/target/compatibility
+      - name: Verify frozen consumer and store compatibility
+        run: |
+          compat_baseline_sha=$(python3 -c 'import json; print(json.load(open("embedded/target/compatibility-reference.json"))["baselineManifestSha256"])')
+          compat_prepared_sha=$(python3 -c 'import json; print(json.load(open("embedded/target/compatibility-reference.json"))["preparedManifestSha256"])')
+          python3 embedded/compatibility.py --candidate embedded/target/release-candidate/first --prepared embedded/target/compatibility --baseline-sha256 "$compat_baseline_sha" --prepared-sha256 "$compat_prepared_sha" --report embedded/target/compatibility-report.json
+          python3 embedded/test_compatibility.py
       - name: Prepare isolated projection harness from the verified runtime
         run: |
           ./mvnw --batch-mode install:install-file -Dfile=target/zooglass-runtime.jar -DpomFile=pom.xml -Dclassifier=runtime
@@ -52,6 +60,10 @@ jobs:
           name: zooglass-coverage
           path: |
             zooglass/embedded/target/proof/probe.json
+            zooglass/embedded/target/compatibility-reference.json
+            zooglass/embedded/target/compatibility-report.json
+            zooglass/embedded/target/compatibility/manifest.json
+            zooglass/embedded/target/compatibility/baseline/manifest.json
             zooglass/embedded/target/release-candidate/reproducibility.json
             zooglass/embedded/target/release-candidate/first/manifest.json
             zooglass/embedded/target/release-candidate/second/manifest.json

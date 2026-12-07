@@ -1,8 +1,9 @@
 # Prepare an unsigned embedded release candidate
 
 Candidate packaging produces a plain library, standalone POM, matching sources
-and public API Javadoc. It does not sign, upload or publish anything. Compatibility
-baselines and the publication procedure remain later steps in the
+and public API Javadoc. It does not sign, upload or publish anything. The separate
+[compatibility procedure](compatibility.md) qualifies frozen consumers and stores;
+the publication procedure remains a later step in the
 [accepted release design](../../docs/design/embedded-release.md).
 
 Use Java 25 and the repository's Maven wrapper. Preparation requires a clean,
@@ -70,8 +71,9 @@ supported APIs. Open the extracted Javadoc's `index.html` to browse it locally.
 ## What remains before publication
 
 This slice proves candidate assembly and exact consumption, not compatibility
-with a previous public version. The later compatibility slice establishes the
-first-release baseline and upgrade checks. Publisher namespace access, signing,
+with a previous public version. The [compatibility checks](compatibility.md) establish a first-release self-baseline
+and compare frozen consumers and stores. They explicitly distinguish candidate
+comparisons from historical release evidence. Publisher namespace access, signing,
 manual staging and approval of the exact signed bundle remain separate gates.
 No credentials are needed by these commands. Keep candidates outside Git history;
 retain selected evidence as release assets only when publication is authorised.

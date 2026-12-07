@@ -140,5 +140,21 @@ Preparation compares unsigned payloads from both builds before retaining them.
 and reject altered bytes, inconsistent versions, stale provenance and wrong archive
 inventories. [Consumer checks](verify.py) can use the retained candidate inputs and
 resolved libraries without relying on a different checkout's build outputs.
-This adds packaging evidence only. Historical compatibility, signing, publisher
+This adds packaging evidence only. Historical public-release compatibility, signing, publisher
 readiness and public distribution remain later work; no public release is claimed.
+
+
+## Frozen consumer and store qualification
+
+The [compatibility procedure](compatibility.md) adds independent manifest pins,
+API/dependency checks and unchanged-bytecode plus recompiled-source execution against
+candidate-only libraries. The [fixed consumer](compatibility/CompatibilityProbe.java)
+checks literal version-seven state before retries and continues through version
+thirteen on copies of the original SQLite store. API changes and dependency-byte
+changes fail for classification; they are not automatically declared compatible.
+
+[Test controls](test_compatibility.py) reject altered/resealed evidence and show that
+valid but unexpected store state fails the consumer's semantic assertions. Original
+frozen bytes are verified again afterwards. Self-baseline and unpublished candidate
+comparison are labelled separately; neither claims a previous public release has
+been upgraded. Public release qualification and signing remain separate gates.

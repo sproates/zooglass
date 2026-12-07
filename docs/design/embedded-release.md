@@ -1,7 +1,7 @@
 # Releasing the embedded JVM library
 
-Status: accepted in PR #291. Candidate packaging is being implemented;
-compatibility qualification and publication remain later slices. No public release
+Status: accepted in PR #291. Candidate packaging was delivered in PR #292;
+compatibility qualification is in progress and publication remains a later slice. No public release
 is available and design acceptance does not authorise publication.
 
 The embedded runtime is qualified for ordinary Java applications, but adoption

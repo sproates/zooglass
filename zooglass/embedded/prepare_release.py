@@ -4,15 +4,16 @@ import argparse
 import json
 import os
 import re
+import platform
+import zlib
 from pathlib import Path
-import shutil
 import subprocess
 import sys
 import tempfile
 
 from coordinates import validate_version
 from prepare import seed_repository
-from release import REPOSITORY, ROOT, compare_candidates, digest, source_identity
+from release import REPOSITORY, ROOT, compare_candidates, source_identity
 
 
 def command(args, cwd=None, capture=False):
@@ -39,7 +40,8 @@ def toolchain():
             or Path(maven_java.group(2).strip()).resolve() != Path(java_home).resolve()):
         raise ValueError("java, javac, javadoc and Maven must use the same JDK 25")
     return {"java": java, "javaHome": str(Path(java_home).resolve()), "javac": javac,
-            "javadoc": javadoc, "maven": maven, "python": sys.version.split()[0]}
+            "javadoc": javadoc, "maven": maven, "python": sys.version.split()[0],
+            "zlib": zlib.ZLIB_RUNTIME_VERSION, "platform": platform.system() + "/" + platform.machine()}
 
 
 def build_one(checkout, destination, commit, version, seed, offline, tools):

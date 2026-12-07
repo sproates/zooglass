@@ -126,3 +126,19 @@ guarantee. Progress and fact extension evidence is separated above.
 Coalescing, dynamic registration, callbacks,
 Spring convenience, other JVM versions and JPMS remain outside this initial API.
 Public artifact release and a long-term compatibility policy are separate decisions.
+
+
+## Unsigned release packaging
+
+The [candidate guide](release.md) describes explicit preparation from two clean
+checkouts of one commit. The binary remains an audited subset of the same service
+and runtime classifier classes. Matching sources, public API Javadoc and a resolved
+versioned POM accompany it; every payload and dependency has a recorded hash.
+Preparation compares unsigned payloads from both builds before retaining them.
+
+[Release packaging tests](test_release.py) inspect the actual prepared artifacts
+and reject altered bytes, inconsistent versions, stale provenance and wrong archive
+inventories. [Consumer checks](verify.py) can use the retained candidate inputs and
+resolved libraries without relying on a different checkout's build outputs.
+This adds packaging evidence only. Historical compatibility, signing, publisher
+readiness and public distribution remain later work; no public release is claimed.

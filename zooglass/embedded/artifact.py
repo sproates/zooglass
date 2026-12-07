@@ -3,13 +3,14 @@ from hashlib import sha256
 import json
 from pathlib import Path
 from zipfile import ZipFile
+from coordinates import DEFAULT_VERSION, artifact_name, prepared_version
 
 
 ROOT = Path(__file__).resolve().parent
 OUTPUT = ROOT / "target/proof"
 SERVICE = ROOT.parent / "target/zooglass.jar"
 RUNTIME = ROOT.parent / "target/zooglass-runtime.jar"
-ARTIFACT = "zooglass-embedded-0.1.0-SNAPSHOT.jar"
+ARTIFACT = artifact_name(DEFAULT_VERSION)
 PROBE = "example.PackagingProbe"
 PROBE_CLASS = Path("classes") / (PROBE.replace(".", "/") + ".class")
 EXAMPLE = ROOT.parents[1] / "examples/embedded-orders"
@@ -31,6 +32,7 @@ def probe_identity(directory):
     """Bind the prepared probe to its sources and the independent Maven projects."""
     inputs = ["pom.xml", "classes.txt", "consumer/pom.xml", "consumer/PackagingProbe.java"]
     hashes = {name: sha256((ROOT / name).read_bytes()).hexdigest() for name in inputs}
+    hashes["version"] = prepared_version(directory)
     hashes["probe"] = sha256((directory / PROBE_CLASS).read_bytes()).hexdigest()
     for example, prefix, classes, fixtures in [
             (EXAMPLE, "example", "example-classes", ["configuration.json", "publications.json"]),
@@ -54,12 +56,12 @@ def check_preparation(directory):
         raise ValueError("Consumer sources or classes changed; rerun explicit preparation")
 
 
-def approved_entries():
+def approved_entries(service_path=None, runtime_path=None):
     """Include the MIT notice, named top-level classes and their nested classes."""
     names = (ROOT / "classes.txt").read_text(encoding="utf-8").splitlines()
     families = {"io/zooglass/" + name.replace(".", "/") for name in names}
     selected = {"META-INF/LICENSE": (ROOT.parents[1] / "LICENSE").read_bytes()}
-    with ZipFile(RUNTIME) as runtime, ZipFile(SERVICE) as service:
+    with ZipFile(runtime_path or RUNTIME) as runtime, ZipFile(service_path or SERVICE) as service:
         for entry in runtime.infolist():
             name = entry.filename
             if not name.endswith(".class") or name[:-6].split("$", 1)[0] not in families:
@@ -88,10 +90,10 @@ def check_archive(path, expected):
 
 def check_consumer(libraries, artifact):
     names = {path.name for path in libraries.iterdir()}
-    expected = EXTERNAL | {ARTIFACT}
+    expected = EXTERNAL | {artifact.name}
     if names != expected:
         raise ValueError(f"Unexpected consumer dependency inventory: {names ^ expected}")
-    if (libraries / ARTIFACT).read_bytes() != artifact.read_bytes():
+    if (libraries / artifact.name).read_bytes() != artifact.read_bytes():
         raise ValueError("Consumer resolved a different embedded artifact")
     with ZipFile(SERVICE) as service:
         for name in EXTERNAL:

@@ -238,6 +238,10 @@ without changing the database. It runs the progress application in separate crea
 and reopen JVMs, verifies recovered state before retries, refuses missing recovery
 state and confirms that repeated creation cannot modify the database.
 
+For release work, the [unsigned candidate guide](release.md) describes two clean
+builds, matching sources/Javadoc and provenance checks. This is separate from
+local proof preparation and does not publish a version.
+
 ## Use the artifact in your application
 
 After preparation, install the plain JAR and its independent POM into your local
@@ -264,8 +268,9 @@ Run on Java 25. SQLite uses native code; the prepared example uses
 logging. The supported API is experimental while ZooGlass is pre-1.0; requalify
 when changing the JVM or dependencies. This local installation is not a Maven
 Central release or a long-term compatibility promise. The
-[release proposal](../../docs/design/embedded-release.md) defines a prospective
-distribution and compatibility policy, awaiting design acceptance.
+[release design](../../docs/design/embedded-release.md), accepted in PR #291,
+defines the planned distribution and compatibility policy. Candidate packaging
+is separate from approving or publishing a release.
 
 Embedding suits a trusted application that owns its runtime lifecycle and store.
 Use the separate service when you need independent deployment, process isolation,

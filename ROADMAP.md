@@ -200,6 +200,7 @@ before/after-commit process-death cases. The final
 actual-service parity qualification were delivered in PR #290.
 
 
-The [embedded release proposal](docs/design/embedded-release.md) describes Maven
+The [accepted embedded release design](docs/design/embedded-release.md) describes Maven
 Central distribution, compatibility checks and an explicitly approved publication
-process. It is awaiting design acceptance; no public artifact release is available.
+process. PR #291 accepted the design. Candidate packaging is in progress; compatibility
+qualification and publication remain later slices. No public release is available.

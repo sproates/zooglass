@@ -4,8 +4,22 @@
     <groupId>io.zooglass</groupId>
     <artifactId>zooglass-embedded</artifactId>
     <version>0.1.0-SNAPSHOT</version>
-    <name>ZooGlass embedded packaging proof</name>
-    <description>Experimental Java 25 artifact. No supported embedding API yet.</description>
+    <name>ZooGlass embedded runtime</name>
+    <description>In-process Java 25 reconciliation, live views and owned memory or SQLite persistence.</description>
+    <url>https://zooglass.io/</url>
+    <developers>
+        <developer>
+            <id>sproates</id>
+            <name>Ian Sproates</name>
+            <url>https://github.com/sproates</url>
+        </developer>
+    </developers>
+    <scm>
+        <connection>scm:git:https://github.com/sproates/zooglass.git</connection>
+        <developerConnection>scm:git:ssh://git@github.com/sproates/zooglass.git</developerConnection>
+        <url>https://github.com/sproates/zooglass</url>
+        <tag>HEAD</tag>
+    </scm>
     <licenses>
         <license>
             <name>MIT License</name>

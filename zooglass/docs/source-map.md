@@ -43,6 +43,30 @@ The [embedded guide](../embedded/README.md) documents supported calls, failure
 handling and prepared-artifact checks. The explicit class allowlist preserves
 byte parity with the service; it does not turn internal classes into public API.
 
+## Embedded release preparation
+
+Release preparation is an explicit build operation. Runtime tests and candidate
+verification consume its retained artifacts; none of these paths signs or uploads.
+All paths below are relative to `zooglass/`.
+
+```mermaid
+flowchart TD
+  driver["embedded/prepare_release.py"] -->|two serial clean builds and source provenance| builds["pom.xml service + runtime classifier"]
+  driver -->|prepare each independent consumer| proof["embedded/prepare.py"]
+  proof -->|resolve version and standalone POM| coordinates["embedded/coordinates.py + pom.xml"]
+  proof -->|class and dependency boundary| audit["embedded/artifact.py + classes.txt"]
+  driver -->|assemble and compare retained candidates| release["embedded/release.py"]
+  release -->|check production bytes and sources| audit
+  release -->|generate public API documentation| apiDocs["src/main/java/io/zooglass/embedded/*.java"]
+  release -->|deterministic payload entries| zip["embedded/archives.py"]
+  proof -->|same binary bytes before Maven resolution| zip
+  checks["embedded/test_release.py + verify.py"] -->|inspect retained payloads and run prepared consumers| release
+```
+
+The [candidate guide](../embedded/release.md) distinguishes unsigned packaging from
+compatibility qualification and publication. The source archive includes required
+implementation sources; only the embedded API is documented as supported.
+
 ## Offline configuration inspection
 
 The application dispatches `config` commands before Spring starts. Inspection uses

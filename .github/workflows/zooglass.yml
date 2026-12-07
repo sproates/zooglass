@@ -23,6 +23,13 @@ jobs:
         run: python3 embedded/prepare.py --seed "$GITHUB_WORKSPACE/.ci-maven/repository"
       - name: Verify embedded packaging using prepared artifacts
         run: python3 embedded/verify.py
+      - name: Prepare unsigned embedded candidates from two clean builds
+        run: python3 embedded/prepare_release.py --version 0.1.0 --seed "$GITHUB_WORKSPACE/.ci-maven/repository"
+      - name: Verify unsigned embedded candidate and retained consumers
+        run: |
+          python3 embedded/release.py embedded/target/release-candidate/first --compare embedded/target/release-candidate/second
+          python3 embedded/verify.py --prepared embedded/target/release-candidate/first/proof --inputs embedded/target/release-candidate/first/inputs
+          python3 embedded/test_release.py
       - name: Prepare isolated projection harness from the verified runtime
         run: |
           ./mvnw --batch-mode install:install-file -Dfile=target/zooglass-runtime.jar -DpomFile=pom.xml -Dclassifier=runtime
@@ -45,6 +52,9 @@ jobs:
           name: zooglass-coverage
           path: |
             zooglass/embedded/target/proof/probe.json
+            zooglass/embedded/target/release-candidate/reproducibility.json
+            zooglass/embedded/target/release-candidate/first/manifest.json
+            zooglass/embedded/target/release-candidate/second/manifest.json
             zooglass/target/site/jacoco/
             zooglass/target/resource-observations.json
             zooglass/target/ha-fence-controls/manifest.json

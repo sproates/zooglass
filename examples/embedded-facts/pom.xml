@@ -5,6 +5,7 @@
     <artifactId>embedded-facts</artifactId>
     <version>1</version>
     <properties>
+        <zooglass.embedded.version>0.1.0-SNAPSHOT</zooglass.embedded.version>
         <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
@@ -12,7 +13,7 @@
         <dependency>
             <groupId>io.zooglass</groupId>
             <artifactId>zooglass-embedded</artifactId>
-            <version>0.1.0-SNAPSHOT</version>
+            <version>${zooglass.embedded.version}</version>
         </dependency>
         <dependency>
             <groupId>tools.jackson.core</groupId>

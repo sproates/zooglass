@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Verify prepared artifacts only. No Maven invocation, compilation or download."""
 import os
+import argparse
+from coordinates import artifact_name, prepared_version, render_pom
 from pathlib import Path
 import shutil
 import subprocess
@@ -14,7 +16,7 @@ from artifact import (ARTIFACT, EXAMPLE, EXAMPLE_MAIN, PROGRESS_EXAMPLE, PROGRES
 
 
 LIBRARIES = OUTPUT / "lib"
-JAR = OUTPUT / ARTIFACT
+JAR = OUTPUT / artifact_name(prepared_version(OUTPUT)) if (OUTPUT / "coordinates.json").exists() else OUTPUT / ARTIFACT
 
 
 def check_references(archive):
@@ -111,7 +113,7 @@ class PackagingTest(unittest.TestCase):
     def test_prepared_consumer(self):
         check_archive(JAR, approved_entries())
         check_consumer(LIBRARIES, JAR)
-        self.assertEqual((OUTPUT / "pom.xml").read_bytes(), (ROOT / "pom.xml").read_bytes())
+        self.assertEqual((OUTPUT / "pom.xml").read_bytes(), render_pom(prepared_version(OUTPUT)))
         check_preparation(OUTPUT)
         self.assertEqual([path for path in (OUTPUT / "classes").rglob("*") if path.is_file()],
                          [OUTPUT / PROBE_CLASS], "Unexpected classes on the consumer classpath")
@@ -130,6 +132,7 @@ class PackagingTest(unittest.TestCase):
             prepared = Path(directory) / "prepared"
             prepared.mkdir()
             shutil.copyfile(OUTPUT / "probe.json", prepared / "probe.json")
+            shutil.copyfile(OUTPUT / "coordinates.json", prepared / "coordinates.json")
             for name in ["classes", "example-classes", "progress-classes", "facts-classes"]:
                 shutil.copytree(OUTPUT / name, prepared / name)
             main = prepared / "example-classes" / (EXAMPLE_MAIN.replace(".", "/") + ".class")
@@ -152,6 +155,7 @@ class PackagingTest(unittest.TestCase):
             prepared = Path(directory) / "prepared"
             prepared.mkdir()
             shutil.copyfile(OUTPUT / "probe.json", prepared / "probe.json")
+            shutil.copyfile(OUTPUT / "coordinates.json", prepared / "coordinates.json")
             for name in ["classes", "example-classes", "progress-classes", "facts-classes"]:
                 shutil.copytree(OUTPUT / name, prepared / name)
             main = prepared / "progress-classes" / (PROGRESS_MAIN.replace(".", "/") + ".class")
@@ -173,6 +177,7 @@ class PackagingTest(unittest.TestCase):
             prepared = Path(directory) / "prepared"
             prepared.mkdir()
             shutil.copyfile(OUTPUT / "probe.json", prepared / "probe.json")
+            shutil.copyfile(OUTPUT / "coordinates.json", prepared / "coordinates.json")
             for name in ["classes", "example-classes", "progress-classes", "facts-classes"]:
                 shutil.copytree(OUTPUT / name, prepared / name)
             main = prepared / "facts-classes" / (FACT_MAIN.replace(".", "/") + ".class")
@@ -231,6 +236,17 @@ class PackagingTest(unittest.TestCase):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--prepared", type=Path, default=OUTPUT)
+    parser.add_argument("--inputs", type=Path, help="Candidate input service/runtime JAR directory")
+    options, remaining = parser.parse_known_args()
+    if options.inputs:
+        import artifact
+        artifact.SERVICE = options.inputs.resolve() / "service.jar"
+        artifact.RUNTIME = options.inputs.resolve() / "runtime.jar"
+    OUTPUT = options.prepared.resolve()
+    LIBRARIES = OUTPUT / "lib"
+    JAR = OUTPUT / artifact_name(prepared_version(OUTPUT)) if (OUTPUT / "coordinates.json").exists() else OUTPUT / ARTIFACT
     if not JAR.is_file():
         raise SystemExit("Missing embedded proof. Run embedded/prepare.py explicitly first.")
-    unittest.main(verbosity=2)
+    unittest.main(argv=[__file__, *remaining], verbosity=2)

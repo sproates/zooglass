@@ -1,7 +1,8 @@
 # Releasing the embedded JVM library
 
-Status: proposal, awaiting acceptance. This defines the release work; it does not
-announce an available artifact or authorise publication.
+Status: accepted in PR #291. Candidate packaging is being implemented;
+compatibility qualification and publication remain later slices. No public release
+is available and design acceptance does not authorise publication.
 
 The embedded runtime is qualified for ordinary Java applications, but adoption
 still requires a local packaging step. We should make it possible to declare one

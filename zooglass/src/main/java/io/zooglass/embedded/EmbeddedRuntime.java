@@ -9,17 +9,42 @@ public final class EmbeddedRuntime implements AutoCloseable {
 
     private EmbeddedRuntime(EmbeddedRuntimeOwner owner) { this.owner = owner; }
 
+    /**
+     * Validate the configuration and acquire the owned runtime resources.
+     *
+     * @param configurationJson expanded contract-version-2 JSON, with static views
+     * @param options non-null storage and active-subscription limits; storage must match the JSON
+     * @return a new owner that must be closed
+     * @throws EmbeddedConfigurationException for invalid or unsupported configuration
+     * @throws IllegalArgumentException for missing options
+     * @throws RuntimeUnavailableException if storage or owned resources cannot be opened
+     */
     public static EmbeddedRuntime open(String configurationJson, EmbeddedOptions options) {
         return new EmbeddedRuntime(EmbeddedRuntimeOwner.open(configurationJson, options));
     }
 
-    /** Returns all target outcomes; an overall commit does not mean every field was accepted. */
+    /**
+     * Apply a publication using the shared identity, strategy and storage contracts.
+     * An overall commit does not mean every target or field was accepted. Malformed input,
+     * including null, returns a rejected receipt. A retained duplicate never reapplies state.
+     *
+     * @param publicationJson original publication envelope, including fact metadata when configured
+     * @return detached processing evidence, not subscriber acknowledgement
+     * @throws RuntimeClosedException if closing or closed
+     * @throws RuntimeUnavailableException if processing failed; the operation may have committed
+     */
     public PublicationReceipt publish(String publicationJson) { return owner.publish(publicationJson); }
 
     /**
      * Declare that no new publications through this boundary will arrive for the source stream.
      * Malformed controls return rejected/invalidProgress; processing failures throw
-     * RuntimeUnavailableException and may have committed. Retry the same boundary after recovery.
+     * {@link RuntimeUnavailableException} and may have committed. Retry the same boundary after recovery.
+     * This control does not refresh receipt age or consume a publication sequence.
+     *
+     * @param controlJson source, epoch, original entity and throughSequence; may be null
+     * @return a detached watermark outcome; latest-equal retries retain the original control version
+     * @throws RuntimeClosedException if closing or closed
+     * @throws RuntimeUnavailableException if the owner is failed or processing fails
      */
     public ProgressReceipt advanceProgress(String controlJson) { return owner.advanceProgress(controlJson); }
 
@@ -27,16 +52,37 @@ public final class EmbeddedRuntime implements AutoCloseable {
      * Remove births below a floor from the named fact fields atomically.
      * Equal floors report unchanged at the current version, not an original receipt version.
      * Processing failures may have committed; reopen and retry the same control after recovery.
+     * Retirement does not refresh receipt age, advance source progress or resurrect old facts.
+     *
+     * @param controlJson canonical view/entity, field names and minimumBirthSequence; may be null
+     * @return a detached outcome; malformed text has null control/version
+     * @throws RuntimeClosedException if closing or closed
+     * @throws RuntimeUnavailableException if the owner is failed or processing fails
      */
     public FactRetirementReceipt retireFacts(String controlJson) { return owner.retireFacts(controlJson); }
 
-    /** Unknown views return empty; known views have a baseline even before their first input. */
+    /**
+     * Read a detached public snapshot. Known views have a baseline before their first input.
+     *
+     * @param viewId configured view identifier
+     * @param entityId canonical view entity identifier
+     * @return the current snapshot, or empty for an unknown view
+     * @throws RuntimeClosedException if closing or closed
+     * @throws RuntimeUnavailableException if the runtime has failed
+     * @throws SnapshotProjectionException if this read cannot be projected or encoded
+     */
     public Optional<EmbeddedSnapshot> snapshot(String viewId, String entityId) {
         return owner.snapshot(viewId, entityId);
     }
 
     /**
-     * Start with the current snapshot and queue matching updates in order.
+     * Atomically register a subscription with its current baseline, then queue updates in order.
+     * Queue limits come from the configuration. Overflow terminates the handle and discards
+     * pending updates; open a new subscription for current state. This is not durable replay.
+     *
+     * @param viewId configured view identifier
+     * @param entityId canonical view entity identifier
+     * @return an owned single-reader handle, which must be closed
      *
      * @throws IllegalArgumentException for an unknown view or invalid identifier
      * @throws IllegalStateException if the active subscription limit has been reached
@@ -47,7 +93,13 @@ public final class EmbeddedRuntime implements AutoCloseable {
         return owner.subscribe(viewId, entityId);
     }
 
-    /** Releases owned resources exactly once. No callback or application-owned executor is involved. */
+    /**
+     * Reject new operations, terminate subscriptions and attempt all owned cleanup exactly once.
+     * Repeated calls preserve the first cleanup result. The freshness worker is joined outside
+     * the state lock with a bounded wait; interrupt status is restored.
+     *
+     * @throws RuntimeCloseException if cleanup failed
+     */
     @Override
     public void close() { owner.close(); }
 }

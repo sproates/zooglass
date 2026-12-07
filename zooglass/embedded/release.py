@@ -112,7 +112,7 @@ def assemble(proof, output, provenance_path, version):
                 "source": provenance["source"], "tools": provenance["tools"], "inputs": provenance["inputs"],
                 "payload": {name: digest(payload / name) for name in sorted(payload_names(version))},
                 "dependencies": {name: digest(proof / "lib" / name) for name in sorted(EXTERNAL)},
-                "qualification": {"apiBaseline": "pending-slice-2", "compatibility": "pending-slice-2",
+                "qualification": {"apiBaseline": "separate-report-required", "compatibility": "separate-report-required",
                                   "publication": "not-authorised", "releaseNotes": "pending-slice-3"}}
     (output / "manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     verify_candidate(output)

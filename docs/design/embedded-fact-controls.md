@@ -1,7 +1,8 @@
 # Facts, corrections and retirement in the embedded runtime
 
-Status: accepted in PR #287. Core API implementation is pending merge;
-recovery/interactions and consumer qualification remain later slices. See the [embedded design](embedded-jvm-runtime.md)
+Status: accepted in PR #287; core API delivered in PR #288.
+Recovery/interactions qualification is pending merge. The ordinary consumer and
+service-parity walkthrough remain the final slice. See the [embedded design](embedded-jvm-runtime.md)
 and [fact contract](../../zooglass/docs/fact-collections.md).
 
 ## What an application needs

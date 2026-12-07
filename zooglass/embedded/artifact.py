@@ -16,6 +16,8 @@ EXAMPLE = ROOT.parents[1] / "examples/embedded-orders"
 EXAMPLE_MAIN = "example.EmbeddedOrders"
 PROGRESS_EXAMPLE = ROOT.parents[1] / "examples/embedded-progress"
 PROGRESS_MAIN = "example.EmbeddedProgress"
+FACT_EXAMPLE = ROOT.parents[1] / "examples/embedded-facts"
+FACT_MAIN = "example.EmbeddedFacts"
 EXTERNAL = {
     "jackson-annotations-2.21.jar",
     "jackson-core-3.1.5.jar",
@@ -32,7 +34,10 @@ def probe_identity(directory):
     hashes["probe"] = sha256((directory / PROBE_CLASS).read_bytes()).hexdigest()
     for example, prefix, classes, fixtures in [
             (EXAMPLE, "example", "example-classes", ["configuration.json", "publications.json"]),
-            (PROGRESS_EXAMPLE, "progress", "progress-classes", ["configuration.json", "publications.json", "controls.json"])]:
+            (PROGRESS_EXAMPLE, "progress", "progress-classes", ["configuration.json", "publications.json", "controls.json"]),
+            (FACT_EXAMPLE, "facts", "facts-classes", ["configuration.json", "publications.json", "controls.json",
+                                                    "capacity-configuration.json", "capacity-publications.json",
+                                                    "capacity-controls.json"])]:
         for name in ["pom.xml", *fixtures]:
             hashes[prefix + "/" + name] = sha256((example / name).read_bytes()).hexdigest()
         for path in sorted((example / "src").rglob("*.java")):

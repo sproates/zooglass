@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
-from artifact import ARTIFACT, EXAMPLE, PROGRESS_EXAMPLE, OUTPUT, ROOT, approved_entries, check_consumer, probe_identity
+from artifact import ARTIFACT, EXAMPLE, PROGRESS_EXAMPLE, FACT_EXAMPLE, OUTPUT, ROOT, approved_entries, check_consumer, probe_identity
 
 
 def prepare_consumer(stage, repository):
@@ -32,6 +32,7 @@ def prepare_consumer(stage, repository):
                     "-d", stage / "classes", ROOT / "consumer/PackagingProbe.java"], check=True)
     prepare_example(stage, repository, wrapper, EXAMPLE, "example-classes")
     prepare_example(stage, repository, wrapper, PROGRESS_EXAMPLE, "progress-classes")
+    prepare_example(stage, repository, wrapper, FACT_EXAMPLE, "facts-classes")
     (stage / "probe.json").write_text(json.dumps(probe_identity(stage), indent=2), encoding="utf-8")
 
 
@@ -44,7 +45,7 @@ def prepare_example(stage, repository, wrapper, example, classes):
                     "-DincludeScope=runtime", f"-DoutputDirectory={libraries}"],
                    cwd=ROOT.parent, check=True)
     check_consumer(libraries, stage / ARTIFACT)
-    # Both consumers resolve the same audited bytes. Keep one classpath for the walkthrough.
+    # All consumers resolve the same audited bytes. Keep one classpath for the walkthrough.
     shutil.rmtree(libraries)
     project = stage / "example-build"
     shutil.copytree(example / "src", project / "src")

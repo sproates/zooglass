@@ -1,0 +1,72 @@
+{
+  "contractVersion": 2,
+  "storage": "sqlite",
+  "maxStreams": 10,
+  "identityWindow": 20,
+  "maxHistoryEntries": 20,
+  "delivery": {
+    "slowClient": "disconnectOnOverflow",
+    "maxQueuedMessages": 16,
+    "maxQueuedBytes": 65536
+  },
+  "sources": [
+    {
+      "id": "match",
+      "epoch": "v1"
+    }
+  ],
+  "views": [
+    {
+      "id": "original",
+      "fields": {
+        "goals": {
+          "sourceId": "match",
+          "type": "goal",
+          "mode": "activeFacts",
+          "facts": {
+            "revision": "firstFact",
+            "maxRetainedFacts": 1,
+            "minimumBirthSequence": 1
+          }
+        },
+        "score": {
+          "sourceId": "match",
+          "type": "goal",
+          "mode": "sumActiveFacts",
+          "facts": {
+            "revision": "firstFact",
+            "maxRetainedFacts": 1,
+            "minimumBirthSequence": 1
+          },
+          "property": "points"
+        }
+      }
+    },
+    {
+      "id": "corrected",
+      "fields": {
+        "goals": {
+          "sourceId": "match",
+          "type": "goal",
+          "mode": "activeFacts",
+          "facts": {
+            "revision": "latestFactRevision",
+            "maxRetainedFacts": 1,
+            "minimumBirthSequence": 1
+          }
+        },
+        "score": {
+          "sourceId": "match",
+          "type": "goal",
+          "mode": "sumActiveFacts",
+          "facts": {
+            "revision": "latestFactRevision",
+            "maxRetainedFacts": 1,
+            "minimumBirthSequence": 1
+          },
+          "property": "points"
+        }
+      }
+    }
+  ]
+}

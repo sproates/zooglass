@@ -202,5 +202,6 @@ actual-service parity qualification were delivered in PR #290.
 
 The [accepted embedded release design](docs/design/embedded-release.md) describes Maven
 Central distribution, compatibility checks and an explicitly approved publication
-process. PR #291 accepted the design. PR #292 delivered candidate packaging. Compatibility qualification is in progress;
-publication remains a separate final slice. No public release is available.
+process. PR #291 accepted the design; PRs #292 and #293 delivered candidate packaging
+and compatibility qualification. The [maintainer publication procedure](zooglass/embedded/publication.md)
+is under review. No public release is available.

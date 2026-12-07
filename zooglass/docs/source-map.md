@@ -916,3 +916,28 @@ flowchart LR
   driver -->|pause before or after real commit| sqlite["SQLite JDBC"]
   test -->|reopen / inspect / retry after death| api
 ```
+
+
+## Embedded publication procedure
+
+These Python tools are maintainer commands, not production runtime modules. Paths
+are relative to `zooglass/embedded/`. Verification consumes explicit preparation;
+no build, upload or promotion runs implicitly.
+
+```mermaid
+flowchart TB
+  publish["publish.py"] -->|verify signed bundle| bundle["release_bundle.py"]
+  bundle -->|qualify unsigned bytes| release["release.py / compatibility.py"]
+  publish -->|explicit manual mutations| central["central.py"]
+  publish -->|require pinned staged report| verify["remote_consumer.py"]
+  verify -->|run retained consumers offline| consumers["verify.py"]
+```
+
+```mermaid
+flowchart TB
+  rehearsal["prepare_publication_rehearsal.py"] -->|temporary test-key signing| bundle["release_bundle.py"]
+  rehearsal -->|local HTTP preparation| fixture["prepare_remote_fixture.py"]
+  fixture -->|mark fixture-only provenance| prepare["prepare_remote_consumer.py"]
+  prepare -->|fresh Maven resolution| gateway["remote_repository.py"]
+  gateway -->|fixed-host authenticated fetch| central["central.py"]
+```

@@ -189,4 +189,9 @@ defines tracked sources through a public Java control API. Its two implementatio
 slices cover shared semantics and finite consumer/recovery qualification.
 PR #284 accepted the design; PR #285 delivered the API. The final
 [progress walkthrough](examples/embedded-progress/README.md) and finite qualification
-slice are pending merge. No broader embedded profile or public release is implied.
+were delivered in PR #286. No broader embedded profile or public release is implied.
+
+The proposed [facts and retirement extension](docs/design/embedded-fact-controls.md)
+adds fact-profile admission and a public retirement control. Three implementation
+slices would cover core contracts, recovery/interactions and consumer qualification.
+This is design work, not an implemented embedded capability.

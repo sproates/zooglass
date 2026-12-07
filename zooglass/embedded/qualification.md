@@ -55,8 +55,8 @@ existing timeline-host regression checks continue to apply.
 ## Fact API extension
 
 The [accepted fact design](../../docs/design/embedded-fact-controls.md) admits retained
-collections/sums through publish and adds retireFacts. This core API slice is pending
-merge. [Publication tests](../src/test/java/io/zooglass/embedded/EmbeddedFactPublicationTests.java)
+collections/sums through publish and adds retireFacts. The core API was delivered in PR #288; recovery/interactions
+qualification is pending merge. [Publication tests](../src/test/java/io/zooglass/embedded/EmbeddedFactPublicationTests.java)
 and [retirement tests](../src/test/java/io/zooglass/embedded/EmbeddedFactRetirementTests.java)
 cover memory/SQLite revisions, retractions/restoration,
 first-fact target contrast, exact totals, canonical immutable retirement receipts,
@@ -64,9 +64,30 @@ capacity reclamation and basic reopen. [Failure tests](../src/test/java/io/zoogl
 verify real SQLite retirement failure, blocked-reader wakeup, failed/closed admission
 and recovery without partial retirement.
 
-This is core contract evidence. The planned adverse recovery/interaction slice and
-fact-specific ordinary consumer, crash and service-parity qualification are not
-claimed here. The initial orders and progress examples retain their existing scope.
+[Interaction tests](../src/test/java/io/zooglass/embedded/EmbeddedFactInteractionTests.java)
+cover unknown-fact retry without consumed identity/progress, atomic numeric-overflow
+rollback, mapped canonical entities and required contributions, and retirement before
+source observation. [Progress/delivery tests](../src/test/java/io/zooglass/embedded/EmbeddedFactProgressDeliveryTests.java)
+cover late corrections, status-only updates, unchanged controls and bounded overflow.
+
+[Recovery tests](../src/test/java/io/zooglass/runtime/EmbeddedFactRecoveryTest.java)
+reject corrupt records/projections and incompatible configuration, verify failed
+startup releases ownership and alarms, and exercise expiry-before-control and close
+ordering with controlled clocks/latches. These clocks do not change the host clock.
+
+[Crash tests](../src/test/java/io/zooglass/runtime/EmbeddedFactCrashTest.java) launch a
+[test-only child](../src/test/java/io/zooglass/runtime/EmbeddedFactCrashChild.java)
+that uses the public embedded API and real SQLite. The existing test JDBC wrapper
+pauses before or after commit; the parent force-kills and joins the child before
+opening the store. Four cases cover retraction and multi-field retirement at both
+boundaries. They inspect recovered projections, counts and floors before retry,
+then verify committed/duplicate or committed/unchanged results and no resurrection
+from a retained create retry. The wrapper is absent from production artifacts.
+This is process-death evidence on local SQLite, not power-loss/filesystem durability
+or an exhaustive crash-point campaign.
+
+The dedicated fact consumer and actual-service parity remain the final slice.
+The initial orders and progress examples retain their existing scope.
 
 ## Repeat the checks
 

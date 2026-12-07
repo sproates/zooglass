@@ -855,3 +855,20 @@ shows the fixture oracle, controlled writer and timing boundaries. It is a thin
 external JAR: none of these classes ships in the service, and no production
 measurement hooks are added. The [Workbench runner](../../workbench/docs/source-map.md#matched-projection-cost-comparison)
 owns artifact verification, process limits and the paired assessment.
+
+
+## Embedded fact recovery qualification
+
+These files live under `src/test/java/io/zooglass/` and do not enter the service or
+embedded artifact. The child calls the public facade; the JDBC wrapper pauses real
+commits without implementing a replacement store. The parent inspects recovered
+state before retrying through the same public API.
+
+```mermaid
+flowchart LR
+  test["runtime/EmbeddedFactCrashTest.java"] -->|launch / await boundary / force-kill / join| child["runtime/EmbeddedFactCrashChild.java"]
+  child -->|public publish / retireFacts| api["embedded/EmbeddedRuntime.java (production)"]
+  child -->|register test-only JDBC wrapper| driver["runtime/CrashBoundaryDriver.java"]
+  driver -->|pause before or after real commit| sqlite["SQLite JDBC"]
+  test -->|reopen / inspect / retry after death| api
+```

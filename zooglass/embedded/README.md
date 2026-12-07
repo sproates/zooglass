@@ -111,8 +111,10 @@ result. An older control can become backwards after a later floor advance.
 
 Fact-enabled SQLite uses the existing schema/recovery rules. Retained duplicate
 publications keep their original receipts without restoring retired facts. This
-API slice provides core contracts; adverse recovery/interactions and the dedicated
-consumer/service-parity walkthrough remain separate qualification slices in the
+API was delivered in PR #288. Recovery/interactions, including four embedded
+process-death cases, are recorded in the [qualification report](qualification.md);
+that slice is pending merge. The dedicated consumer/service-parity walkthrough
+remains the final slice in the
 [accepted plan](../../docs/design/embedded-fact-controls.md).
 
 ## Consume live snapshots

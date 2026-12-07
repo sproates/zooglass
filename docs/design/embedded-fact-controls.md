@@ -3,7 +3,7 @@
 Status: accepted in PR #287; core API delivered in PR #288.
 Recovery/interactions qualification was delivered in PR #289. The
 [ordinary consumer](../../examples/embedded-facts/README.md) and service-parity
-qualification are implemented, pending merge. See the [embedded design](embedded-jvm-runtime.md)
+qualification were delivered in PR #290. See the [embedded design](embedded-jvm-runtime.md)
 and [fact contract](../../zooglass/docs/fact-collections.md).
 
 ## What an application needs

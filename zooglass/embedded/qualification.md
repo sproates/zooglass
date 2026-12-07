@@ -88,7 +88,7 @@ or an exhaustive crash-point campaign.
 
 The [fact consumer](../../examples/embedded-facts/README.md) has its own POM,
 resolved independently against the audited plain library. Its final qualification
-is implemented, pending merge. The initial orders and progress examples retain
+was delivered in PR #290. The initial orders and progress examples retain
 their existing scope.
 
 | Behaviour | Evidence | Boundary |

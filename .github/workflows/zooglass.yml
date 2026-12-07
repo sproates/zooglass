@@ -38,6 +38,21 @@ jobs:
           compat_prepared_sha=$(python3 -c 'import json; print(json.load(open("embedded/target/compatibility-reference.json"))["preparedManifestSha256"])')
           python3 embedded/compatibility.py --candidate embedded/target/release-candidate/first --prepared embedded/target/compatibility --baseline-sha256 "$compat_baseline_sha" --prepared-sha256 "$compat_prepared_sha" --report embedded/target/compatibility-report.json
           python3 embedded/test_compatibility.py
+      - name: Prepare disposable signing and HTTP publication fixtures
+        run: |
+          python3 embedded/prepare_signing_fixture.py --output embedded/target/signing-fixture
+          compat_baseline_sha=$(python3 -c 'import json; print(json.load(open("embedded/target/compatibility-reference.json"))["baselineManifestSha256"])')
+          compat_prepared_sha=$(python3 -c 'import json; print(json.load(open("embedded/target/compatibility-reference.json"))["preparedManifestSha256"])')
+          python3 embedded/prepare_publication_rehearsal.py --candidate embedded/target/release-candidate/first --second-candidate embedded/target/release-candidate/second --prepared embedded/target/compatibility --baseline-sha256 "$compat_baseline_sha" --prepared-sha256 "$compat_prepared_sha" --release-notes embedded/release-notes-0.1.0.md --output embedded/target/publication-rehearsal --seed "$GITHUB_WORKSPACE/.ci-maven/repository"
+      - name: Verify publication controls and prepared remote consumers
+        env:
+          ZOOGLASS_SIGNING_FIXTURE: embedded/target/signing-fixture
+        run: |
+          python3 embedded/test_release_bundle.py
+          python3 embedded/test_central.py
+          python3 embedded/test_publish.py
+          python3 embedded/test_remote_consumer.py
+          python3 embedded/test_publication_rehearsal.py
       - name: Prepare isolated projection harness from the verified runtime
         run: |
           ./mvnw --batch-mode install:install-file -Dfile=target/zooglass-runtime.jar -DpomFile=pom.xml -Dclassifier=runtime
@@ -59,6 +74,10 @@ jobs:
         with:
           name: zooglass-coverage
           path: |
+            zooglass/embedded/target/publication-rehearsal/reference.json
+            zooglass/embedded/target/publication-rehearsal/staged-report.json
+            zooglass/embedded/target/publication-rehearsal/published-report.json
+            zooglass/embedded/target/publication-rehearsal/bundle/manifest.json
             zooglass/embedded/target/proof/probe.json
             zooglass/embedded/target/compatibility-reference.json
             zooglass/embedded/target/compatibility-report.json

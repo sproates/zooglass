@@ -158,3 +158,13 @@ valid but unexpected store state fails the consumer's semantic assertions. Origi
 frozen bytes are verified again afterwards. Self-baseline and unpublished candidate
 comparison are labelled separately; neither claims a previous public release has
 been upgraded. Public release qualification and signing remain separate gates.
+
+
+## Release publication tooling
+
+The [publication procedure](publication.md) separates signed-bundle preparation,
+manual Central operations and downloaded-artifact consumer checks. Local qualification
+uses disposable signatures, simulated Central responses and a loopback HTTP/Maven
+rehearsal with the real candidate. Fixture evidence cannot approve a live promotion.
+This does not establish publisher access, historical release compatibility or public
+availability. Real staging, published-byte checks and release acceptance remain pending.

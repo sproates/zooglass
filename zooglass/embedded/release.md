@@ -3,8 +3,8 @@
 Candidate packaging produces a plain library, standalone POM, matching sources
 and public API Javadoc. It does not sign, upload or publish anything. The separate
 [compatibility procedure](compatibility.md) qualifies frozen consumers and stores;
-the publication procedure remains a later step in the
-[accepted release design](../../docs/design/embedded-release.md).
+the [publication procedure](publication.md) covers signing and controlled promotion
+under the [accepted release design](../../docs/design/embedded-release.md).
 
 Use Java 25 and the repository's Maven wrapper. Preparation requires a clean,
 committed checkout so the result identifies a fixed source revision. Commit your

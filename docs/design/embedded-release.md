@@ -1,7 +1,8 @@
 # Releasing the embedded JVM library
 
 Status: accepted in PR #291. Candidate packaging was delivered in PR #292;
-compatibility qualification is in progress and publication remains a later slice. No public release
+compatibility qualification was delivered in PR #293. The
+[publication procedure](../../zooglass/embedded/publication.md) is under review. No public release
 is available and design acceptance does not authorise publication.
 
 The embedded runtime is qualified for ordinary Java applications, but adoption

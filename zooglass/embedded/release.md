@@ -1,5 +1,9 @@
 # Prepare an unsigned embedded release candidate
 
+[Embedded 0.1.0](https://github.com/sproates/zooglass/releases/tag/embedded-v0.1.0) is published to Maven Central
+as `io.zooglass:zooglass-embedded:0.1.0`. This guide prepares future candidates;
+use a new version for a new release. The `0.1.0` commands below retain the first-release example.
+
 Candidate packaging produces a plain library, standalone POM, matching sources
 and public API Javadoc. It does not sign, upload or publish anything. The separate
 [compatibility procedure](compatibility.md) qualifies frozen consumers and stores;
@@ -26,7 +30,8 @@ serially. It assembles each library from the approved production class inventory
 checks service/classifier byte equality, resolves each application's own POM and
 generates Javadoc with documentation checks enabled. It compares the four unsigned
 payloads byte for byte. A mismatched version, stale build or differing payload
-fails preparation. The first candidate is not a published `0.1.0` release.
+fails preparation. Preparing a candidate does not publish it or replace an existing
+Central version.
 
 The seed supplies cached external Maven dependencies. Preparation may resolve
 missing dependencies; add `--offline` when the seed is complete and

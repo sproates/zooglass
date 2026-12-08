@@ -1,8 +1,10 @@
 # Publish the reviewed embedded library
 
 This procedure promotes a fixed signed candidate. It does not rebuild the library.
-The tooling can be rehearsed locally, but ZooGlass has not yet published an embedded
-release to Central. Publisher readiness, staging and publication need separate approval.
+[Embedded 0.1.0](https://github.com/sproates/zooglass/releases/tag/embedded-v0.1.0) is published to Central as
+`io.zooglass:zooglass-embedded:0.1.0`; its [release notes](release-notes-0.1.0.md)
+record the qualification and approved staging exception. Publisher readiness, staging
+and publication need separate approval for each release.
 
 Use the [candidate](release.md) and [compatibility](compatibility.md) procedures first.
 Keep their source checkout at the recorded commit throughout qualification. The

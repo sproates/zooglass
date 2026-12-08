@@ -1,6 +1,6 @@
 # ZooGlass roadmap
 
-Last reviewed: 7 December 2026.
+Last reviewed: 8 December 2026.
 
 We are building configurable ways to maintain useful live views when events
 arrive late, go missing, conflict or are corrected, and when services or clients
@@ -181,15 +181,16 @@ SQLite and static configuration. PR #280 delivered the audited artifact and isol
 consumer proof; PR #281 delivered publish/read and owned lifecycle handling.
 PR #282 delivered bounded pull subscriptions. PR #283 delivered the [order/payment walkthrough](examples/embedded-orders/README.md)
 and [finite qualification report](zooglass/embedded/qualification.md), including
-service parity and freshness recovery. The planned initial profile is complete. Standalone deployment remains supported; no public library release
-is claimed.
+service parity and freshness recovery. The initial profile is complete and included
+in embedded 0.1.0. Standalone deployment remains supported.
 
 The accepted [progress-control extension](docs/design/embedded-progress-controls.md)
 defines tracked sources through a public Java control API. Its two implementation
 slices cover shared semantics and finite consumer/recovery qualification.
 PR #284 accepted the design; PR #285 delivered the API. The final
 [progress walkthrough](examples/embedded-progress/README.md) and finite qualification
-were delivered in PR #286. No broader embedded profile or public release is implied.
+were delivered in PR #286 and are included in embedded 0.1.0. The qualified profile
+remains bounded by the documented limits.
 
 The accepted [facts and retirement extension](docs/design/embedded-fact-controls.md)
 adds fact-profile admission and a public retirement control. Three implementation
@@ -203,5 +204,7 @@ actual-service parity qualification were delivered in PR #290.
 The [accepted embedded release design](docs/design/embedded-release.md) describes Maven
 Central distribution, compatibility checks and an explicitly approved publication
 process. PR #291 accepted the design; PRs #292 and #293 delivered candidate packaging
-and compatibility qualification. The [maintainer publication procedure](zooglass/embedded/publication.md)
-is under review. No public release is available.
+and compatibility qualification. [Embedded 0.1.0](https://github.com/sproates/zooglass/releases/tag/embedded-v0.1.0)
+is published to Maven Central as `io.zooglass:zooglass-embedded:0.1.0`. The
+[release notes](zooglass/embedded/release-notes-0.1.0.md) record qualification and limits;
+the [maintainer publication procedure](zooglass/embedded/publication.md) covers future releases.

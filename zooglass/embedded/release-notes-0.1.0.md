@@ -1,8 +1,14 @@
-# ZooGlass embedded 0.1.0: proposed first release
+# ZooGlass embedded 0.1.0
 
-Status: release preparation only. No Central publication or release date is claimed.
-Before approval, attach the exact commit, signed bundle/manifest hashes, deployment
-ID, signing fingerprint, security review and staged-consumer report to the release record.
+Published to Maven Central as `io.zooglass:zooglass-embedded:0.1.0`. The
+[GitHub release](https://github.com/sproates/zooglass/releases/tag/embedded-v0.1.0) records the source commit, signed bundle
+and manifest hashes, deployment ID, signing fingerprint and verification evidence.
+The release uses source commit `5ca59abfc7fcdf526a12cb38f3e52994c79b402c`.
+
+The [evidence index](releases/0.1.0.json) pins every retained asset by SHA-256.
+
+These notes describe the completed release. The signed bundle retains its original
+pre-publication notes unchanged.
 
 The library provides ZooGlass reconciliation inside an ordinary Java 25 application.
 It supports a single trusted owner, static expanded configuration, memory or exclusive
@@ -22,10 +28,23 @@ For SQLite upgrades, stop the sole owner and take a consistent backup. Reopening
 newer stores with older binaries is not promised. Rollback restores the backup and
 may lose subsequent writes. No support SLA or fixed maintenance period is offered.
 
-After publication is verified, consumers can use
-`io.zooglass:zooglass-embedded:0.1.0`. Until then, use the documented local preparation.
+Consumers can resolve `io.zooglass:zooglass-embedded:0.1.0` directly from Maven Central.
 See the [usage guide](README.md), [qualification](qualification.md),
 [compatibility procedure](compatibility.md) and [release policy](../../docs/design/embedded-release.md).
+
+## Publication qualification
+
+The owner approved publication of deployment
+`71455cfd-d9c2-4b79-a463-73d167622641` using an alternate staged check after the
+token-authenticated Publisher API returned HTTP 403. All 24 files downloaded from
+the validated deployment through the Portal matched the signed bundle byte for byte.
+An isolated local replay of those downloaded files passed Maven resolution and ten
+consumer checks. Its report remains `fixture-passed`; it does not claim successful
+token-authenticated API access.
+
+After publication, direct unauthenticated downloads from public Maven Central,
+byte comparison, isolated Maven resolution and consumer checks passed. The release
+evidence retains both the staging exception and the public verification result.
 
 ## Dependency review
 

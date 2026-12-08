@@ -209,7 +209,8 @@ running ZooGlass in-process. The [embedded runtime](zooglass/embedded/README.md)
 provides a framework-free Java 25 publish/read API and bounded pull subscriptions
 with owned memory or local SQLite storage. The [orders and payments example](examples/embedded-orders/README.md)
 shows adoption, and the [qualification report](zooglass/embedded/qualification.md)
-records evidence and limits. The artifact is locally prepared, not publicly released. Standalone deployment remains
+records evidence and limits. [Version 0.1.0](https://github.com/sproates/zooglass/releases/tag/embedded-v0.1.0) is available
+from Maven Central as `io.zooglass:zooglass-embedded:0.1.0`. Standalone deployment remains
 available.
 
 The [embedded progress-control proposal](docs/design/embedded-progress-controls.md)
@@ -227,4 +228,5 @@ The [accepted embedded release design](docs/design/embedded-release.md) describe
 Central distribution, compatibility checks and an explicitly approved publication
 process. PR #291 accepted the design; PRs #292 and #293 delivered candidate packaging
 and compatibility qualification. The [maintainer publication procedure](zooglass/embedded/publication.md)
-is under review. No public release is available.
+describes signing, qualification and approved publication. The
+[0.1.0 release notes](zooglass/embedded/release-notes-0.1.0.md) record the supported profile and release evidence.

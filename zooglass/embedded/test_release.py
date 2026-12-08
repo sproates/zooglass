@@ -51,7 +51,7 @@ class ReleasePayloadTest(unittest.TestCase):
             for node in root.findall("m:dependencies/m:dependency", NS)
         }
         self.assertEqual(dependencies, {
-            ("tools.jackson.core", "jackson-databind"): ("3.1.5", "compile"),
+            ("tools.jackson.core", "jackson-databind"): ("3.1.7", "compile"),
             ("org.slf4j", "slf4j-api"): ("2.0.18", "compile"),
             ("org.xerial", "sqlite-jdbc"): ("3.54.1.0", "runtime"),
         })
@@ -129,7 +129,7 @@ class ReleaseCoordinatesTest(unittest.TestCase):
         original = (ROOT / "pom.xml").read_text(encoding="utf-8")
         for document in [original.replace("<groupId>io.zooglass</groupId>", "<groupId>example.invalid</groupId>"),
                          original.replace("<artifactId>zooglass-embedded</artifactId>", "<artifactId>different</artifactId>"),
-                         original.replace("<version>3.1.5</version>", "<version>${jackson.version}</version>")]:
+                         original.replace("<version>3.1.7</version>", "<version>${jackson.version}</version>")]:
             with self.subTest(document=document), tempfile.TemporaryDirectory() as directory:
                 (Path(directory) / "pom.xml").write_text(document, encoding="utf-8")
                 with patch("coordinates.ROOT", Path(directory)), self.assertRaises(ValueError):
@@ -181,7 +181,7 @@ class ReleaseVerificationTest(unittest.TestCase):
             self.assertEqual(digest, sha256(source.read_bytes()).hexdigest(), name)
         with ZipFile(CANDIDATE / "inputs/service.jar") as service:
             self.assertEqual(set(manifest["dependencies"]), {
-                "jackson-annotations-2.21.jar", "jackson-core-3.1.5.jar", "jackson-databind-3.1.5.jar",
+                "jackson-annotations-2.21.jar", "jackson-core-3.1.7.jar", "jackson-databind-3.1.7.jar",
                 "slf4j-api-2.0.18.jar", "sqlite-jdbc-3.54.1.0.jar"})
             for name, digest in manifest["dependencies"].items():
                 self.assertEqual(digest, sha256(service.read("BOOT-INF/lib/" + name)).hexdigest(), name)

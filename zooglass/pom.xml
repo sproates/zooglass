@@ -19,6 +19,7 @@
 
     <properties>
         <java.version>25</java.version>
+        <jackson-bom.version>3.1.7</jackson-bom.version>
     </properties>
 
     <dependencies>

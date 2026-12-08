@@ -21,8 +21,8 @@ FACT_EXAMPLE = ROOT.parents[1] / "examples/embedded-facts"
 FACT_MAIN = "example.EmbeddedFacts"
 EXTERNAL = {
     "jackson-annotations-2.21.jar",
-    "jackson-core-3.1.5.jar",
-    "jackson-databind-3.1.5.jar",
+    "jackson-core-3.1.7.jar",
+    "jackson-databind-3.1.7.jar",
     "slf4j-api-2.0.18.jar",
     "sqlite-jdbc-3.54.1.0.jar",
 }

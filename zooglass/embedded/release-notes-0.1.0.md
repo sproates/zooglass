@@ -26,3 +26,13 @@ After publication is verified, consumers can use
 `io.zooglass:zooglass-embedded:0.1.0`. Until then, use the documented local preparation.
 See the [usage guide](README.md), [qualification](qualification.md),
 [compatibility procedure](compatibility.md) and [release policy](../../docs/design/embedded-release.md).
+
+## Dependency review
+
+Jackson core and databind are pinned to 3.1.7, including the service and runnable
+consumers. This patch addresses the seven advisories matched against 3.1.5 during
+the 8 December 2026 pre-release review. OSV returned no matching advisories for
+3.1.7 on that date; this is not a guarantee that no vulnerabilities exist.
+See the [Jackson core](https://github.com/FasterXML/jackson-core/releases/tag/jackson-core-3.1.7)
+and [databind](https://github.com/FasterXML/jackson-databind/releases/tag/jackson-databind-3.1.7)
+patch notes. Release qualification must use freshly prepared dependency evidence.

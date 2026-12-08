@@ -36,3 +36,7 @@ the 8 December 2026 pre-release review. OSV returned no matching advisories for
 See the [Jackson core](https://github.com/FasterXML/jackson-core/releases/tag/jackson-core-3.1.7)
 and [databind](https://github.com/FasterXML/jackson-databind/releases/tag/jackson-databind-3.1.7)
 patch notes. Release qualification must use freshly prepared dependency evidence.
+
+The shipped Javadoc opens with an embedded-runtime introduction, dependency setup
+and a complete order-summary example, followed by API contracts and links to the
+full integration guides.

@@ -8,6 +8,8 @@ the [qualification report](qualification.md) for evidence and limits.
 The [progress walkthrough](../../examples/embedded-progress/README.md) adds source
 watermarks, gap confirmation and separate-process SQLite recovery.
 The artifact is locally prepared; it is not published to a public Maven repository.
+The release Javadoc includes a package introduction, Maven setup and a complete
+orders-and-payments program in `io.zooglass.embedded`; it is not only an API reference.
 
 ## Use the API
 

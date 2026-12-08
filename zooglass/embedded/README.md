@@ -7,7 +7,9 @@ implementation as the standalone service. The API provides `open`, `publish`,
 the [qualification report](qualification.md) for evidence and limits.
 The [progress walkthrough](../../examples/embedded-progress/README.md) adds source
 watermarks, gap confirmation and separate-process SQLite recovery.
-The artifact is locally prepared; it is not published to a public Maven repository.
+[Version 0.1.0](https://github.com/sproates/zooglass/releases/tag/embedded-v0.1.0) is published to Maven Central
+as `io.zooglass:zooglass-embedded:0.1.0`. See the [release notes](release-notes-0.1.0.md)
+for the supported profile and qualification evidence.
 The release Javadoc includes a package introduction, Maven setup and a complete
 orders-and-payments program in `io.zooglass.embedded`; it is not only an API reference.
 
@@ -246,8 +248,25 @@ local proof preparation and does not publish a version.
 
 ## Use the artifact in your application
 
-After preparation, install the plain JAR and its independent POM into your local
-Maven repository. Run from `zooglass/`:
+Declare the published dependency in your application. Maven resolves it from Central;
+no local installation or additional repository is needed:
+
+```xml
+<dependency>
+  <groupId>io.zooglass</groupId>
+  <artifactId>zooglass-embedded</artifactId>
+  <version>0.1.0</version>
+</dependency>
+```
+
+Run on Java 25. SQLite uses native code; the prepared example uses
+`--enable-native-access=ALL-UNNAMED`. Choose your own SLF4J provider if you need
+logging. The supported API is experimental while ZooGlass is pre-1.0; requalify
+when changing the JVM or dependencies. The
+[release policy](../../docs/design/embedded-release.md) defines compatibility and
+upgrade limits.
+
+For local development, prepare and install the snapshot from `zooglass/`:
 
 ```sh
 ./mvnw --batch-mode org.apache.maven.plugins:maven-install-plugin:3.1.4:install-file \
@@ -255,24 +274,7 @@ Maven repository. Run from `zooglass/`:
   -DpomFile=embedded/pom.xml
 ```
 
-Your application then declares:
-
-```xml
-<dependency>
-  <groupId>io.zooglass</groupId>
-  <artifactId>zooglass-embedded</artifactId>
-  <version>0.1.0-SNAPSHOT</version>
-</dependency>
-```
-
-Run on Java 25. SQLite uses native code; the prepared example uses
-`--enable-native-access=ALL-UNNAMED`. Choose your own SLF4J provider if you need
-logging. The supported API is experimental while ZooGlass is pre-1.0; requalify
-when changing the JVM or dependencies. This local installation is not a Maven
-Central release or a long-term compatibility promise. The
-[release design](../../docs/design/embedded-release.md), accepted in PR #291,
-defines the planned distribution and compatibility policy. Candidate packaging
-is separate from approving or publishing a release.
+Use `0.1.0-SNAPSHOT` in your application only when testing that local build.
 
 Embedding suits a trusted application that owns its runtime lifecycle and store.
 Use the separate service when you need independent deployment, process isolation,

@@ -1,6 +1,135 @@
 /**
- * A Java 25, framework-free API for one trusted owner of ZooGlass views.
+ * Maintain live views from several event sources inside your Java application.
  *
+ * <p>ZooGlass combines incoming publications into configured views. For example, an
+ * order service and a payment service can contribute separate fields to one order summary.
+ * Configuration determines which inputs belong together, how updates replace earlier values,
+ * and when enough information is present to expose a view. The application supplies events;
+ * ZooGlass owns reconciliation, receipts and current snapshots.</p>
+ *
+ * <p>Embed it when one trusted JVM application should own that runtime and its memory
+ * or local SQLite store, without deploying a separate ZooGlass server. Embedding installs
+ * no HTTP or WebSocket endpoint and does not fetch from external systems: your application
+ * or adapter supplies the input. Use the standalone service when you need its network boundary.</p>
+ *
+ * <h2>Get the library</h2>
+ * <p>Use JDK 25 and the ordinary classpath (JPMS/module-path use is not supported).
+ * The Maven coordinates for release 0.1.0 are:</p>
+ * <pre>{@code
+ * <dependency>
+ *   <groupId>io.zooglass</groupId>
+ *   <artifactId>zooglass-embedded</artifactId>
+ *   <version>0.1.0</version>
+ * </dependency>
+ * }</pre>
+ * <p>Maven resolves the JSON, logging and SQLite driver dependencies. No Spring application
+ * context is required. For an unpublished checkout, use the repository's
+ * <a href="https://github.com/sproates/zooglass/tree/main/zooglass/embedded#prepare-and-verify">local preparation instructions</a>
+ * rather than assuming a candidate is already available from Maven Central.</p>
+ *
+ * <h2>Run an order summary</h2>
+ * <p>Save this complete program as {@code QuickStart.java}. It uses memory, so it creates
+ * no database file and loses its state when closed. Both sources use the same order ID;
+ * no entity mapping is needed. The summary holds its data until both fields have contributed.</p>
+ * <pre>{@code
+ * import io.zooglass.embedded.EmbeddedOptions;
+ * import io.zooglass.embedded.EmbeddedRuntime;
+ *
+ * public class QuickStart {
+ *     public static void main(String[] args) {
+ *         String configuration = """
+ *                 {
+ *                   "contractVersion": 2,
+ *                   "storage": "memory",
+ *                   "maxStreams": 16,
+ *                   "identityWindow": 32,
+ *                   "maxHistoryEntries": 8,
+ *                   "delivery": {
+ *                     "slowClient": "disconnectOnOverflow",
+ *                     "maxQueuedMessages": 8,
+ *                     "maxQueuedBytes": 65536
+ *                   },
+ *                   "sources": [
+ *                     {"id": "orders", "epoch": "example-1"},
+ *                     {"id": "payments", "epoch": "example-1"}
+ *                   ],
+ *                   "views": [{
+ *                     "id": "summary",
+ *                     "publication": {
+ *                       "mode": "requireContributions",
+ *                       "fields": ["order", "payment"],
+ *                       "maxPendingEntities": 8
+ *                     },
+ *                     "fields": {
+ *                       "order": {"sourceId": "orders", "type": "order", "mode": "latestBySequence"},
+ *                       "payment": {"sourceId": "payments", "type": "payment", "mode": "latestBySequence"}
+ *                     }
+ *                   }]
+ *                 }
+ *                 """;
+ *         String order = """
+ *                 {"sourceId":"orders","epoch":"example-1","sourceEntityId":"order-100",
+ *                  "publicationSequence":1,"type":"order","payload":{"total":19.95}}
+ *                 """;
+ *         String payment = """
+ *                 {"sourceId":"payments","epoch":"example-1","sourceEntityId":"order-100",
+ *                  "publicationSequence":1,"type":"payment","payload":{"paid":19.95}}
+ *                 """;
+ *
+ *         try (var runtime = EmbeddedRuntime.open(configuration, EmbeddedOptions.memory(1))) {
+ *             System.out.println("Order receipt: " + runtime.publish(order));
+ *             System.out.println("After order: " + runtime.snapshot("summary", "order-100").orElseThrow().json());
+ *             System.out.println("Payment receipt: " + runtime.publish(payment));
+ *             System.out.println("After payment: " + runtime.snapshot("summary", "order-100").orElseThrow().json());
+ *         }
+ *     }
+ * }
+ * }</pre>
+ * <p>With the dependency above in a Maven project, run this from the directory containing
+ * its {@code pom.xml} and {@code QuickStart.java}:</p>
+ * <pre>{@code
+ * mvn dependency:copy-dependencies -DincludeScope=runtime -DoutputDirectory=lib
+ * java --class-path "lib/*" QuickStart.java
+ * }</pre>
+ * <p>The first receipt has status {@code applied}; its summary snapshot has version 1,
+ * {@code status.publication} equal to {@code waiting}, missing field {@code payment},
+ * and empty {@code data}. After payment, version 2 is {@code ready}, with this data:</p>
+ * <pre>{@code
+ * {"order":{"total":19.95},"payment":{"paid":19.95}}
+ * }</pre>
+ * <p>The program prints full receipts and snapshot envelopes, including status and provenance;
+ * JSON member order is not significant. {@code ready} means the configured fields contributed,
+ * not that payment was verified or the business transaction is complete. A receipt describes
+ * input processing; the snapshot describes the resulting view. In application code, inspect
+ * target and field outcomes as well as the overall receipt status before advancing an upstream
+ * checkpoint. Memory's {@code applied} receipt is not a durable commit.</p>
+ *
+ * <h2>From the example to an application</h2>
+ * <p>Keep a source's epoch and each entity's publication sequence stable across retries.
+ * Retry the same original publication; do not assign a new sequence to disguise a retry.
+ * This example uses untracked sources: {@code latestBySequence} selects field updates,
+ * but does not prove there are no missing inputs. Select contiguous tracking and use
+ * {@link io.zooglass.embedded.EmbeddedRuntime#advanceProgress(String) advanceProgress}
+ * when you need explicit completeness evidence.</p>
+ * <p>For persistence, change the JSON storage to {@code sqlite} and pass
+ * {@link io.zooglass.embedded.EmbeddedOptions#sqlite(java.nio.file.Path,int) EmbeddedOptions.sqlite(path, 1)}.
+ * Use an application-owned database and trusted backups, with one runtime owning the file.
+ * For ongoing delivery, {@link io.zooglass.embedded.EmbeddedRuntime#subscribe(String,String) subscribe}
+ * returns a bounded queue starting with the current snapshot; your application supplies
+ * the reader thread. The option's {@code 1} permits one active subscription, not one entity.</p>
+ * <ul>
+ * <li><a href="https://github.com/sproates/zooglass/tree/main/examples/embedded-orders">Orders walkthrough</a>:
+ * entity mapping, receipt inspection, overflow and SQLite recovery.</li>
+ * <li><a href="https://github.com/sproates/zooglass/tree/main/examples/embedded-progress">Progress walkthrough</a>:
+ * watermarks, gaps and restart.</li>
+ * <li><a href="https://github.com/sproates/zooglass/tree/main/examples/embedded-facts">Facts walkthrough</a>:
+ * revisions, retractions and retirement.</li>
+ * <li><a href="https://github.com/sproates/zooglass/blob/main/zooglass/docs/configuration.md">Configuration reference</a>
+ * and <a href="https://github.com/sproates/zooglass/blob/main/zooglass/embedded/README.md">embedded integration guide</a>.
+ * Repository links follow main and may describe newer capabilities than this version's API.</li>
+ * </ul>
+ *
+ * <h2>Ownership, failures and supported scope</h2>
  * <p>Open a runtime with expanded static configuration and matching memory or exclusive local
  * SQLite options. Use try-with-resources to close the runtime and its pull subscriptions.
  * Calls to the runtime are serialised with reconciliation and shutdown. A subscription has

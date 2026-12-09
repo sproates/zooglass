@@ -231,6 +231,8 @@ Historical 0.1.0–0.1.3 releases remain embedded-only.
 
 The first implementation increment prepares unsigned coordinated candidates and
 checks full service/runtime reproducibility alongside existing embedded checks.
-Its [preparation guide](zooglass/releases/README.md) identifies remaining release
-qualification and distribution work. Public release, website documentation and
+The service ZIP adds runnable memory/SQLite examples, operating instructions and
+third-party texts with pinned provenance. Its
+[preparation guide](zooglass/releases/README.md) identifies remaining signing and
+release qualification work. Public release, website documentation and
 latest promotion remain pending; no combined release is available yet.

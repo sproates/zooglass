@@ -5,6 +5,7 @@ from pathlib import Path
 import tempfile
 
 from candidate import assemble, common_version
+from distribution import assemble as assemble_distribution
 from prepare_release import build_one, toolchain
 from release import git, source_identity
 
@@ -39,6 +40,7 @@ def main():
         if source_identity() != identity or toolchain() != tools:
             raise ValueError('Source or toolchain changed during preparation')
         assemble(result / 'first', result / 'second', result / 'combined')
+        assemble_distribution(result / 'distribution', result / 'combined', result / 'first', result / 'second')
         result.rename(output)
     print(f'Prepared unsigned coordinated candidate in {output}; qualification and publication pending')
 

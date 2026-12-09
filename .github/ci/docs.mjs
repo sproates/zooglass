@@ -1,6 +1,8 @@
+import { checkReleaseRecords } from "./release-records.mjs";
 import { readFileSync, existsSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 const plan = JSON.parse(readFileSync("validation-plan.json", "utf8"));
+checkReleaseRecords(plan.paths);
 const errors = [];
 for (const path of plan.paths) {
   if (!path.endsWith(".md") || !existsSync(path)) continue;
@@ -17,5 +19,5 @@ for (const path of plan.paths) {
 }
 if (errors.length) throw new Error(errors.join("\n"));
 console.log(
-  "Changed Markdown local links checked. Render changed diagrams during review.",
+  "Changed release indexes and Markdown local links checked. Render changed diagrams during review.",
 );

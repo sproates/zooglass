@@ -30,17 +30,26 @@ cache warmer described below; it runs no builds or tests.
 The executable map is [selection.mjs](../.github/ci/selection.mjs).
 Its [tests](../.github/ci/selection.test.mjs) give concrete examples.
 
-| Change                                                   | Normal checks                                                               |
-| -------------------------------------------------------- | --------------------------------------------------------------------------- |
-| Markdown and recognised documentation images             | Document links and CI selection tests                                       |
-| ZooGlass Java tests                                      | Java tests                                                                  |
-| Known strategy families, view transitions and clock code | Java and Workbench real-service tests                                       |
-| Coordinator, snapshot API and delivery modules           | Java, real-service and browser tests                                        |
-| Workbench socket test helper                             | Static checks, core tests and socket reconnects on Linux, macOS and Windows |
-| Socket reconnect test alone                              | Static checks and socket reconnects on all three platforms                  |
-| Demo-unit tests                                          | Static checks and demo tests with prepared browser assets and ZooGlass      |
-| Demo UI                                                  | Workbench, demo and browser checks, including browser engines               |
-| CI, dependencies or unclassified code                    | All suites                                                                  |
+| Change                                                                       | Normal checks                                                               |
+| ---------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Markdown and recognised documentation images                                 | Document links and CI selection tests                                       |
+| Versioned embedded release indexes (`zooglass/embedded/releases/X.Y.Z.json`) | Index validation and CI selection tests                                     |
+| ZooGlass Java tests                                                          | Java tests                                                                  |
+| Known strategy families, view transitions and clock code                     | Java and Workbench real-service tests                                       |
+| Coordinator, snapshot API and delivery modules                               | Java, real-service and browser tests                                        |
+| Workbench socket test helper                                                 | Static checks, core tests and socket reconnects on Linux, macOS and Windows |
+| Socket reconnect test alone                                                  | Static checks and socket reconnects on all three platforms                  |
+| Demo-unit tests                                                              | Static checks and demo tests with prepared browser assets and ZooGlass      |
+| Demo UI                                                                      | Workbench, demo and browser checks, including browser engines               |
+| CI, dependencies or unclassified code                                        | All suites                                                                  |
+
+Release indexes are evidence records, not executable configuration. The document-check
+step validates their format, coordinates against the filename, source/signing identities,
+publication date, required assets, SHA-256 syntax and exact versioned GitHub asset URLs.
+It reads regular files only, bounded to 256 KiB. Deleted records are reviewed as removals.
+This offline check does not download assets, verify signatures or prove publication;
+those remain release qualification steps. Other JSON and release tooling retain their
+normal conservative selection. An invalid index fails selection and blocks the gate.
 
 Mixed changes combine the required checks. The Actions selection summary shows
 what was selected and why. See [Testing](testing.md) for suite commands and coverage.

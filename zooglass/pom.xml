@@ -13,11 +13,13 @@
 
     <groupId>io.zooglass</groupId>
     <artifactId>zooglass</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
+    <version>${revision}</version>
     <name>ZooGlass</name>
     <description>Event-driven live views prototype</description>
 
     <properties>
+        <revision>0.1.0-SNAPSHOT</revision>
+        <zooglass.sourceCommit>development</zooglass.sourceCommit>
         <java.version>25</java.version>
         <jackson-bom.version>3.1.7</jackson-bom.version>
     </properties>
@@ -110,6 +112,9 @@
                 <artifactId>maven-jar-plugin</artifactId>
                 <configuration>
                     <forceCreation>true</forceCreation>
+                    <archive><manifestEntries>
+                        <ZooGlass-Source-Commit>${zooglass.sourceCommit}</ZooGlass-Source-Commit>
+                    </manifestEntries></archive>
                     <excludes>
                         <exclude>io/zooglass/simulation/**</exclude>
                         <exclude>io/zooglass/runtime/TimelineRuntime*</exclude>

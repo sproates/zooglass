@@ -23,6 +23,8 @@ jobs:
         run: python3 embedded/prepare.py --seed "$GITHUB_WORKSPACE/.ci-maven/repository"
       - name: Verify embedded packaging using prepared artifacts
         run: python3 embedded/verify.py
+      - name: Verify coordinated release metadata and packaging contracts
+        run: python3 releases/test_candidate.py
       - name: Prepare unsigned embedded candidates from two clean builds
         run: python3 embedded/prepare_release.py --version 0.1.0 --seed "$GITHUB_WORKSPACE/.ci-maven/repository"
       - name: Verify unsigned embedded candidate and retained consumers

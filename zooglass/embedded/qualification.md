@@ -168,3 +168,9 @@ uses disposable signatures, simulated Central responses and a loopback HTTP/Mave
 rehearsal with the real candidate. Fixture evidence cannot approve a live promotion.
 This does not establish publisher access, historical release compatibility or public
 availability. Real staging, published-byte checks and release acceptance remain pending.
+
+## Dynamic registration extension
+
+The [registration qualification](registration-qualification.md) records additional
+consumer, concurrency, process-death, service-parity and compatibility evidence for
+the development API delivered after 0.1.2. It does not publish a new release.

@@ -26,6 +26,7 @@ flowchart LR
   example["examples/embedded-orders/src/main/java/example/EmbeddedOrders.java (repository root)"] -->|ordinary application owns runtime and subscriptions| api["embedded/EmbeddedRuntime.java"]
   progressExample["examples/embedded-progress/src/main/java/example/EmbeddedProgress.java (repository root)"] -->|source controls and separate-process recovery| api
   factExample["examples/embedded-facts/src/main/java/example/EmbeddedFacts.java (repository root)"] -->|fact corrections, retirement and recovery| api
+  registrationExample["examples/embedded-registration/src/main/java/example/EmbeddedRegistration.java (repository root)"] -->|add views and recover pending configuration| api
   api -->|delegates owned lifecycle| owner["runtime/EmbeddedRuntimeOwner.java"]
   owner -->|safe registration diagnostics over shared view grammar| viewInput["runtime/EmbeddedViewDefinition.java"]
   viewInput -->|context-aware strict decoder| configuration["runtime/RuntimeConfiguration.java"]

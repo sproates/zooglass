@@ -39,7 +39,7 @@ class PublicationTest(unittest.TestCase):
         self.report = self.root / "staged-report.json"
         self.report_value = {"format": 1, "status": "passed", "phase": "staged", "repository": staged_repository_url(ID),
                              "deploymentId": ID, "bundleSha256": BUNDLE_SHA, "candidateManifestSha256": "b" * 64,
-                             "payload": self.manifest["payload"], "consumerChecks": 10, "dependencies": self.manifest["dependencies"],
+                             "payload": self.manifest["payload"], "consumerChecks": 11, "dependencies": self.manifest["dependencies"],
                              "preparationSha256": "e" * 64, "localFixture": False}
         self.report_pin = self.write_report(self.report_value)
 

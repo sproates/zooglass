@@ -177,3 +177,8 @@ Registration holds the runtime monitor and SQLite may validate retained state. T
 it as an occasional configuration operation, with application-owned catalogue limits.
 The [registration design](../../docs/design/embedded-view-registration.md) defines
 recovery, concurrency and the remaining qualification scope.
+
+
+The [registration walkthrough](../../examples/embedded-registration/README.md)
+executes this pending-intent recovery in two separate Java processes. Its own Maven
+project is compiled during explicit preparation; verification never builds it.

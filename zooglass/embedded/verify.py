@@ -11,7 +11,7 @@ import unittest
 from unittest.mock import patch
 from zipfile import ZipFile
 
-from artifact import (ARTIFACT, EXAMPLE, EXAMPLE_MAIN, PROGRESS_EXAMPLE, PROGRESS_MAIN, FACT_EXAMPLE, FACT_MAIN, EXTERNAL, OUTPUT, PROBE, PROBE_CLASS, ROOT, approved_entries,
+from artifact import (REGISTRATION_EXAMPLE, REGISTRATION_MAIN, ARTIFACT, EXAMPLE, EXAMPLE_MAIN, PROGRESS_EXAMPLE, PROGRESS_MAIN, FACT_EXAMPLE, FACT_MAIN, EXTERNAL, OUTPUT, PROBE, PROBE_CLASS, ROOT, approved_entries,
                       check_archive, check_consumer, check_preparation)
 
 
@@ -30,6 +30,26 @@ def check_references(archive):
 
 
 class PackagingTest(unittest.TestCase):
+    def test_registration_application(self):
+        check_preparation(OUTPUT)
+        check_archive(JAR, approved_entries())
+        classpath = os.pathsep.join([str(OUTPUT / "registration-classes"), str(LIBRARIES / "*")])
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary) / "registration"
+            command = ["java", "--enable-native-access=ALL-UNNAMED", "-cp", classpath,
+                       REGISTRATION_MAIN, str(directory)]
+            missing = subprocess.run([*command, "reopen"], capture_output=True, text=True, timeout=60)
+            self.assertNotEqual(missing.returncode, 0)
+            self.assertFalse(directory.exists())
+            for mode in ["create", "reopen"]:
+                result = subprocess.run([*command, mode], capture_output=True, text=True, timeout=60)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertIn("Registration consumer " + mode + ": passed", result.stdout)
+            before = {p.name: p.read_bytes() for p in directory.iterdir() if p.is_file()}
+            repeated = subprocess.run([*command, "create"], capture_output=True, text=True, timeout=60)
+            self.assertNotEqual(repeated.returncode, 0)
+            self.assertEqual(before, {p.name: p.read_bytes() for p in directory.iterdir() if p.is_file()})
+
     def test_order_application(self):
         check_preparation(OUTPUT)
         check_archive(JAR, approved_entries())
@@ -133,7 +153,7 @@ class PackagingTest(unittest.TestCase):
             prepared.mkdir()
             shutil.copyfile(OUTPUT / "probe.json", prepared / "probe.json")
             shutil.copyfile(OUTPUT / "coordinates.json", prepared / "coordinates.json")
-            for name in ["classes", "example-classes", "progress-classes", "facts-classes"]:
+            for name in ["classes", "example-classes", "progress-classes", "facts-classes", "registration-classes"]:
                 shutil.copytree(OUTPUT / name, prepared / name)
             main = prepared / "example-classes" / (EXAMPLE_MAIN.replace(".", "/") + ".class")
             original = main.read_bytes()
@@ -142,6 +162,21 @@ class PackagingTest(unittest.TestCase):
                 check_preparation(prepared)
             main.write_bytes(original)
             check_preparation(prepared)
+
+            registration = prepared / "registration-classes" / (REGISTRATION_MAIN.replace(".", "/") + ".class")
+            original = registration.read_bytes()
+            registration.write_bytes(original + b"changed")
+            with self.assertRaisesRegex(ValueError, "rerun explicit preparation"):
+                check_preparation(prepared)
+            registration.write_bytes(original)
+            check_preparation(prepared)
+
+            source = Path(directory) / "registration"
+            shutil.copytree(REGISTRATION_EXAMPLE, source)
+            (source / "src/main/java/example/EmbeddedRegistration.java").write_text("changed", encoding="utf-8")
+            with patch("artifact.REGISTRATION_EXAMPLE", source):
+                with self.assertRaisesRegex(ValueError, "rerun explicit preparation"):
+                    check_preparation(prepared)
 
             example = Path(directory) / "example"
             shutil.copytree(EXAMPLE, example)
@@ -156,7 +191,7 @@ class PackagingTest(unittest.TestCase):
             prepared.mkdir()
             shutil.copyfile(OUTPUT / "probe.json", prepared / "probe.json")
             shutil.copyfile(OUTPUT / "coordinates.json", prepared / "coordinates.json")
-            for name in ["classes", "example-classes", "progress-classes", "facts-classes"]:
+            for name in ["classes", "example-classes", "progress-classes", "facts-classes", "registration-classes"]:
                 shutil.copytree(OUTPUT / name, prepared / name)
             main = prepared / "progress-classes" / (PROGRESS_MAIN.replace(".", "/") + ".class")
             original = main.read_bytes()
@@ -178,7 +213,7 @@ class PackagingTest(unittest.TestCase):
             prepared.mkdir()
             shutil.copyfile(OUTPUT / "probe.json", prepared / "probe.json")
             shutil.copyfile(OUTPUT / "coordinates.json", prepared / "coordinates.json")
-            for name in ["classes", "example-classes", "progress-classes", "facts-classes"]:
+            for name in ["classes", "example-classes", "progress-classes", "facts-classes", "registration-classes"]:
                 shutil.copytree(OUTPUT / name, prepared / name)
             main = prepared / "facts-classes" / (FACT_MAIN.replace(".", "/") + ".class")
             original = main.read_bytes()

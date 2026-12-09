@@ -17,8 +17,9 @@ in `io.zooglass.embedded`; it is not only an API reference. Repository guides fo
 main; published versioned Javadoc describes its immutable release.
 
 Development builds additionally provide [dynamic view registration](integration-guide.md#register-a-view-after-startup).
-This API is not in release 0.1.2; recovery/concurrency consumer qualification is a
-separate follow-up before release.
+This API is not in release 0.1.2. The [registration consumer](../../examples/embedded-registration/README.md)
+and [qualification record](registration-qualification.md) describe development evidence;
+publication remains a separate step.
 
 ## Use the API
 

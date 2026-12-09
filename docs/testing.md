@@ -969,7 +969,11 @@ stale project builds cannot satisfy validation. A total cache miss remains a nor
 cold build, not a skipped check. Fallback restoration does not retry any tests.
 
 The trusted-main Maven warmer resolves external dependencies for the core and
-adapter reactors without building ZooGlass. A cold cache still requires Maven
+adapter reactors without building ZooGlass. The core's explicit `ci-dependencies`
+profile also resolves Surefire's dynamically selected JUnit provider and the managed
+JUnit launcher. Their versions come from the same parent dependency/plugin management
+as normal tests. The profile is inactive during ordinary builds and tests; warming
+runs dependency resolution only. A cold cache still requires Maven
 Central access. If Maven reports only recognised artifact-transfer HTTP 429, 502,
 503 or 504 failures, the failing resolution stage gets at most two retries, after
 15 and 30 seconds. Retries use `-U` to recheck cached transfer failures and retain

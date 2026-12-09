@@ -76,6 +76,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-maven
+      - name: Verify probe dependency preparation
+        run: python3 adapters/rabbitmq/qualification/test_prepare.py
       - name: Prepare publication client, storage and RabbitMQ foundation
         run: sh adapters/rabbitmq/prepare.sh
       - name: Verify durable foundation with prepared classes
@@ -87,7 +89,7 @@ jobs:
       - name: Verify captured-channel lifecycle and resource bounds
         run: python3 adapters/rabbitmq/test/session.py
       - name: Prepare client probe separately
-        run: python3 adapters/rabbitmq/qualification/prepare.py "${{ runner.temp }}/rabbit-probe"
+        run: python3 adapters/rabbitmq/qualification/prepare.py "${{ runner.temp }}/rabbit-probe" --seed "$GITHUB_WORKSPACE/.ci-maven/repository"
       - name: Verify prepared client and broker contract
         run: python3 adapters/rabbitmq/qualification/run.py "${{ runner.temp }}/rabbit-probe"
 

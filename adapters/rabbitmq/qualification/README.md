@@ -16,6 +16,15 @@ must be new. Test execution checks the prepared inventory and source hashes, nev
 downloads or compiles, and uses the pinned image already present locally.
 A manifest checks consistency, not publisher authenticity.
 
+If the dependencies are already prepared in a Maven repository, supply its absolute
+path with `--seed /absolute/path/to/repository`. This mode never downloads: missing,
+oversized or incorrect bytes fail preparation. Both modes enforce the same pinned
+SHA-256 values. CI supplies its shared repository after adapter preparation; the
+probe reuses those verified JARs rather than downloading them again.
+
+`python3 adapters/rabbitmq/qualification/test_prepare.py` checks seed handling,
+download validation and manifest recording without compiling or using the network.
+
 The runner owns a disposable single-node broker with a loopback-only AMQP port,
 prefetch-one consumers and fixed test-only credentials. No management port is
 published. Use --port to select another port (default 15673). Broker startup is

@@ -12,6 +12,11 @@
  * no HTTP or WebSocket endpoint and does not fetch from external systems: your application
  * or adapter supplies the input. Use the standalone service when you need its network boundary.</p>
  *
+ * <p>Start with the
+ * <a href="https://github.com/sproates/zooglass/blob/main/zooglass/embedded/integration-guide.md">integration recipe</a>
+ * for source identity, static mapping, configuration choices and acknowledgement decisions.
+ * The linked repository guides follow main; check their stated release scope.</p>
+ *
  * <h2>Get the library</h2>
  * <p>Use JDK 25 and the ordinary classpath (JPMS/module-path use is not supported).
  * The Maven coordinates for release 0.1.0 are:</p>

@@ -7,6 +7,9 @@ import java.util.Objects;
  * Processing evidence, not subscriber acknowledgement or an application transaction commit.
  * Collections are immutable copies. Duplicate receipts retain original version/target outcomes
  * and have no changed views; an overall success can include rejected targets.
+ * <p>See the
+ * <a href="https://github.com/sproates/zooglass/blob/main/zooglass/embedded/integration-guide.md#decide-whether-to-acknowledge">receipt decision guide</a>
+ * before acknowledging an upstream event. Repository guidance follows main.</p>
  *
  * @param status overall applied, committed, duplicate or rejected outcome
  * @param reason outcome reason; may be null where no reason applies

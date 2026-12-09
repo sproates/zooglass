@@ -27,6 +27,9 @@ public final class EmbeddedRuntime implements AutoCloseable {
      * Apply a publication using the shared identity, strategy and storage contracts.
      * An overall commit does not mean every target or field was accepted. Malformed input,
      * including null, returns a rejected receipt. A retained duplicate never reapplies state.
+     * <p>See the
+     * <a href="https://github.com/sproates/zooglass/blob/main/zooglass/embedded/integration-guide.md#decide-whether-to-acknowledge">receipt decision guide</a>
+     * for durable checkpoints, partial rejection and recovery. Repository guidance follows main.</p>
      *
      * @param publicationJson original publication envelope, including fact metadata when configured
      * @return detached processing evidence, not subscriber acknowledgement

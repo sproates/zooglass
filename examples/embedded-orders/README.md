@@ -10,21 +10,23 @@ Read [EmbeddedOrders.java](src/main/java/example/EmbeddedOrders.java) alongside 
 The [application POM](pom.xml) declares ZooGlass and Jackson. The application uses
 Jackson to read the example inputs and inspect the public snapshot JSON.
 
-## Prepare once
+## Use the published library
 
-Use JDK 25 and Python 3.9 or later. From `examples/embedded-orders/`, prepare the
-shared production classes, the local embedded JAR and the example. Skip the Maven
-command if the current service and runtime classifier are already packaged.
+Use JDK 25. From this example's directory in a ZooGlass checkout, run:
 
 ```sh
-(
-  cd ../../zooglass &&
-  ./mvnw --batch-mode clean package -DskipTests &&
-  python3 embedded/prepare.py
-)
+../../zooglass/mvnw --batch-mode compile \
+  org.apache.maven.plugins:maven-dependency-plugin:3.9.0:copy-dependencies \
+  -DincludeScope=runtime -DoutputDirectory=target/lib
 ```
 
-## Run the prepared application
+The [POM](pom.xml) defaults to released `io.zooglass:zooglass-embedded:0.1.0`
+from Maven Central. This compiles only this consumer application; it does not
+build ZooGlass. If you copy the example into your own project, use your installed
+`mvn` or Maven wrapper instead. Follow the [integration recipe](../../zooglass/embedded/integration-guide.md)
+when adapting its configuration and receipt handling.
+
+## Run the application
 
 Run from the same directory in a POSIX shell. Use a new path on a local
 filesystem each time. The application refuses an existing file and leaves the
@@ -33,7 +35,7 @@ database in the temporary directory for inspection.
 ```sh
 work=$(mktemp -d)
 java --enable-native-access=ALL-UNNAMED \
-  -cp '../../zooglass/embedded/target/proof/example-classes:../../zooglass/embedded/target/proof/lib/*' \
+  -cp 'target/classes:target/lib/*' \
   example.EmbeddedOrders configuration.json publications.json "$work/orders.sqlite"
 ```
 
@@ -58,3 +60,11 @@ expected because this example supplies no logging backend.
    retries the same three publication strings. It checks the recovered views,
    original target outcomes and duplicate versions 1, 2 and 3. The last line is
    `Embedded orders passed`.
+
+## Contributor qualification
+
+To test unpublished ZooGlass changes, use the separate
+[prepare and verify workflow](../../zooglass/embedded/README.md#prepare-and-verify).
+It explicitly overrides the example's release version with the prepared candidate
+and runs the compiled examples from its proof directory. Do not use the Central
+commands above as evidence that an unpublished candidate works.

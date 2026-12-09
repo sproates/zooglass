@@ -7,10 +7,9 @@
  * and when enough information is present to expose a view. The application supplies events;
  * ZooGlass owns reconciliation, receipts and current snapshots.</p>
  *
- * <p>Embed it when one trusted JVM application should own that runtime and its memory
- * or local SQLite store, without deploying a separate ZooGlass server. Embedding installs
- * no HTTP or WebSocket endpoint and does not fetch from external systems: your application
- * or adapter supplies the input. Use the standalone service when you need its network boundary.</p>
+ * <p>The embedded runtime runs inside your JVM application and keeps its views in memory
+ * or local SQLite storage. Your application supplies events to the runtime. The runtime does not
+ * fetch data from external systems itself.</p>
  *
  * <p>Start with the
  * <a href="https://github.com/sproates/zooglass/blob/main/zooglass/embedded/integration-guide.md">integration recipe</a>
@@ -18,19 +17,18 @@
  * The linked repository guides follow main; check their stated release scope.</p>
  *
  * <h2>Get the library</h2>
- * <p>Use JDK 25 and the ordinary classpath (JPMS/module-path use is not supported).
- * The Maven coordinates for release 0.1.0 are:</p>
+ * <p>Use JDK 25 and the ordinary classpath.
+ * The Maven coordinates for release 0.1.1 are:</p>
  * <pre>{@code
  * <dependency>
  *   <groupId>io.zooglass</groupId>
  *   <artifactId>zooglass-embedded</artifactId>
- *   <version>0.1.0</version>
+ *   <version>0.1.1</version>
  * </dependency>
  * }</pre>
- * <p>Maven resolves the JSON, logging and SQLite driver dependencies. No Spring application
- * context is required. For an unpublished checkout, use the repository's
- * <a href="https://github.com/sproates/zooglass/tree/main/zooglass/embedded#prepare-and-verify">local preparation instructions</a>
- * rather than assuming a candidate is already available from Maven Central.</p>
+ * <p>Maven resolves the JSON, logging and SQLite driver dependencies. Contributors working
+ * from a source checkout can use the
+ * <a href="https://github.com/sproates/zooglass/tree/main/zooglass/embedded#prepare-and-verify">local preparation instructions</a>.</p>
  *
  * <h2>Run an order summary</h2>
  * <p>Save this complete program as {@code QuickStart.java}. It uses memory, so it creates
@@ -134,13 +132,12 @@
  * Repository links follow main and may describe newer capabilities than this version's API.</li>
  * </ul>
  *
- * <h2>Ownership, failures and supported scope</h2>
+ * <h2>Lifecycle and recovery</h2>
  * <p>Open a runtime with expanded static configuration and matching memory or exclusive local
  * SQLite options. Use try-with-resources to close the runtime and its pull subscriptions.
  * Calls to the runtime are serialised with reconciliation and shutdown. A subscription has
  * one reader; the application supplies that reader's thread and processes snapshots outside
- * the runtime lock. No application callback, executor, network listener or shutdown hook is
- * installed by this API.</p>
+ * the runtime lock. Your application owns the runtime's lifecycle and subscription readers.</p>
  *
  * <p>Publication, progress and retirement return detached, immutable receipts. An overall
  * commit can contain rejected targets: inspect the complete receipt. Processing failure can
@@ -148,10 +145,14 @@
  * transaction is separate from any application transaction. Snapshots are live state, not a
  * durable change log; retirement is not business approval or unlimited audit history.</p>
  *
- * <p>The supported profile includes ordinary and fact fields, untracked or contiguous-sequence
- * sources, memory or exclusive SQLite, and disconnect-on-overflow delivery. PostgreSQL/HA,
- * protected stores, coalescing, dynamic registration, callbacks and JPMS are outside this
- * profile. Other packages physically present in the library are implementation details.
- * The API is experimental while ZooGlass is pre-1.0.</p>
+ * <h2>Supported configuration</h2>
+ * <p>Use one trusted JVM owner with static configuration and memory or exclusive local SQLite
+ * storage. Views can contain ordinary and fact fields, with untracked or contiguous-sequence
+ * sources. Pull subscriptions use bounded queues and disconnect when a reader falls behind
+ * and its queue overflows.</p>
+ * <p>The supported application API is {@code io.zooglass.embedded}, used on the ordinary
+ * Java classpath. The API is experimental while ZooGlass is pre-1.0. See
+ * <a href="https://github.com/sproates/zooglass/blob/main/docs/design/embedded-release.md#what-is-supported">current limits</a>
+ * for configuration restrictions and deployment considerations.</p>
  */
 package io.zooglass.embedded;

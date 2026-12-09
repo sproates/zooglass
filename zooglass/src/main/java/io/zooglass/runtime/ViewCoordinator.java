@@ -571,39 +571,21 @@ public final class ViewCoordinator implements AutoCloseable {
 
     /** Registration has no backfill; SQLite records the expanded configuration atomically. */
     public synchronized boolean define(RuntimeConfiguration.View definition) {
+        return registerView(definition) == ViewRegistration.Result.REGISTERED;
+    }
+
+    /** Admission and installation cannot escape this monitor as a stale prepared operation. */
+    synchronized ViewRegistration.Result registerView(RuntimeConfiguration.View definition) {
         if ("postgresql".equals(configuration.storage())) {
             throw new UnsupportedOperationException("Static HA configuration is immutable");
         }
-        if (definition == null) {
-            throw new IllegalArgumentException("View definition is required");
-        }
-        var definitions = new ArrayList<>(configuration.views());
-        definitions.add(definition);
-        var next =
-                new RuntimeConfiguration(
-                        configuration.contractVersion(),
-                        configuration.storage(),
-                        maxStreams,
-                        identityWindow,
-                        historyLimit,
-                        configuration.sources(),
-                        List.copyOf(definitions),
-                        configuration.delivery());
-        // Validate the body even when its name already exists, then distinguish a valid conflict.
-        if (containsView(definition.id())) {
-            var single =
-                    new RuntimeConfiguration(
-                            next.contractVersion(),
-                            next.storage(),
-                            maxStreams,
-                            identityWindow,
-                            historyLimit,
-                            next.sources(),
-                            List.of(definition));
-            single.validate();
-            return false;
-        }
-        next.validate();
+        var admission = ViewRegistration.admit(configuration, definition);
+        if (admission.result() != ViewRegistration.Result.REGISTERED) return admission.result();
+        installView(definition, admission.configuration());
+        return ViewRegistration.Result.REGISTERED;
+    }
+
+    private void installView(RuntimeConfiguration.View definition, RuntimeConfiguration next) {
         var binding = ViewTransitions.bind(definition, next.sources());
         var nextRetirement = new FactRetirementTransitions(next, views.byId());
         FreshnessRuntime addedFreshness =
@@ -628,7 +610,6 @@ public final class ViewCoordinator implements AutoCloseable {
             freshness = addedFreshness;
             freshness.arm();
         }
-        return true;
     }
 
     private void publishChanges(StateImage before, StateImage after, List<ViewEntity> touched) {

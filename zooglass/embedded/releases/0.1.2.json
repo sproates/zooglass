@@ -1,0 +1,83 @@
+{
+  "format": 1,
+  "coordinates": "io.zooglass:zooglass-embedded:0.1.2",
+  "sourceCommit": "101f223b2e93a73e93cff1bcddd71f031cc795cc",
+  "publicationDate": "2026-12-09",
+  "deploymentId": "fad140ec-8ce4-4d00-a620-ed56e64b4d73",
+  "primaryFingerprint": "413CB3CEADDD8FA21904406E93261CA90BCA7DDA",
+  "baselineManifestSha256": "cc135a509e88b13e0130ed348fee9e9e5538f6db9512918ad0c53dcba3865a5d",
+  "assets": {
+    "binary-comparison.json": {
+      "sha256": "55568d1afa5b5bcc34e259e4f081c46c5843b9a29fe61d1f43ea2604d12ed2f4",
+      "url": "https://github.com/sproates/zooglass/releases/download/embedded-v0.1.2/binary-comparison.json"
+    },
+    "bundle.zip": {
+      "sha256": "462404ae40b4a0ed00488a30e30b0806da82ba3ce3e5bfe2cc33902c6aff96aa",
+      "url": "https://github.com/sproates/zooglass/releases/download/embedded-v0.1.2/bundle.zip"
+    },
+    "candidate-pins.json": {
+      "sha256": "2c595522f65b5daeebee794f9a35703ebfb362fab00e50c5bf402d0e5cc4c481",
+      "url": "https://github.com/sproates/zooglass/releases/download/embedded-v0.1.2/candidate-pins.json"
+    },
+    "candidate.json": {
+      "sha256": "3eb785e33672fab6b0c0e80af28a51f7b816d8a60c329939c4ebfdd3a0262ce2",
+      "url": "https://github.com/sproates/zooglass/releases/download/embedded-v0.1.2/candidate.json"
+    },
+    "compatibility-baseline.tar.gz": {
+      "sha256": "0de0008fe62ef802be937a0ffe73f7b751d2d6770ac5d77b6680648844e9925d",
+      "url": "https://github.com/sproates/zooglass/releases/download/embedded-v0.1.2/compatibility-baseline.tar.gz"
+    },
+    "compatibility.json": {
+      "sha256": "c0d1dbc02aee6fe73619b53c6d9d3bd8563b36329a4ead29e6124b3df6cdac0c",
+      "url": "https://github.com/sproates/zooglass/releases/download/embedded-v0.1.2/compatibility.json"
+    },
+    "dependency-security.json": {
+      "sha256": "a20a2aa8d3448e01a2657eebf9934692f48fad10e8455be290fff7d221e9ac60",
+      "url": "https://github.com/sproates/zooglass/releases/download/embedded-v0.1.2/dependency-security.json"
+    },
+    "manifest.json": {
+      "sha256": "f62c148ea0661b84f22fd5e874131b28538d4b143f67b88f8799535309c3878e",
+      "url": "https://github.com/sproates/zooglass/releases/download/embedded-v0.1.2/manifest.json"
+    },
+    "new-baseline-reference.json": {
+      "sha256": "f8a4a2cd92a1d9a9b8c380ba3e8a6df098f56ec15538adddbcd28946e7692922",
+      "url": "https://github.com/sproates/zooglass/releases/download/embedded-v0.1.2/new-baseline-reference.json"
+    },
+    "new-baseline-report.json": {
+      "sha256": "3069826c9ab42a871bad8ff8293602ce439b53423246013e07db7f413fe8396d",
+      "url": "https://github.com/sproates/zooglass/releases/download/embedded-v0.1.2/new-baseline-report.json"
+    },
+    "portal-consumer-report.json": {
+      "sha256": "2a80b4ca02b4f7921c1a34e3cdee524e52ef52f552a2d5f66fa7a53b08ef2cc6",
+      "url": "https://github.com/sproates/zooglass/releases/download/embedded-v0.1.2/portal-consumer-report.json"
+    },
+    "portal-provenance.json": {
+      "sha256": "15b10f30e6ec930e283f9a9ef73397e1daf7face1f8813df4a6fefc0a14c774b",
+      "url": "https://github.com/sproates/zooglass/releases/download/embedded-v0.1.2/portal-provenance.json"
+    },
+    "public-consumer-report.json": {
+      "sha256": "6202ee91fb623b2724bd629be37800324d704645bed11031855ed8090397e3fd",
+      "url": "https://github.com/sproates/zooglass/releases/download/embedded-v0.1.2/public-consumer-report.json"
+    },
+    "public-key.asc": {
+      "sha256": "f60b46eea6374b043e84434e31a43e184d591aaec66dcf737abea038a6425bdb",
+      "url": "https://github.com/sproates/zooglass/releases/download/embedded-v0.1.2/public-key.asc"
+    },
+    "public-preparation-manifest.json": {
+      "sha256": "ea1e2d42ff2e97953cfc127173bbf6a113e659fb2d3998da387fb6ac73fc293c",
+      "url": "https://github.com/sproates/zooglass/releases/download/embedded-v0.1.2/public-preparation-manifest.json"
+    },
+    "public-preparation-reference.json": {
+      "sha256": "66a5a980b4aea183da1a1430fcf1f8a086176e8ac76de8866eee066f479949e0",
+      "url": "https://github.com/sproates/zooglass/releases/download/embedded-v0.1.2/public-preparation-reference.json"
+    },
+    "release-notes.md": {
+      "sha256": "c42ca89e16a59830bcbe5e4cdf5dccc2a4d6f6e30ef34181c0d0e638eb4e5391",
+      "url": "https://github.com/sproates/zooglass/releases/download/embedded-v0.1.2/release-notes.md"
+    },
+    "reproducibility.json": {
+      "sha256": "69a2d81b1e6e63ba4695b8abd3b29ebb3c339c184209ab78e51b71239faf692d",
+      "url": "https://github.com/sproates/zooglass/releases/download/embedded-v0.1.2/reproducibility.json"
+    }
+  }
+}

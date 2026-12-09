@@ -1,7 +1,8 @@
 # Registering views in an embedded runtime
 
-Status: design accepted in PR #305, 9 December 2026. Internal preparation is under
-review; the public API is not implemented or included in embedded 0.1.2.
+Status: design accepted in PR #305, 9 December 2026. Internal preparation was delivered in PR #306. The public API implementation is
+under review; final qualification and release remain outstanding. It is not included
+in embedded 0.1.2.
 Extends the [embedded runtime](embedded-jvm-runtime.md) using the existing shared
 [view registration contract](../../zooglass/docs/sqlite-storage.md).
 

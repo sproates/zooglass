@@ -2,6 +2,8 @@ package io.zooglass.runtime;
 
 import io.zooglass.api.ViewSnapshot;
 import io.zooglass.embedded.EmbeddedOptions;
+import io.zooglass.embedded.EmbeddedConfigurationException;
+import io.zooglass.embedded.ViewRegistrationResult;
 import io.zooglass.embedded.EmbeddedSnapshot;
 import io.zooglass.embedded.EmbeddedSubscription;
 import io.zooglass.embedded.PublicationReceipt;
@@ -72,6 +74,31 @@ public final class EmbeddedRuntimeOwner implements AutoCloseable {
             alarms.finish(problem);
             if (problem instanceof Error error) throw error;
             throw new RuntimeUnavailableException(problem);
+        }
+    }
+
+    public ViewRegistrationResult registerView(String json) {
+        synchronized (coordinator) {
+            requireOpen();
+            RuntimeConfiguration.View definition;
+            try {
+                definition = EmbeddedViewDefinition.parse(json);
+            } catch (EmbeddedConfigurationException invalid) {
+                throw invalid;
+            } catch (RuntimeException | Error problem) {
+                throw fail(problem);
+            }
+            try {
+                return switch (coordinator.registerView(definition)) {
+                    case REGISTERED -> ViewRegistrationResult.REGISTERED;
+                    case UNCHANGED -> ViewRegistrationResult.UNCHANGED;
+                    case CONFLICT -> ViewRegistrationResult.CONFLICT;
+                };
+            } catch (ViewRegistration.InvalidDefinition invalid) {
+                throw new EmbeddedConfigurationException("invalid-configuration", invalid.path(), invalid.getMessage());
+            } catch (RuntimeException | Error problem) {
+                throw fail(problem);
+            }
         }
     }
 

@@ -16,6 +16,12 @@
  * for source identity, static mapping, configuration choices and acknowledgement decisions.
  * The linked repository guides follow main; check their stated release scope.</p>
  *
+ * <h2>Register additional views</h2>
+ * <p>Development builds provide {@link io.zooglass.embedded.EmbeddedRuntime#registerView(String)}
+ * to add definitions over configured sources. This API is not in published 0.1.2.
+ * Registration creates no backfill. For SQLite, the host retains the expanded startup
+ * catalogue and pending registration intent; see the method's recovery contract.</p>
+ *
  * <h2>Get the library</h2>
  * <p>Use JDK 25 and the ordinary classpath.
  * The Maven coordinates for release 0.1.1 are:</p>

@@ -135,3 +135,45 @@ Before connecting a real feed, test your configuration and handler together:
 
 The walkthroughs give executable examples, but aren't a substitute for the host
 application's own crash, checkpoint and operational tests.
+
+## Register a view after startup
+
+**Development API:** `registerView` is available in this source checkout, not in the
+published 0.1.2 library. Use an explicitly prepared development artifact to try it.
+The released examples above continue to use the released API.
+
+Submit one expanded view object over sources already configured at startup:
+
+```java
+ViewRegistrationResult result = runtime.registerView("""
+    {"id":"payment-summary","fields":{
+      "payment":{"sourceId":"payments","type":"payment","mode":"latestBySequence"}}}
+    """);
+```
+
+`REGISTERED` installs a new definition. `UNCHANGED` means the same normalized
+definition exists; `CONFLICT` means that ID belongs to a different valid definition.
+Invalid input throws `EmbeddedConfigurationException` without disabling the runtime.
+Definitions cannot be edited or removed. Sources and existing entity mappings remain
+fixed. Use entity mapping rather than creating a view definition per entity.
+
+Registration does not replay earlier publications. Subscribe after registering, then
+send new inputs. Existing source watermarks, identity-retention floors and duplicate
+rules still apply; baseline status can already reflect retained source progress.
+If no input may fall before the new view takes effect, the application must hold
+that input until registration or recovery finishes.
+
+For SQLite, retain a compatible startup catalogue and durably record a pending
+addition before registering it. On success, durably promote the expanded catalogue
+before clearing the intent. Invalid/conflicting additions must not overwrite the
+last compatible catalogue. After an uncertain processing failure, close and reopen
+with the compatible catalogue plus the validated addition, then retry registration.
+Reopening may complete that addition even if the earlier call never committed.
+Opening the old catalogue after a committed addition is refused. The application
+must serialize catalogue changes; its configuration file and ZooGlass are not one
+transaction.
+
+Registration holds the runtime monitor and SQLite may validate retained state. Treat
+it as an occasional configuration operation, with application-owned catalogue limits.
+The [registration design](../../docs/design/embedded-view-registration.md) defines
+recovery, concurrency and the remaining qualification scope.

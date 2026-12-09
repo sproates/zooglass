@@ -27,6 +27,8 @@ flowchart LR
   progressExample["examples/embedded-progress/src/main/java/example/EmbeddedProgress.java (repository root)"] -->|source controls and separate-process recovery| api
   factExample["examples/embedded-facts/src/main/java/example/EmbeddedFacts.java (repository root)"] -->|fact corrections, retirement and recovery| api
   api -->|delegates owned lifecycle| owner["runtime/EmbeddedRuntimeOwner.java"]
+  owner -->|safe registration diagnostics over shared view grammar| viewInput["runtime/EmbeddedViewDefinition.java"]
+  viewInput -->|context-aware strict decoder| configuration["runtime/RuntimeConfiguration.java"]
   owner -->|validates before startup| profile["runtime/EmbeddedProfile.java"]
   profile -->|uses shared decoder and validator| inspection["runtime/ConfigurationInspection.java"]
   owner -->|publishes, applies controls and projects under one monitor| core["runtime/ViewCoordinator.java"]
@@ -43,8 +45,9 @@ flowchart LR
 `ViewRegistration` separates expected invalid/conflict outcomes from installation
 failures. The coordinator consumes its admission result without releasing its monitor.
 The owner's lazy alarm holder retains startup readiness and shutdown ownership even
-when the first timed view is added later. These are internal preparation boundaries;
-the embedded public API does not yet expose dynamic registration.
+when the first timed view is added later. The public registration method uses this same path; expected validation refusals stay
+distinct from failures that terminate the owner. `ViewRegistrationResult` exposes
+registered, unchanged and conflict outcomes without leaking internal configuration types.
 
 The [embedded guide](../embedded/README.md) documents supported calls, failure
 handling and prepared-artifact checks. The explicit class allowlist preserves

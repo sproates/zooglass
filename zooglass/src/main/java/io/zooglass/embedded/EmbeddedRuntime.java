@@ -12,7 +12,7 @@ public final class EmbeddedRuntime implements AutoCloseable {
     /**
      * Validate the configuration and acquire the owned runtime resources.
      *
-     * @param configurationJson expanded contract-version-2 JSON, with static views
+     * @param configurationJson expanded contract-version-2 JSON, with startup views
      * @param options non-null storage and active-subscription limits; storage must match the JSON
      * @return a new owner that must be closed
      * @throws EmbeddedConfigurationException for invalid or unsupported configuration
@@ -22,6 +22,28 @@ public final class EmbeddedRuntime implements AutoCloseable {
     public static EmbeddedRuntime open(String configurationJson, EmbeddedOptions options) {
         return new EmbeddedRuntime(EmbeddedRuntimeOwner.open(configurationJson, options));
     }
+
+    /**
+     * Add one view definition over existing sources, without replaying earlier publications.
+     * Valid identical retries return {@link ViewRegistrationResult#UNCHANGED}; different valid
+     * definitions with the same identifier return {@link ViewRegistrationResult#CONFLICT}.
+     * Equality follows shared normalization, including defaults; source priority remains significant.
+     * Invalid definitions leave the runtime usable. Existing source progress and identity rules apply.
+     * <p>SQLite restart requires a compatible expanded startup configuration containing registered
+     * definitions. Retain the compatible catalogue and pending addition durably before registration.
+     * Recovery can complete that intended addition even if this call did not commit. A processing
+     * failure may have committed; close and reopen with the expanded configuration before retrying.
+     * Applications needing a precise cutover must hold affected inputs until registration completes.
+     * See the
+     * <a href="https://github.com/sproates/zooglass/blob/main/zooglass/embedded/integration-guide.md#register-a-view-after-startup">registration recovery guide</a>.</p>
+     *
+     * @param definitionJson one expanded view object using the service registration grammar
+     * @return installed, identical or conflicting definition; not a publication receipt
+     * @throws EmbeddedConfigurationException for null, malformed or invalid definitions
+     * @throws RuntimeClosedException if closing or closed
+     * @throws RuntimeUnavailableException if the owner has failed or processing fails; outcome may be uncertain
+     */
+    public ViewRegistrationResult registerView(String definitionJson) { return owner.registerView(definitionJson); }
 
     /**
      * Apply a publication using the shared identity, strategy and storage contracts.

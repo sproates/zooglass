@@ -4,6 +4,7 @@ from io import BytesIO
 import json
 from pathlib import Path
 import tempfile
+import subprocess
 import unittest
 from unittest.mock import patch
 from zipfile import ZipFile, ZipInfo
@@ -70,7 +71,9 @@ class NoticeTests(unittest.TestCase):
 
     def test_unsafe_case_collision_and_symlink_archives_rejected(self):
         for entries in ({'../LICENSE': b'x'}, {'META-INF/NOTICE': b'x', 'META-INF/notice': b'y'},
-                        {'C:/LICENSE': b'x'}, {'a\\LICENSE': b'x'}):
+                        {'C:/LICENSE': b'x'}, {'a\\LICENSE': b'x'},
+                        {'a//LICENSE': b'x'}, {'a': b'file', 'a/LICENSE': b'text'},
+                        {'a/': b'', 'a': b'file'}):
             with self.subTest(entries=entries), ZipFile(BytesIO(zip_bytes(entries))) as archive:
                 with self.assertRaises(ValueError):
                     notices.checked_entries(archive)
@@ -99,6 +102,14 @@ class DistributionTests(unittest.TestCase):
         path = self.root / name
         distribution.assemble(path, self.combined, self.first, self.second)
         return path
+
+    def test_example_cli_runs_through_a_symlink_instead_of_silently_exiting(self):
+        alias = self.root / 'run-example.mjs'
+        alias.symlink_to(distribution.EXAMPLES / 'run-example.mjs')
+        result = subprocess.run(['node', str(alias), 'invalid-example'],
+                                capture_output=True, text=True, timeout=10)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('Choose orders, sales or sales-restart', result.stderr)
 
     def test_reproducible_archive_has_real_examples_and_acyclic_checksums(self):
         first, second = self.assemble('one'), self.assemble('two')

@@ -22,15 +22,25 @@ def checked_entries(archive):
     entries = archive.infolist()
     if len(entries) > 30000 or sum(e.file_size for e in entries) > 300_000_000:
         raise ValueError('Archive exceeds distribution bounds')
-    seen = set()
+    seen, files, spellings = set(), set(), {}
     for entry in entries:
-        name = entry.filename
-        parts = PurePosixPath(name).parts
-        if (not parts or name.startswith('/') or '\\' in name or ':' in name
-                or any(p in ('.', '..') for p in name.split('/'))
+        name = entry.filename[:-1] if entry.is_dir() else entry.filename
+        parts = name.split('/')
+        if (not name or name.startswith('/') or '\\' in name or ':' in name
+                or any(p in ('', '.', '..') for p in parts)
                 or name.casefold() in seen or stat.S_ISLNK(entry.external_attr >> 16)):
             raise ValueError('Unsafe, duplicate or case-colliding archive path')
         seen.add(name.casefold())
+        if not entry.is_dir():
+            files.add(name.casefold())
+        for size in range(1, len(parts) + 1):
+            prefix = '/'.join(parts[:size])
+            previous = spellings.setdefault(prefix.casefold(), prefix)
+            if previous != prefix:
+                raise ValueError('Case-colliding archive directory')
+    for name in seen:
+        if any(str(parent) in files for parent in PurePosixPath(name).parents):
+            raise ValueError('Archive file conflicts with directory')
     return [e for e in entries if not e.is_dir()]
 
 

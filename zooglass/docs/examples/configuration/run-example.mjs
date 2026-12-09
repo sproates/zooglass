@@ -1,6 +1,7 @@
 // Node 26; run against the matching configuration and a fresh service/store.
 import assert from "node:assert/strict";
 import { once } from "node:events";
+import { realpathSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 export async function runExample(mode, baseUrl = "http://127.0.0.1:8080") {
@@ -132,7 +133,7 @@ export async function runExample(mode, baseUrl = "http://127.0.0.1:8080") {
 
 if (
   process.argv[1] &&
-  import.meta.url === pathToFileURL(process.argv[1]).href
+  import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href
 ) {
   const result = await runExample(process.argv[2], process.argv[3]);
   console.log(JSON.stringify(result, null, 2));

@@ -1,7 +1,7 @@
 # Prepare an unsigned embedded release candidate
 
-[Embedded 0.1.1](https://github.com/sproates/zooglass/releases/tag/embedded-v0.1.1) is published to Maven Central
-as `io.zooglass:zooglass-embedded:0.1.1`. This guide prepares future candidates;
+[Embedded 0.1.2](https://github.com/sproates/zooglass/releases/tag/embedded-v0.1.2) is published to Maven Central
+as `io.zooglass:zooglass-embedded:0.1.2`. This guide prepares future candidates;
 use a new version for a new release. The `0.1.0` commands below retain the first-release example.
 
 Candidate packaging produces a plain library, standalone POM, matching sources

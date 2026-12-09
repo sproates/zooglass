@@ -204,7 +204,7 @@ actual-service parity qualification were delivered in PR #290.
 The [accepted embedded release design](docs/design/embedded-release.md) describes Maven
 Central distribution, compatibility checks and an explicitly approved publication
 process. PR #291 accepted the design; PRs #292 and #293 delivered candidate packaging
-and compatibility qualification. [Embedded 0.1.1](https://github.com/sproates/zooglass/releases/tag/embedded-v0.1.1)
-is published to Maven Central as `io.zooglass:zooglass-embedded:0.1.1`. The
-[release notes](zooglass/embedded/release-notes-0.1.1.md) record qualification and limits;
+and compatibility qualification. [Embedded 0.1.2](https://github.com/sproates/zooglass/releases/tag/embedded-v0.1.2)
+is published to Maven Central as `io.zooglass:zooglass-embedded:0.1.2`. The
+[release notes](zooglass/embedded/release-notes-0.1.2.md) record qualification and limits;
 the [maintainer publication procedure](zooglass/embedded/publication.md) covers future releases.

@@ -8,11 +8,11 @@ and checkpoint handling, then run the
 the [qualification report](qualification.md) for evidence and limits.
 The [progress walkthrough](../../examples/embedded-progress/README.md) adds source
 watermarks, gap confirmation and separate-process SQLite recovery.
-[Version 0.1.1](https://github.com/sproates/zooglass/releases/tag/embedded-v0.1.1) is published to Maven Central
-as `io.zooglass:zooglass-embedded:0.1.1`. See the [release notes](release-notes-0.1.1.md)
+[Version 0.1.2](https://github.com/sproates/zooglass/releases/tag/embedded-v0.1.2) is published to Maven Central
+as `io.zooglass:zooglass-embedded:0.1.2`. See the [release notes](release-notes-0.1.2.md)
 for the supported profile and qualification evidence.
 The release Javadoc includes a package introduction, Maven setup and a complete
-[orders-and-payments program](https://javadoc.io/doc/io.zooglass/zooglass-embedded/0.1.1/)
+[orders-and-payments program](https://javadoc.io/doc/io.zooglass/zooglass-embedded/0.1.2/)
 in `io.zooglass.embedded`; it is not only an API reference. Repository guides follow
 main; published versioned Javadoc describes its immutable release.
 
@@ -265,7 +265,7 @@ no local installation or additional repository is needed:
 <dependency>
   <groupId>io.zooglass</groupId>
   <artifactId>zooglass-embedded</artifactId>
-  <version>0.1.1</version>
+  <version>0.1.2</version>
 </dependency>
 ```
 

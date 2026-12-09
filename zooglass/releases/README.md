@@ -93,8 +93,9 @@ Unknown missing texts, changed supplemental dependencies or changed loader bytes
 block archive preparation. Dependency updates need a fresh notice audit. This is
 text preservation and provenance, not an automated legal-compliance determination.
 
-Full operational qualification, actual previous-release compatibility, signatures
-and website documentation remain required before any public release.
+Full operational qualification, signatures and website documentation remain
+required before any public release. Published predecessor compatibility is checked
+by the local qualification command below.
 
 ## Qualify against a published predecessor
 
@@ -131,7 +132,9 @@ an occupied port and an unusable SQLite destination. The last case uses a file w
 a directory is required, not a platform-dependent permission-bit assertion.
 
 The report binds the source, candidate/distribution hashes, published baseline,
-compatibility preparation, toolchain and logs. Retain its printed SHA-256 separately.
+compatibility preparation, toolchain and logs. Verification rechecks the prepared
+consumer/API files, compiler identity and recorded compatibility results as well as
+the report hash. Retain its printed SHA-256 separately.
 Failure produces a failed report with the phase and retained logs; use a new output
 path for another attempt. A cached baseline with the wrong hash is rejected rather
 than silently replaced. No caller-supplied record or self-baseline can replace the

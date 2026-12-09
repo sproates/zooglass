@@ -145,6 +145,46 @@ class PublicationTest(unittest.TestCase):
         self.client.publish.assert_not_called()
         self.client.status.assert_not_called()
 
+    def test_post_publication_status_retains_empty_portal_coordinates(self):
+        self.stage()
+        self.promote()
+        for state in ("PUBLISHING", "PUBLISHED"):
+            with self.subTest(state=state):
+                self.client.status.return_value.update(deploymentState=state, purls=[])
+                result = self.publication.status()
+                self.assertEqual(state, result["deploymentState"])
+                self.assertEqual([], result["purls"])
+        self.client.publish.assert_called_once_with(ID)
+        self.assertEqual(2, sum(json.loads(path.read_text())["purls"] == []
+                                for path in self.journal.glob("status-*.json")))
+
+    def test_empty_coordinates_do_not_allow_promotion(self):
+        self.stage()
+        self.client.status.return_value["purls"] = []
+        for state in ("VALIDATED", "PUBLISHING", "PUBLISHED"):
+            with self.subTest(state=state):
+                self.client.status.return_value["deploymentState"] = state
+                message = "coordinates" if state == "VALIDATED" else "Only a validated"
+                with self.assertRaisesRegex(ValueError, message):
+                    self.promote()
+        self.client.publish.assert_not_called()
+        self.assertFalse((self.journal / "promote.intent.json").exists())
+
+    def test_wrong_coordinates_remain_rejected_in_every_state(self):
+        self.stage()
+        for state in ("PENDING", "VALIDATING", "VALIDATED", "PUBLISHING", "PUBLISHED", "FAILED"):
+            for purls in (["pkg:maven/io.zooglass/zooglass-embedded@0.2.0"],
+                          ["pkg:maven/io.zooglass/zooglass-embedded@0.1.0", "pkg:maven/other/artifact@1"]):
+                with self.subTest(state=state, purls=purls):
+                    self.client.status.return_value.update(deploymentState=state, purls=purls)
+                    with self.assertRaisesRegex(ValueError, "coordinates"):
+                        self.publication.status()
+            if state not in ("PUBLISHING", "PUBLISHED"):
+                self.client.status.return_value["purls"] = []
+                with self.assertRaisesRegex(ValueError, "coordinates"):
+                    self.publication.status()
+        self.client.publish.assert_not_called()
+
     def test_only_validated_state_can_be_promoted(self):
         self.stage()
         for state in ("PENDING", "VALIDATING", "FAILED", "PUBLISHING", "PUBLISHED"):

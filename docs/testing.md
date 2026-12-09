@@ -952,3 +952,18 @@ not replace the [normal/additional-pause qualification campaign](../workbench/do
 Its offline auditor compares both reports with frozen manifest and prepared identities,
 checks observations, pause evidence and controls, and rejects incomplete evidence.
 CI runs the focused Python audit tests in the static Workbench job.
+
+### Dependency cache warming
+
+The trusted-main Maven warmer resolves external dependencies for the core and
+adapter reactors without building ZooGlass. A cold cache still requires Maven
+Central access. If Maven reports only recognised artifact-transfer HTTP 429, 502,
+503 or 504 failures, the failing resolution stage gets at most two retries, after
+15 and 30 seconds. Retries use `-U` to recheck cached transfer failures and retain
+successfully downloaded dependencies; completed stages are not repeated.
+
+Other or mixed errors, process failures and exhausted retries fail the job. No
+partial cache is saved on failure, and project artifacts remain forbidden. The
+existing 15-minute workflow limit applies. Each invocation's output is buffered
+with a 16 MiB limit per output stream and printed when it finishes; output overflow
+fails immediately. This policy is specific to dependency warming, not test retries.

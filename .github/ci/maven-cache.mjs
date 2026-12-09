@@ -35,10 +35,55 @@ export function configure(environment) {
   return repository;
 }
 
+// Fail closed: only recognised HTTP transfer failures may be retried. Maven
+// repeats the root error in its model/goal summary; ignore only known boilerplate.
+export function transientTransfers(output) {
+  const errors = output
+    .replace(/\x1b\[[0-9;]*m/g, "")
+    .split(/\r?\n/)
+    .filter((line) => /\[(?:ERROR|FATAL)\]/.test(line))
+    .map((line) => line.replace(/^(?:\[(?:ERROR|FATAL)\]\s*)+/, "").trim())
+    .filter(
+      (line) =>
+        line &&
+        !/^(?:Some problems were encountered while processing the POMs:|The build could not read \d+ projects?\b|The project .+ has \d+ errors?\b|To see the full stack trace|Re-run Maven|For more information|\[Help \d+\]|https?:\/\/cwiki\.apache\.org\/)/.test(
+          line,
+        ),
+    );
+  return (
+    errors.length > 0 &&
+    errors.every((line) => {
+      if (!line.includes("Could not transfer artifact ")) return false;
+      if (
+        /Could not find artifact|checksum|PKIX|Unauthorized|Forbidden/i.test(
+          line,
+        )
+      )
+        return false;
+      const transfers = line.split("Could not transfer artifact ").slice(1);
+      return transfers.every((transfer) => {
+        const statuses = [
+          ...transfer.matchAll(/\): status code:\s*(\d{3})\b/g),
+        ];
+        return (
+          statuses.length > 0 &&
+          statuses.every((match) =>
+            [429, 502, 503, 504].includes(Number(match[1])),
+          )
+        );
+      });
+    })
+  );
+}
+
+const sleep = (ms) =>
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+
 export function warm(
   environment,
   platform = process.platform,
   execute = spawnSync,
+  { wait = sleep, log = (text) => process.stdout.write(text) } = {},
 ) {
   if (
     environment.GITHUB_ACTIONS !== "true" ||
@@ -69,20 +114,43 @@ export function warm(
     ],
   ];
   for (const args of requests) {
-    const result = execute(platform === "win32" ? "mvnw.cmd" : "./mvnw", args, {
-      cwd: join(environment.GITHUB_WORKSPACE, "zooglass"),
-      env: environment,
-      stdio: "inherit",
-      shell: platform === "win32",
-    });
-    if (result.error) throw result.error;
-    if (result.status !== 0) throw new Error("Dependency warming failed");
-    if (
-      existsSync(
-        join(environment.GITHUB_WORKSPACE, ".ci-maven/repository/io/zooglass"),
-      )
-    ) {
-      throw new Error("Dependency cache must not contain project artifacts");
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const result = execute(
+        platform === "win32" ? "mvnw.cmd" : "./mvnw",
+        attempt === 0 ? args : [...args, "-U"],
+        {
+          cwd: join(environment.GITHUB_WORKSPACE, "zooglass"),
+          env: environment,
+          stdio: ["ignore", "pipe", "pipe"],
+          encoding: "utf8",
+          maxBuffer: 16 * 1024 * 1024,
+          shell: platform === "win32",
+        },
+      );
+      const output = (result.stdout ?? "") + "\n" + (result.stderr ?? "");
+      if (output.trim()) log(output);
+      if (
+        existsSync(
+          join(
+            environment.GITHUB_WORKSPACE,
+            ".ci-maven/repository/io/zooglass",
+          ),
+        )
+      ) {
+        throw new Error("Dependency cache must not contain project artifacts");
+      }
+      if (result.error) throw result.error;
+      if (result.signal)
+        throw new Error(`Dependency warming failed: signal ${result.signal}`);
+      if (result.status === 0) break;
+      if (attempt === 2 || !transientTransfers(output)) {
+        throw new Error(`Dependency warming failed (exit ${result.status})`);
+      }
+      const delay = (attempt + 1) * 15000;
+      log(
+        `Transient Maven download failure; retry ${attempt + 2}/3 in ${delay / 1000}s.\n`,
+      );
+      wait(delay);
     }
   }
 }

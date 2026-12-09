@@ -10,7 +10,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { configure, warm } from "./maven-cache.mjs";
+import { configure, warm, transientTransfers } from "./maven-cache.mjs";
 
 const file = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 
@@ -202,5 +202,180 @@ test("any failed dependency resolution prevents saving a partial warm result", (
       /warming failed/,
     );
     assert.equal(count, failingCall);
+  }
+});
+
+const warmEnvironment = {
+  GITHUB_ACTIONS: "true",
+  GITHUB_REF: "refs/heads/main",
+  GITHUB_WORKSPACE: "/checkout",
+};
+const transferFailure = (status) =>
+  `[ERROR] Could not transfer artifact org.example:parent:pom:1 from/to central (https://repo.maven.apache.org/maven2): status code: ${status}, reason phrase: unavailable\n`;
+
+test("transient transfer retries only the failed stage, with backoff and forced resolution", () => {
+  const calls = [],
+    delays = [];
+  warm(
+    warmEnvironment,
+    "linux",
+    (_command, args) => {
+      calls.push(args);
+      return calls.length < 3
+        ? { status: 1, stderr: transferFailure(429) }
+        : { status: 0 };
+    },
+    { wait: (ms) => delays.push(ms), log: () => {} },
+  );
+  assert.equal(calls.length, 5);
+  assert.deepEqual(delays, [15000, 30000]);
+  assert.deepEqual(calls[1], [...calls[0], "-U"]);
+  assert.deepEqual(calls[2], calls[1]);
+  assert.ok(calls[3].includes("../adapters/kafka/preparation/pom.xml"));
+});
+
+test("transient retries stop after the third failure", () => {
+  let count = 0;
+  const delays = [];
+  assert.throws(
+    () =>
+      warm(
+        warmEnvironment,
+        "linux",
+        () => {
+          count++;
+          return { status: 1, stdout: transferFailure(503) };
+        },
+        { wait: (ms) => delays.push(ms), log: () => {} },
+      ),
+    /warming failed/,
+  );
+  assert.equal(count, 3);
+  assert.deepEqual(delays, [15000, 30000]);
+});
+
+test("permanent, mixed and unrecognised failures never retry", () => {
+  for (const stderr of [
+    transferFailure(404),
+    transferFailure(401),
+    transferFailure(503) + transferFailure(404),
+    transferFailure(503) + "[ERROR] Checksum validation failed\n",
+    "[ERROR] Could not find artifact org.example:version-503:pom:1\n",
+    "[ERROR] Compilation failure\n",
+  ]) {
+    let count = 0;
+    assert.throws(
+      () =>
+        warm(
+          warmEnvironment,
+          "linux",
+          () => {
+            count++;
+            return { status: 1, stderr };
+          },
+          { wait: () => assert.fail("must not wait"), log: () => {} },
+        ),
+      /warming failed/,
+    );
+    assert.equal(count, 1);
+  }
+});
+
+test("the observed parent-POM 429 and cached transfer diagnostics are retryable", () => {
+  const root =
+    "Could not transfer artifact org.springframework.boot:spring-boot-starter-parent:pom:4.1.1 from/to central (https://repo.maven.apache.org/maven2): status code: 429, reason phrase: Too Many Requests (429)";
+  const detail = `Non-resolvable parent POM for io.zooglass:zooglass:0.1.0-SNAPSHOT: ${root} and 'parent.relativePath' points at no local POM @ line 7, column 13`;
+  assert.equal(
+    transientTransfers(
+      `[FATAL] ${detail}\n[ERROR] [ERROR] Some problems were encountered while processing the POMs:\n[ERROR] The build could not read 1 project -> [Help 1]\n[ERROR] The project io.zooglass:zooglass has 1 error\n[ERROR] ${detail}\n[ERROR] Re-run Maven using the -X switch.\n`,
+    ),
+    true,
+  );
+  assert.equal(
+    transientTransfers(
+      `[ERROR] Failure was cached in the local repository. Original error: ${root}`,
+    ),
+    true,
+  );
+  for (const status of [429, 502, 503, 504])
+    assert.equal(transientTransfers(transferFailure(status)), true);
+  assert.equal(
+    transientTransfers(
+      "[ERROR] Could not transfer artifact x from/to central (https://example.org/status code: 503): connection refused",
+    ),
+    false,
+  );
+});
+
+test("process failures never retry even when output mentions a transient transfer", () => {
+  for (const result of [
+    { status: null, signal: "SIGTERM" },
+    {
+      status: null,
+      error: Object.assign(new Error("output overflow"), { code: "ENOBUFS" }),
+    },
+    {
+      status: null,
+      error: Object.assign(new Error("missing executable"), { code: "ENOENT" }),
+    },
+  ]) {
+    let count = 0;
+    assert.throws(() =>
+      warm(
+        warmEnvironment,
+        "linux",
+        () => {
+          count++;
+          return { ...result, stderr: transferFailure(503) };
+        },
+        { wait: () => assert.fail("must not wait"), log: () => {} },
+      ),
+    );
+    assert.equal(count, 1);
+  }
+});
+
+test("failed attempts cannot carry project artifacts into a retry", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "maven-failed-poison-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  let count = 0;
+  assert.throws(
+    () =>
+      warm(
+        { ...warmEnvironment, GITHUB_WORKSPACE: root },
+        "linux",
+        () => {
+          count++;
+          mkdirSync(join(root, ".ci-maven/repository/io/zooglass"), {
+            recursive: true,
+          });
+          return { status: 1, stderr: transferFailure(429) };
+        },
+        { wait: () => assert.fail("must not wait"), log: () => {} },
+      ),
+    /project artifacts/,
+  );
+  assert.equal(count, 1);
+});
+
+test("a later reactor retry does not rerun successful stages", () => {
+  for (const failedStage of [1, 2]) {
+    const calls = [];
+    let failed = false;
+    warm(
+      warmEnvironment,
+      "linux",
+      (_command, args) => {
+        calls.push(args);
+        if (calls.length === failedStage + 1 && !failed) {
+          failed = true;
+          return { status: 1, stdout: transferFailure(502) };
+        }
+        return { status: 0 };
+      },
+      { wait: () => {}, log: () => {} },
+    );
+    assert.equal(calls.length, 4);
+    assert.deepEqual(calls[failedStage + 1], [...calls[failedStage], "-U"]);
   }
 });

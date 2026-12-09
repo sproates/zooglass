@@ -14,7 +14,7 @@ from unittest.mock import patch
 from compatibility import api_inventory, compare_api, run_probe, validate_api_inventory, verify_compatibility
 from compatibility_manifest import verify_baseline, verify_preparation
 from coordinates import artifact_name
-from registration_compatibility import published_baseline
+from published_baselines import published_baseline
 
 
 ROOT = Path(__file__).resolve().parent

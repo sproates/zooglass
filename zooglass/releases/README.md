@@ -95,3 +95,51 @@ text preservation and provenance, not an automated legal-compliance determinatio
 
 Full operational qualification, actual previous-release compatibility, signatures
 and website documentation remain required before any public release.
+
+## Qualify against a published predecessor
+
+For the first combined 0.1.4 candidate, the required predecessor is published
+embedded 0.1.3. Preparation reads its committed release record, downloads the exact
+indexed compatibility archive once into a hash-addressed cache, verifies the archive
+and baseline pins, and compiles the frozen consumer against the candidate. It does
+not rebuild the service. The narrowly classified 0.1.2-to-0.1.3 API addition remains
+separate from recognising published baseline identities.
+
+```sh
+python3 zooglass/releases/prepare_qualification.py \
+  --candidate zooglass/target/coordinated-candidate \
+  --output zooglass/target/published-compatibility \
+  --reference zooglass/target/published-compatibility-reference.json \
+  --baseline-cache zooglass/target/published-baselines
+```
+
+Retain the reference independently of the prepared evidence. Take its
+`preparedManifestSha256` value for the next command:
+
+```sh
+python3 zooglass/releases/qualification.py \
+  --candidate zooglass/target/coordinated-candidate \
+  --prepared zooglass/target/published-compatibility \
+  --prepared-sha256 YOUR_RETAINED_PREPARATION_HASH \
+  --output zooglass/target/local-release-qualification
+```
+
+Qualification uses prepared artifacts only; it does not build or download. It checks
+frozen binary and recompiled embedded consumers against the old SQLite store, then
+runs the extracted Orders/Sales/restart examples and rejects invalid configuration,
+an occupied port and an unusable SQLite destination. The last case uses a file where
+a directory is required, not a platform-dependent permission-bit assertion.
+
+The report binds the source, candidate/distribution hashes, published baseline,
+compatibility preparation, toolchain and logs. Retain its printed SHA-256 separately.
+Failure produces a failed report with the phase and retained logs; use a new output
+path for another attempt. A cached baseline with the wrong hash is rejected rather
+than silently replaced. No caller-supplied record or self-baseline can replace the
+committed published predecessor. A later release version requires an explicit
+predecessor-policy update; this first gate does not guess the next baseline.
+
+A successful report has `releaseReady: false`. Protected deployment, PostgreSQL/HA,
+remaining operational qualification, signatures, staged/public consumers, website
+documentation and publication are still pending gates. This is local qualification,
+not authority to publish. CI runs it once using the existing prepared build pair;
+its separate self-baseline signing rehearsal remains clearly labelled fixture evidence.

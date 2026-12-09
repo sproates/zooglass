@@ -12,7 +12,8 @@ from zipfile import ZipFile
 
 from artifact import EXTERNAL
 from coordinates import artifact_name
-from registration_compatibility import classified_registration, published_baseline
+from registration_compatibility import classified_registration
+from published_baselines import published_baseline
 from release import verify_candidate
 from compatibility_manifest import digest, verify_baseline, verify_preparation, write_json
 

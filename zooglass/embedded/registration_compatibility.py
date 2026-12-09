@@ -25,18 +25,6 @@ RESULT_API = [
 ]
 
 
-def published_baseline(previous, baseline_sha256):
-    """Called only after the baseline inventory and independently supplied pin verify."""
-    record = json.loads(RELEASE_RECORD.read_text(encoding='utf-8'))
-    if baseline_sha256 != record['baselineManifestSha256']:
-        return False
-    coordinates = previous['coordinates']
-    if (':'.join(coordinates[key] for key in ('groupId', 'artifactId', 'version')) != record['coordinates']
-            or previous['source']['commit'] != record['sourceCommit']):
-        raise ValueError('Published baseline identity differs from the release record')
-    return True
-
-
 def classified_registration(baseline, candidate, baseline_sha256, candidate_version):
     record = json.loads(RELEASE_RECORD.read_text(encoding='utf-8'))
     if baseline_sha256 != record['baselineManifestSha256'] or candidate_version != '0.1.3':

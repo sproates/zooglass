@@ -126,6 +126,7 @@ test("warmer is restricted to main and invokes dependency resolution only on eac
       index % 3 === 0
         ? [
             "--batch-mode",
+            "-Pci-dependencies",
             "org.apache.maven.plugins:maven-dependency-plugin:3.9.0:go-offline",
           ]
         : [
@@ -435,4 +436,37 @@ test("a complete cache miss still configures a fresh build repository", (t) => {
     /-Dmaven.repo.local=/,
   );
   assert.equal(existsSync(repository), false);
+});
+
+test("core warming includes the dynamically selected test provider without running tests", () => {
+  const calls = [];
+  warm(warmEnvironment, "linux", (_command, args) => {
+    calls.push(args);
+    return { status: 0 };
+  });
+  assert.ok(calls[0].includes("-Pci-dependencies"));
+  assert.ok(
+    calls.slice(1).every((args) => !args.includes("-Pci-dependencies")),
+  );
+  for (const args of calls)
+    assert.ok(
+      args.every((arg) => !/^(?:test|verify|install|package)$/.test(arg)),
+    );
+});
+
+test("provider warming is opt-in and follows the managed test versions", () => {
+  const pom = file("../../zooglass/pom.xml");
+  const profile = pom.match(
+    /<profile>\s*<id>ci-dependencies<\/id>[\s\S]*?<\/profile>/,
+  )?.[0];
+  assert.ok(profile);
+  assert.doesNotMatch(profile, /<activation>|<activeByDefault>/);
+  assert.match(
+    profile,
+    /<artifactId>surefire-junit-platform<\/artifactId>\s*<version>\$\{maven-surefire-plugin.version\}<\/version>/,
+  );
+  assert.match(
+    profile,
+    /<artifactId>junit-platform-launcher<\/artifactId>\s*<scope>test<\/scope>/,
+  );
 });

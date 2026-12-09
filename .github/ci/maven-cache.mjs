@@ -108,7 +108,7 @@ export function warm(
   // Resolve the adapter reactors' external dependencies without installing their client
   // artifact. The runtime classifier is deliberately not part of this warm set.
   const requests = [
-    ["--batch-mode", goal],
+    ["--batch-mode", "-Pci-dependencies", goal],
     [
       "--batch-mode",
       "-f",

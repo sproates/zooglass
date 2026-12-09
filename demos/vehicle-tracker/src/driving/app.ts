@@ -230,7 +230,18 @@ window.addEventListener("pageshow", () => {
     connect();
   }
 });
-const resize = new ResizeObserver(() => map.invalidateSize());
+let resizeFrame: number | undefined;
+const resize = new ResizeObserver(() => {
+  if (stopped || resizeFrame !== undefined) {
+    return;
+  }
+  // Tile loading can change the footer height and resize the map again. Let
+  // observer delivery finish before Leaflet updates tiles and their status.
+  resizeFrame = requestAnimationFrame(() => {
+    resizeFrame = undefined;
+    map.invalidateSize();
+  });
+});
 resize.observe(document.getElementById("map")!);
 connect();
 
@@ -244,6 +255,10 @@ window.addEventListener("pagehide", (event) => {
     stopped = true;
     clearInterval(ageTimer);
     resize.disconnect();
+    if (resizeFrame !== undefined) {
+      cancelAnimationFrame(resizeFrame);
+      resizeFrame = undefined;
+    }
     tiles.close();
     map.remove();
   }

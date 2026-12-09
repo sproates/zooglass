@@ -46,7 +46,7 @@ class EmbeddedPublicApiTests {
     @Test
     void allDeclaredPublicSignaturesExposeOnlyJdkAndEmbeddedValuesIncludingGenericArguments() {
         for (Class<?> api : List.of(EmbeddedRuntime.class, EmbeddedOptions.class, EmbeddedOptions.Storage.class,
-                EmbeddedSnapshot.class, PublicationReceipt.class, PublicationReceipt.Stream.class,
+                ViewRegistrationResult.class, EmbeddedSnapshot.class, PublicationReceipt.class, PublicationReceipt.Stream.class,
                 PublicationReceipt.Target.class, PublicationReceipt.Field.class, EmbeddedConfigurationException.class,
                 RuntimeUnavailableException.class, RuntimeCloseException.class, RuntimeClosedException.class,
                 SnapshotProjectionException.class, EmbeddedSubscription.class, SubscriptionClosedException.class,

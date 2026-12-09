@@ -20,6 +20,7 @@ embedded.RuntimeClosedException
 embedded.RuntimeUnavailableException
 embedded.SnapshotProjectionException
 embedded.SubscriptionClosedException
+embedded.ViewRegistrationResult
 logging.DeferredViewerEvents
 logging.OperationalLog
 logging.ViewerLog
@@ -33,6 +34,7 @@ runtime.EmbeddedProfile
 runtime.EmbeddedRuntimeOwner
 runtime.EmbeddedSubscriptions
 runtime.EmbeddedValues
+runtime.EmbeddedViewDefinition
 runtime.ExplainedPublication
 runtime.FactEnvelope
 runtime.FactOrigins

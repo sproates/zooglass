@@ -347,15 +347,15 @@ public record RuntimeConfiguration(
     }
 
     static View parseView(String json) {
+        return parseView(json, ignored -> {});
+    }
+
+    static View parseView(String json, java.util.function.Consumer<String> context) {
         var mapper = configurationMapper();
         var document = mapper.readTree(json);
         StoredJson.validateStrings(document);
-        validateViewDocument(document);
+        validateViewDocument(document, context, "");
         return mapper.treeToValue(document, View.class);
-    }
-
-    private static void validateViewDocument(JsonNode view) {
-        validateViewDocument(view, ignored -> {}, "");
     }
 
     private static void validateViewDocument(

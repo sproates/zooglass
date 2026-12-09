@@ -16,7 +16,6 @@ import {
   classpath,
   execute,
   java,
-  port,
   root,
   rows,
   startBroker,
@@ -34,8 +33,8 @@ test(
     const relay = await checkpointRelay(t);
     relay.target(await startBroker(t, relay.port));
     const bootstrap = `127.0.0.1:${relay.port}`;
-    const authority = await protectedAuthority(t),
-      operatorPort = await port();
+    const authority = await protectedAuthority(t);
+    let operatorPort = 0;
     const modes: CheckpointFault[] = ["before-commit", "lost-response"];
     const service = await startZooGlassSession({
       configuration: {
@@ -66,6 +65,7 @@ test(
         operatorToken: bearer,
       },
     });
+    operatorPort = Number(new URL(service.operatorBaseUrl!).port);
     t.after(() => service.close());
     const publications = await recordingRelay(t, operatorPort);
     const ca = await readFile(

@@ -504,6 +504,16 @@ flowchart TB
 ## Protected service acceptance
 
 The existing service owner also accepts explicit protected deployment settings.
+For protected sessions requesting operator port `0`,
+[`service/operator-port.ts`](../src/service/operator-port.ts) reads the pinned
+Tomcat completed-startup line and returns the actual HTTP listener through
+`operatorBaseUrl`. Parsing is bounded and refuses ambiguous connector reports;
+readiness still requires authenticated health. Kafka acceptance fixtures use this
+instead of reserving and releasing a port before Java starts. Their restart cases
+retain the first bound port to preserve the adapter origin. Explicit fixed-port
+collisions remain startup failures; the launcher does not retry on another port.
+Other protected fixtures still using reservations are separate follow-up work.
+
 The browser acceptance fixture supplies the authority and exercises the basic
 vehicle demo or Order-specific configured grants; it does not replace ZooGlass's
 decision or delivery code. The finite Order case runs the actual protected renderer
@@ -521,6 +531,7 @@ flowchart TB
   fixture -->|gets controlled HTTPS policy and generated certificates| authority
   fixture -->|owns a real packaged service| session
   session -->|maps TLS and operator settings| settings
+  session -->|discover child-allocated operator listener| ports["service/operator-port.ts"]
 ```
 
 See [protected client acceptance](protected-client-acceptance.md) for the command

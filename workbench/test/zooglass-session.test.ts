@@ -360,3 +360,45 @@ test(
     assert.equal((await fixture.started()).database, databasePath);
   },
 );
+
+test(
+  "protected session discovers the operator listener allocated by its child",
+  processTestOptions,
+  async (t) => {
+    const fixture = await serviceFixture(t, "healthy");
+    const session = await startZooGlassSession({
+      serviceDirectory: fixture.directory,
+      javaExecutable: fixture.javaExecutable,
+      views,
+      startupTimeoutMs: 1500,
+      protectedAccess: {
+        keyStore: "unused",
+        keyStorePassword: "unused",
+        trustStore: "unused",
+        trustStorePassword: "unused",
+        tenant: "fixture",
+        policyUrl: "https://unused.invalid",
+        serviceToken: "unused",
+        origin: "https://unused.invalid",
+        operatorPort: 0,
+        operatorToken: "fixture-operator-token",
+      },
+    });
+    t.after(() => session.close());
+    assert.match(
+      session.operatorBaseUrl!,
+      /^http:\/\/127\.0\.0\.1:[1-9][0-9]*$/,
+    );
+    assert.notEqual(
+      new URL(session.operatorBaseUrl!).port,
+      new URL(session.baseUrl).port,
+    );
+    const response = await fetch(
+      session.operatorBaseUrl! + "/actuator/health",
+      {
+        headers: { Authorization: "Bearer fixture-operator-token" },
+      },
+    );
+    assert.equal(response.status, 200);
+  },
+);

@@ -19,7 +19,6 @@ import {
   bearer,
   execute,
   java,
-  port,
   root,
   rows,
   startBroker,
@@ -63,8 +62,8 @@ test(
       java("BrokerFixture", [bootstrap, command, topic, group, ...args]);
     const metadata = JSON.parse((await fixture("create")).stdout);
     await fixture("populate");
-    const authority = await protectedAuthority(t),
-      operatorPort = await port();
+    const authority = await protectedAuthority(t);
+    let operatorPort = 0;
     const database = join(directory, "runtime.sqlite"),
       journal = join(directory, "journal"),
       journalFile = join(journal, "journal.sqlite");
@@ -106,6 +105,9 @@ test(
     const start = async () => {
       assert.equal(service, undefined);
       service = await startZooGlassSession(options);
+      operatorPort = Number(new URL(service.operatorBaseUrl!).port);
+      // Restarts preserve the adapter origin selected by the initial live listener.
+      options.protectedAccess!.operatorPort = operatorPort;
     };
     const stop = async () => {
       assert.ok(service);

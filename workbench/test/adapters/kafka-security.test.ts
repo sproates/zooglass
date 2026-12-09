@@ -23,7 +23,6 @@ import {
   classpath,
   execute,
   java as contractJava,
-  port,
   root,
   rows,
 } from "./kafka-support.js";
@@ -43,8 +42,8 @@ test(
       wrongPassword = randomBytes(24).toString("hex");
     const broker = await secureBroker(t, directory, password);
     const { details } = broker;
-    const authority = await protectedAuthority(t),
-      operatorPort = await port();
+    const authority = await protectedAuthority(t);
+    let operatorPort = 0;
     const service = await startZooGlassSession({
       configuration: {
         contractVersion: 2,
@@ -80,6 +79,7 @@ test(
         operatorToken: bearer,
       },
     });
+    operatorPort = Number(new URL(service.operatorBaseUrl!).port);
     t.after(() => service.close());
     const relay = await recordingRelay(t, operatorPort);
     const config = {

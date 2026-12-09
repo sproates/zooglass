@@ -1,8 +1,9 @@
 # Embedded view registration qualification
 
-The registration API is delivered in PR #307. This qualification covers the
-current development library; embedded 0.1.2 does not contain the new API. A release
-requires its own compatibility classification and publication checks.
+The registration API was delivered in PR #307 and qualified in PR #308. It is
+published in embedded 0.1.3, with all eleven public consumer checks passing.
+This report retains the development qualification evidence; the
+[0.1.3 release notes](release-notes-0.1.3.md) describe release qualification.
 
 ## Behaviour and recovery
 
@@ -59,9 +60,11 @@ recompiled frozen consumer source both pass against the development library, usi
 copies of the released SQLite fixture. Both advance snapshot version 7 to 13 with
 all independent assertions passing; the original baseline remains unchanged.
 
-This is development compatibility evidence. The existing exact-signature release
-gate remains unchanged and requires explicit classification of the additive API
-before a release can pass it.
+These hashes record the development compatibility check; the
+[0.1.3 evidence index](releases/0.1.3.json) records the release provenance and checks.
+The [release compatibility gate](compatibility.md) now classifies precisely this
+0.1.2-to-0.1.3 addition. It still requires unchanged prior declarations and dependency
+bytes, and reruns the frozen binary and separately compiled consumer on store copies.
 
 ## Bounded cost observation
 

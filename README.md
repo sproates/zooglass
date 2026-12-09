@@ -25,19 +25,20 @@ an active/passive PostgreSQL HA profile.
 
 **Embedded Java library.** Run the same reconciliation runtime inside a Java 25
 application. Publish events, read snapshots and consume bounded pull subscriptions
-through a Java API. Version **0.1.2** is available on Maven Central:
+through a Java API, including adding views over configured sources at runtime.
+Version **0.1.3** is available on Maven Central:
 
 ```xml
 <dependency>
   <groupId>io.zooglass</groupId>
   <artifactId>zooglass-embedded</artifactId>
-  <version>0.1.2</version>
+  <version>0.1.3</version>
 </dependency>
 ```
 
 The embedded profile supports one trusted application owner with memory or
 exclusive local SQLite storage. It does not include the service's HA or protected
-access features. [Java guide](zooglass/embedded/README.md) · [Release notes](zooglass/embedded/release-notes-0.1.2.md)
+access features. [Java guide](zooglass/embedded/README.md) · [Release notes](zooglass/embedded/release-notes-0.1.3.md)
 
 ## What you can configure
 

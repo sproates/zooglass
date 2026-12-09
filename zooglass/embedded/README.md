@@ -2,24 +2,26 @@
 
 Run ZooGlass inside a Java 25 application with the same reconciliation and storage
 implementation as the standalone service. The API provides `open`, `publish`,
-`snapshot`, `advanceProgress`, `retireFacts`, bounded pull subscriptions and `close`. Start with the [integration recipe](integration-guide.md) to choose configuration
+`snapshot`, `advanceProgress`, `retireFacts`, `registerView`, bounded pull subscriptions and `close`. Start with the [integration recipe](integration-guide.md) to choose configuration
 and checkpoint handling, then run the
 [orders and payments walkthrough](../../examples/embedded-orders/README.md) against Maven Central. Read
 the [qualification report](qualification.md) for evidence and limits.
 The [progress walkthrough](../../examples/embedded-progress/README.md) adds source
 watermarks, gap confirmation and separate-process SQLite recovery.
-[Version 0.1.2](https://github.com/sproates/zooglass/releases/tag/embedded-v0.1.2) is published to Maven Central
-as `io.zooglass:zooglass-embedded:0.1.2`. See the [release notes](release-notes-0.1.2.md)
+[Version 0.1.3](https://github.com/sproates/zooglass/releases/tag/embedded-v0.1.3) is published to Maven Central
+as `io.zooglass:zooglass-embedded:0.1.3`. See the [release notes](release-notes-0.1.3.md)
 for the supported profile and qualification evidence.
 The release Javadoc includes a package introduction, Maven setup and a complete
-[orders-and-payments program](https://javadoc.io/doc/io.zooglass/zooglass-embedded/0.1.2/)
+orders-and-payments program
 in `io.zooglass.embedded`; it is not only an API reference. Repository guides follow
 main; published versioned Javadoc describes its immutable release.
+[Download the verified Javadoc JAR](https://repo.maven.apache.org/maven2/io/zooglass/zooglass-embedded/0.1.3/zooglass-embedded-0.1.3-javadoc.jar);
+javadoc.io indexing of 0.1.3 is pending.
 
-Development builds additionally provide [dynamic view registration](integration-guide.md#register-a-view-after-startup).
-This API is not in release 0.1.2. The [registration consumer](../../examples/embedded-registration/README.md)
-and [qualification record](registration-qualification.md) describe development evidence;
-publication remains a separate step.
+Version 0.1.3 adds [dynamic view registration](integration-guide.md#register-a-view-after-startup)
+over existing configured sources. The [registration walkthrough](../../examples/embedded-registration/README.md)
+shows how to retain desired configuration and recover an interrupted addition.
+The [qualification record](registration-qualification.md) covers concurrency, recovery and compatibility.
 
 ## Use the API
 
@@ -263,14 +265,14 @@ local proof preparation and does not publish a version.
 
 ## Use the artifact in your application
 
-Declare the published dependency in your application. Maven resolves it from Central;
-no local installation or additional repository is needed:
+Declare the dependency in your application. Maven resolves it from Central
+without a local installation or additional repository:
 
 ```xml
 <dependency>
   <groupId>io.zooglass</groupId>
   <artifactId>zooglass-embedded</artifactId>
-  <version>0.1.2</version>
+  <version>0.1.3</version>
 </dependency>
 ```
 

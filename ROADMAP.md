@@ -208,3 +208,12 @@ and compatibility qualification. [Embedded 0.1.2](https://github.com/sproates/zo
 is published to Maven Central as `io.zooglass:zooglass-embedded:0.1.2`. The
 [release notes](zooglass/embedded/release-notes-0.1.2.md) record qualification and limits;
 the [maintainer publication procedure](zooglass/embedded/publication.md) covers future releases.
+
+
+## Proposed embedded extension
+
+[Dynamic view registration](docs/design/embedded-view-registration.md) is under
+review: add definitions against existing sources, with explicit conflict, retry,
+SQLite recovery and subscription behaviour. It is not implemented or included in
+embedded 0.1.2. Preparation is limited to alarm ownership and the shared registration
+admission/installation boundary; no wider runtime rewrite is planned.

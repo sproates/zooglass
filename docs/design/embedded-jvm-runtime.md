@@ -9,6 +9,9 @@ Public package release is separate work.
 [Embedded progress controls](embedded-progress-controls.md) extends this initial
 profile. The API was delivered in PR #285 and its final consumer qualification in PR #286. The initial-profile exclusions below describe the original scope.
 
+A [dynamic view registration proposal](embedded-view-registration.md) describes
+adding view definitions through the embedded API. It is not yet implemented.
+
 ## Why provide a library?
 
 An application may need ZooGlass's reconciliation and live views without operating

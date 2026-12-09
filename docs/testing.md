@@ -690,6 +690,17 @@ existing real-service scenario suites continue to cover those service interactio
 Vehicle browser checks retain their assertions and now explicitly select the
 vehicle composition module. The independent core command is described below.
 
+`test/browser/driving-resize.test.ts` exercises the continuous viewer in Chromium
+and WebKit. The map starts small before Leaflet creates its tiles, then a
+parent-only resize exceeds the loaded tile footprint while new responses are
+held. This avoids depending on asynchronous removal of previously loaded tiles.
+The loading notice changes footer height and resizes the map again; the page must settle without ResizeObserver loop errors. The test also
+places pagehide between observer delivery and its scheduled animation frame,
+checking cancellation on final teardown and continued updates after persisted
+pagehide/pageshow. These synthetic events test lifecycle handlers, not actual
+back-forward cache eligibility or restoration. Existing continuous-driving tests
+retain marker geometry, reconnect and late-viewer assertions.
+
 
 ## Shared bridge protocol checks
 

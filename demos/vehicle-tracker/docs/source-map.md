@@ -192,6 +192,12 @@ calculated from the accepted observation timestamp, independently of notices and
 socket activity. The eight-second threshold is a demo policy, not source-health
 inference by ZooGlass. No history subscription is created.
 
+`driving/app.ts` coalesces observed map resizes into an animation frame. Leaflet
+can start loading tiles and change the footer height, so invalidation runs after
+ResizeObserver delivery rather than changing the observed size within its
+callback. Final pagehide disconnects the observer and cancels pending resize
+work before removing the map; persisted pagehide retains the map for resume.
+
 The [protected client acceptance](../../../workbench/docs/protected-client-acceptance.md)
 uses the same basic client and renderer against a real TLS service. The recovery
 wrapper forwards the clearing callback only for its current attempt and also

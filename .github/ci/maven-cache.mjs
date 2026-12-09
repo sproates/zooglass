@@ -35,6 +35,17 @@ export function configure(environment) {
   return repository;
 }
 
+// Match setup-java's published cache-primary-key format. A changed format must
+// not broaden the restore search to another architecture, OS or cache kind.
+export function seedPrefix(key) {
+  const match =
+    /^(setup-java-(?:Linux|macOS|Windows)-(?:x64|arm64)-maven-)[a-f0-9]{64}$/.exec(
+      key,
+    );
+  if (!match) throw new Error("Unrecognised setup-java Maven cache identity");
+  return match[1];
+}
+
 // Fail closed: only recognised HTTP transfer failures may be retried. Maven
 // repeats the root error in its model/goal summary; ignore only known boilerplate.
 export function transientTransfers(output) {
@@ -160,6 +171,11 @@ if (
   import.meta.url === pathToFileURL(resolve(process.argv[1])).href
 ) {
   if (process.argv[2] === "--warm") warm(process.env);
-  else if (process.argv.length === 2) configure(process.env);
+  else if (process.argv[2] === "--seed-prefix") {
+    appendFileSync(
+      process.env.GITHUB_OUTPUT,
+      `prefix=${seedPrefix(process.env.MAVEN_CACHE_PRIMARY_KEY)}\n`,
+    );
+  } else if (process.argv.length === 2) configure(process.env);
   else throw new Error("Unknown Maven cache command");
 }

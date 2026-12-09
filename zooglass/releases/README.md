@@ -57,7 +57,10 @@ versions. Existing public release records are not rewritten.
 
 The simulation host and projection-cost preparation still consume the development
 snapshot. This slice does not add release-mode simulation-host preparation; that
-would require matching its runtime dependency version explicitly. Existing embedded
+would require matching its runtime dependency version explicitly. Installing that prepared development runtime with Maven `install-file` requires
+explicit `-Dversion=0.1.0-SNAPSHOT`: this goal reads the supplied POM without
+interpolating its `${revision}`. The existing CI projection-harness step supplies
+that coordinate and consumes the same prepared runtime. Existing embedded
 signing and public release-record validation keep their historical format. A combined
 publication index and resumable publication workflow follow in the next increment.
 Service example archives, notices, signatures, operational qualification and website

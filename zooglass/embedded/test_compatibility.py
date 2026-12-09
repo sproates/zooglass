@@ -14,6 +14,7 @@ from unittest.mock import patch
 from compatibility import api_inventory, compare_api, run_probe, validate_api_inventory, verify_compatibility
 from compatibility_manifest import verify_baseline, verify_preparation
 from coordinates import artifact_name
+from registration_compatibility import published_baseline
 
 
 ROOT = Path(__file__).resolve().parent
@@ -112,6 +113,150 @@ class ApiPolicyTest(unittest.TestCase):
             run_probe(Path("classes"), Path("libraries"), Path("store.sqlite"), "reopen")
 
 
+class RegistrationPolicyTest(unittest.TestCase):
+    # Independent expected javap output for the reviewed public enum.
+    ENUM = '''public final class io.zooglass.embedded.ViewRegistrationResult extends java.lang.Enum<io.zooglass.embedded.ViewRegistrationResult> {
+public static final io.zooglass.embedded.ViewRegistrationResult REGISTERED;
+descriptor: Lio/zooglass/embedded/ViewRegistrationResult;
+public static final io.zooglass.embedded.ViewRegistrationResult UNCHANGED;
+descriptor: Lio/zooglass/embedded/ViewRegistrationResult;
+public static final io.zooglass.embedded.ViewRegistrationResult CONFLICT;
+descriptor: Lio/zooglass/embedded/ViewRegistrationResult;
+public static io.zooglass.embedded.ViewRegistrationResult[] values();
+descriptor: ()[Lio/zooglass/embedded/ViewRegistrationResult;
+public static io.zooglass.embedded.ViewRegistrationResult valueOf(java.lang.String);
+descriptor: (Ljava/lang/String;)Lio/zooglass/embedded/ViewRegistrationResult;'''.splitlines()
+    PIN = 'cc135a509e88b13e0130ed348fee9e9e5538f6db9512918ad0c53dcba3865a5d'
+    RUNTIME = 'io.zooglass.embedded.EmbeddedRuntime'
+    RESULT = 'io.zooglass.embedded.ViewRegistrationResult'
+
+    def candidate_api(self):
+        candidate = deepcopy(api_fixture())
+        candidate['classes'][self.RUNTIME].extend([
+            'public io.zooglass.embedded.ViewRegistrationResult registerView(java.lang.String);',
+            'descriptor: (Ljava/lang/String;)Lio/zooglass/embedded/ViewRegistrationResult;',
+        ])
+        candidate['classes'][self.RESULT] = list(self.ENUM)
+        return candidate
+
+    def compare(self, candidate, pin=PIN, version='0.1.3'):
+        return compare_api(api_fixture(), candidate, baseline_sha256=pin, candidate_version=version)
+
+    def test_exact_classified_addition_is_accepted_without_mutating_inventories(self):
+        candidate = self.candidate_api()
+        before = deepcopy(candidate)
+        self.assertIn('classified 0.1.2-to-0.1.3', self.compare(candidate))
+        self.assertEqual(candidate, before)
+
+    def test_wrong_or_absent_baseline_pin_and_other_versions_cannot_enable_classification(self):
+        for pin in (None, '', '0' * 64):
+            with self.subTest(pin=pin), self.assertRaises(ValueError):
+                self.compare(self.candidate_api(), pin=pin)
+        for version in (None, '0.1.2', '0.1.4', '0.2.0', '0.1.3-SNAPSHOT'):
+            with self.subTest(version=version), self.assertRaises(ValueError):
+                self.compare(self.candidate_api(), version=version)
+        with self.assertRaises(ValueError):
+            compare_api(api_fixture(), self.candidate_api())
+
+    def test_enum_changes_are_not_hidden_by_the_classified_name(self):
+        for change in ('header', 'constant', 'order', 'descriptor', 'extra-method', 'missing-method'):
+            candidate = self.candidate_api()
+            lines = candidate['classes'][self.RESULT]
+            if change == 'header':
+                lines[0] = lines[0].replace('final ', '')
+            elif change == 'constant':
+                lines[1] = lines[1].replace('REGISTERED', 'OTHER')
+            elif change == 'order':
+                lines[1:5] = lines[3:5] + lines[1:3]
+            elif change == 'descriptor':
+                lines[8] = 'descriptor: ()Ljava/lang/String;'
+            elif change == 'extra-method':
+                lines.extend(['public void extra();', 'descriptor: ()V'])
+            else:
+                del lines[-2:]
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                self.compare(candidate)
+
+    def test_registration_cannot_hide_other_api_changes(self):
+        for change in ('descriptor', 'duplicate', 'removed-old', 'changed-old', 'extra-method', 'extra-class', 'missing-enum'):
+            candidate = self.candidate_api()
+            lines = candidate['classes'][self.RUNTIME]
+            if change == 'descriptor':
+                lines[-1] = 'descriptor: (Ljava/lang/Object;)Lio/zooglass/embedded/ViewRegistrationResult;'
+            elif change == 'duplicate':
+                lines.extend(lines[-2:])
+            elif change == 'removed-old':
+                del lines[1:3]
+            elif change == 'changed-old':
+                lines[1] = 'public void close() throws java.lang.Exception;'
+            elif change == 'extra-method':
+                lines.extend(['public void extra();', 'descriptor: ()V'])
+            elif change == 'extra-class':
+                candidate['classes']['io.zooglass.embedded.Extra'] = ['public class io.zooglass.embedded.Extra {']
+            else:
+                del candidate['classes'][self.RESULT]
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                self.compare(candidate)
+
+    def test_published_provenance_requires_release_pin_and_matching_identity(self):
+        previous = {'coordinates': {'groupId': 'io.zooglass', 'artifactId': 'zooglass-embedded', 'version': '0.1.2'},
+                    'source': {'commit': '101f223b2e93a73e93cff1bcddd71f031cc795cc'}}
+        self.assertTrue(published_baseline(previous, self.PIN))
+        self.assertFalse(published_baseline(previous, '0' * 64))
+        for field in ('source', 'coordinates'):
+            altered = deepcopy(previous)
+            if field == 'source':
+                altered[field]['commit'] = '0' * 40
+            else:
+                altered[field]['version'] = '0.1.1'
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                published_baseline(altered, self.PIN)
+
+    def test_release_verifier_keeps_dependency_gate_and_both_consumers(self):
+        from contextlib import ExitStack
+        previous = {'coordinates': {'groupId': 'io.zooglass', 'artifactId': 'zooglass-embedded', 'version': '0.1.2'},
+                    'source': {'commit': '101f223b2e93a73e93cff1bcddd71f031cc795cc'},
+                    'dependencies': {'dependency.jar': 'old'}, 'payload': {'old.jar': 'old'}}
+        for changed_dependency in (False, True):
+            with self.subTest(changed_dependency=changed_dependency), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                candidate, prepared = root / 'candidate', root / 'prepared'
+                candidate.mkdir()
+                candidate.joinpath('manifest.json').write_text('{}')
+                baseline = prepared / 'baseline'
+                baseline.joinpath('stores').mkdir(parents=True)
+                baseline.joinpath('stores/state.sqlite').write_bytes(b'fixture store')
+                baseline.joinpath('api.json').write_text(json.dumps(api_fixture()))
+                prepared.joinpath('candidate-api.json').write_text(json.dumps(self.candidate_api()))
+                current = deepcopy(previous)
+                current['coordinates']['version'] = '0.1.3'
+                current['source']['commit'] = 'new-source'
+                current['tools'] = {'javac': 'javac 25'}
+                if changed_dependency:
+                    current['dependencies']['dependency.jar'] = 'new'
+                with ExitStack() as stack:
+                    stack.enter_context(patch('compatibility.verify_candidate', return_value=current))
+                    stack.enter_context(patch('compatibility.check_runtime_tools', return_value='java 25'))
+                    stack.enter_context(patch('compatibility.verify_baseline', return_value=({}, previous)))
+                    stack.enter_context(patch('compatibility.verify_preparation', return_value={'compiler': 'javac 25'}))
+                    stack.enter_context(patch('compatibility.api_inventory', side_effect=[self.candidate_api(), api_fixture()]))
+                    probe = stack.enter_context(patch('compatibility.run_probe', return_value={'assertionsPassed': True}))
+                    if changed_dependency:
+                        with self.assertRaisesRegex(ValueError, 'Dependency bytes changed'):
+                            verify_compatibility(candidate, prepared, self.PIN, 'prepared-pin')
+                        probe.assert_not_called()
+                    else:
+                        report = verify_compatibility(candidate, prepared, self.PIN, 'prepared-pin')
+                        self.assertTrue(report['publishedReleaseCompatibility'])
+                        self.assertEqual(report['qualification'], 'published-release-baseline')
+                        self.assertEqual(probe.call_count, 2)
+                        self.assertEqual([call.args[0] for call in probe.call_args_list],
+                                         [baseline / 'classes', prepared / 'recompiled'])
+                        for call in probe.call_args_list:
+                            self.assertEqual(call.args[1], candidate / 'proof/lib')
+                            self.assertNotEqual(call.args[2], baseline / 'stores/state.sqlite')
+
+
 class PreparedCompatibilityTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -137,7 +282,8 @@ class PreparedCompatibilityTest(unittest.TestCase):
         with patch("subprocess.run", side_effect=prepared_tools_only):
             report = verify_compatibility(CANDIDATE, PREPARED, self.pin, self.prepared_pin)
         self.assertEqual(report["status"], "passed")
-        self.assertFalse(report["publishedReleaseCompatibility"])
+        baseline = json.loads((PREPARED / "baseline/candidate.json").read_text())
+        self.assertEqual(report["publishedReleaseCompatibility"], published_baseline(baseline, self.pin))
         self.assertEqual(report["baselineManifestSha256"], self.pin)
         self.assertEqual(report["candidateManifestSha256"], self.candidate_hash)
         self.assertEqual(report["preparedManifestSha256"], self.prepared_pin)
@@ -178,7 +324,8 @@ class PreparedCompatibilityTest(unittest.TestCase):
         for method in ["publish(java.lang.String)", "advanceProgress(java.lang.String)", "retireFacts(java.lang.String)"]:
             self.assertIn(method, signatures)
         frozen = json.loads((PREPARED / "baseline/api.json").read_text(encoding="utf-8"))
-        compare_api(frozen, actual)
+        compare_api(frozen, actual, baseline_sha256=self.pin,
+                    candidate_version=manifest["coordinates"]["version"])
 
     def test_frozen_source_bytecode_store_fixtures_and_inventory_cannot_be_changed(self):
         for name in ["consumer/CompatibilityProbe.java", "classes/example/CompatibilityProbe.class",

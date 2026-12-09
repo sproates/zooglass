@@ -89,13 +89,17 @@ flowchart LR
   prep["embedded/prepare_compatibility.py"] -->|freeze and compile| probe["embedded/compatibility/CompatibilityProbe.java"]
   tests["embedded/test_compatibility.py"] -->|negative controls| check["embedded/compatibility.py"]
   check -->|validate pins| manifest["embedded/compatibility_manifest.py"]
+  check -->|classify exact registration addition| registration["embedded/registration_compatibility.py"]
+  registration -->|match published baseline pin and identity| published["embedded/releases/0.1.2.json"]
   check -->|check source and payload| candidate["embedded/release.py"]
   check -->|run bytecode on store copies| probe
 ```
 
-The [compatibility guide](../embedded/compatibility.md) explains self-baseline versus
-candidate comparison, separate dependency classpaths and directional SQLite checks.
-Neither qualification mode claims historical public-release compatibility.
+The [compatibility guide](../embedded/compatibility.md) distinguishes a verified
+published baseline from self-baseline and unrecognised candidate comparisons.
+The registration classifier permits only the reviewed 0.1.2-to-0.1.3 API delta;
+separate consumer classpaths, exact dependency bytes and directional SQLite checks
+remain mandatory.
 
 ## Offline configuration inspection
 

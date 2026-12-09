@@ -1,9 +1,8 @@
 # Releasing the embedded JVM library
 
-Status: accepted in PR #291. Candidate packaging was delivered in PR #292;
-compatibility qualification was delivered in PR #293. The
-[publication procedure](../../zooglass/embedded/publication.md) is under review. No public release
-is available and design acceptance does not authorise publication.
+Status: accepted in PR #291 and delivered through PR #294. Embedded 0.1.0–0.1.2
+have been published. This document retains the original release design; use the
+[publication procedure](../../zooglass/embedded/publication.md) for current release operations.
 
 The embedded runtime is qualified for ordinary Java applications, but adoption
 still requires a local packaging step. We should make it possible to declare one
@@ -40,11 +39,15 @@ arrangements. No new organisation or paid service is assumed. Sonatype describes
 
 ## What is supported
 
-Release the delivered Java 25 classpath profile: one trusted owner, static expanded
+The initial 0.1.0 release established the Java 25 classpath profile: one trusted owner, static expanded
 configuration, memory or exclusive local SQLite, ordinary and fact fields,
 tracked/untracked sources, publication/progress/retirement controls and bounded
 pull subscriptions. The existing supported-profile exclusions remain, including
 PostgreSQL/HA, protected access, coalescing, dynamic views, callbacks and JPMS.
+The accepted [registration extension](embedded-view-registration.md) adds bounded,
+add-only view registration for the 0.1.3 candidate. It retains fixed sources and
+the other profile limits. See the [candidate notes](../../zooglass/embedded/release-notes-0.1.3.md)
+for its compatibility and recovery contract; candidate support is not publication.
 
 The supported Java surface is the public types in `io.zooglass.embedded`, including
 nested receipt values and documented exceptions. Public classes elsewhere in the

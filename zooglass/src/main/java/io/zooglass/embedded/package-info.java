@@ -17,19 +17,19 @@
  * The linked repository guides follow main; check their stated release scope.</p>
  *
  * <h2>Register additional views</h2>
- * <p>Development builds provide {@link io.zooglass.embedded.EmbeddedRuntime#registerView(String)}
- * to add definitions over configured sources. This API is not in published 0.1.2.
+ * <p>Use {@link io.zooglass.embedded.EmbeddedRuntime#registerView(String)}
+ * to add definitions over configured sources, available since 0.1.3.
  * Registration creates no backfill. For SQLite, the host retains the expanded startup
  * catalogue and pending registration intent; see the method's recovery contract.</p>
  *
  * <h2>Get the library</h2>
  * <p>Use JDK 25 and the ordinary classpath.
- * The Maven coordinates for release 0.1.1 are:</p>
+ * The Maven coordinates for this 0.1.3 version are:</p>
  * <pre>{@code
  * <dependency>
  *   <groupId>io.zooglass</groupId>
  *   <artifactId>zooglass-embedded</artifactId>
- *   <version>0.1.1</version>
+ *   <version>0.1.3</version>
  * </dependency>
  * }</pre>
  * <p>Maven resolves the JSON, logging and SQLite driver dependencies. Contributors working
@@ -152,9 +152,9 @@
  * durable change log; retirement is not business approval or unlimited audit history.</p>
  *
  * <h2>Supported configuration</h2>
- * <p>Use one trusted JVM owner with static configuration and memory or exclusive local SQLite
- * storage. Views can contain ordinary and fact fields, with untracked or contiguous-sequence
- * sources. Pull subscriptions use bounded queues and disconnect when a reader falls behind
+ * <p>Use one trusted JVM owner with configured sources and memory or exclusive local SQLite
+ * storage. Add view definitions at startup or through {@code registerView}. Views can contain
+ * ordinary and fact fields, with untracked or contiguous-sequence sources. Pull subscriptions use bounded queues and disconnect when a reader falls behind
  * and its queue overflows.</p>
  * <p>The supported application API is {@code io.zooglass.embedded}, used on the ordinary
  * Java classpath. The API is experimental while ZooGlass is pre-1.0. See

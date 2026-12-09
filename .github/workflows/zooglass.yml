@@ -23,11 +23,16 @@ jobs:
         run: python3 embedded/prepare.py --seed "$GITHUB_WORKSPACE/.ci-maven/repository"
       - name: Verify embedded packaging using prepared artifacts
         run: python3 embedded/verify.py
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: workbench/.nvmrc
       - name: Verify coordinated release metadata and packaging contracts
-        run: python3 releases/test_candidate.py
+        run: |
+          python3 releases/test_candidate.py
+          python3 releases/test_distribution.py
       - name: Prepare unsigned coordinated candidates from two clean builds
         run: python3 releases/prepare_candidate.py --version 0.1.4 --output embedded/target/release-candidate --seed "$GITHUB_WORKSPACE/.ci-maven/repository"
-      - name: Verify prepared coordinated service outside checkout
+      - name: Verify prepared service distribution and examples outside checkout
         env:
           ZOOGLASS_COMBINED_CANDIDATE: embedded/target/release-candidate
         run: python3 releases/test_prepared.py
@@ -92,6 +97,8 @@ jobs:
             zooglass/embedded/target/compatibility/manifest.json
             zooglass/embedded/target/compatibility/baseline/manifest.json
             zooglass/embedded/target/release-candidate/combined/manifest.json
+            zooglass/embedded/target/release-candidate/distribution/zooglass-0.1.4-distribution.json
+            zooglass/embedded/target/release-candidate/distribution/SHA256SUMS
             zooglass/embedded/target/release-candidate/first/manifest.json
             zooglass/embedded/target/release-candidate/second/manifest.json
             zooglass/target/site/jacoco/

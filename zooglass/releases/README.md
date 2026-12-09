@@ -19,7 +19,11 @@ are excluded. Add `--offline` when the external cache is complete. Existing outp
 is never overwritten. A failed preparation leaves no completed candidate.
 
 The output retains `first/` and `second/` in the existing embedded candidate format.
-`combined/` contains `zooglass-<version>.jar` and a manifest binding its hash to the
+`distribution/` contains the versioned service ZIP, standalone JAR, distribution
+manifest and canonical `SHA256SUMS`. The archive includes the exact prepared JAR,
+Orders and SQLite Sales configurations/client, a startup guide, ZooGlass licence
+and third-party texts with their inventory. `combined/` contains the versioned JAR
+and a manifest binding its hash to the
 source, toolchain, both embedded manifests, embedded payloads and runtime input.
 Both complete service/runtime input hashes must match, in addition to the existing
 embedded reproducibility and shared-class checks. The manifest marks the candidate
@@ -32,14 +36,20 @@ python3 zooglass/releases/candidate.py \
   --first zooglass/target/coordinated-candidate/first \
   --second zooglass/target/coordinated-candidate/second \
   --directory zooglass/target/coordinated-candidate/combined
+python3 zooglass/releases/distribution.py verify \
+  --candidate zooglass/target/coordinated-candidate \
+  --output zooglass/target/coordinated-candidate/distribution
 python3 zooglass/releases/test_candidate.py
+python3 zooglass/releases/test_distribution.py
 python3 zooglass/releases/test_prepared.py
 ```
 
 Verification requires the same clean source checkout, as the embedded verifier
 checks source/proof identity. Unit checks use explicit metadata fixtures; they do
-not pretend those fixtures are executable service builds. The prepared-service test verifies the real distribution, starts it outside the
-checkout, checks loopback health and stops it. Broader operational qualification
+not pretend those fixtures are executable service builds. The prepared-service test
+verifies and extracts the real ZIP outside the checkout,
+runs the bundled Orders and SQLite Sales clients against loopback processes, and
+checks Sales recovery after a clean restart. It requires Node 26 for the client. Broader operational qualification
 remains separate. CI reuses its existing two-clean-build budget for the combined
 candidate and retains the embedded consumer, compatibility and signing checks.
 
@@ -57,11 +67,31 @@ versions. Existing public release records are not rewritten.
 
 The simulation host and projection-cost preparation still consume the development
 snapshot. This slice does not add release-mode simulation-host preparation; that
-would require matching its runtime dependency version explicitly. Installing that prepared development runtime with Maven `install-file` requires
+would require matching its runtime dependency version explicitly. Installing the
+prepared development runtime with Maven `install-file` requires
 explicit `-Dversion=0.1.0-SNAPSHOT`: this goal reads the supplied POM without
 interpolating its `${revision}`. The existing CI projection-harness step supplies
 that coordinate and consumes the same prepared runtime. Existing embedded
 signing and public release-record validation keep their historical format. A combined
 publication index and resumable publication workflow follow in the next increment.
-Service example archives, notices, signatures, operational qualification and website
-documentation remain required before any public release.
+
+## Checksums, signing and notices
+
+The signature contract is a detached OpenPGP signature over the exact canonical
+`SHA256SUMS` bytes, covering the standalone JAR, service ZIP and distribution manifest.
+The manifest hashes the archive and its entries without a circular self-reference.
+Signing and public-key verification will use the established release identity in the
+publication increment; no signing credential is accessed during preparation or tests.
+Checksums alone do not authenticate a publisher. Public promotion must require the
+signature, both distributions' qualification and versioned documentation.
+
+The notice collector inventories every nested runtime JAR and the root Boot loader.
+Original text bytes and paths are preserved, including nested transitive notices.
+Four missing-text dependencies have committed source-pinned supplements; loader
+texts are bound to its exact classes. See `notices/supplements.json` for provenance.
+Unknown missing texts, changed supplemental dependencies or changed loader bytes
+block archive preparation. Dependency updates need a fresh notice audit. This is
+text preservation and provenance, not an automated legal-compliance determination.
+
+Full operational qualification, actual previous-release compatibility, signatures
+and website documentation remain required before any public release.

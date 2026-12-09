@@ -1,0 +1,61 @@
+{
+  "dependencies": {
+    "jspecify-1.0.1.jar": {
+      "artifactSha256": "070d75f261fe4c5b8202508366715f7f2d4660f88c8ef7e6d3575e48c9683b66",
+      "files": {
+        "jspecify/LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+      },
+      "sources": {
+        "jspecify/LICENSE": "https://raw.githubusercontent.com/jspecify/jspecify/ce9bec0b8895f424d999d31e3a1bd33694ee4c0c/LICENSE"
+      }
+    },
+    "logback-classic-1.5.38.jar": {
+      "artifactSha256": "afb439c61fa287c9e1925523b13baab03617e724406a389d48b61c2c3e46b700",
+      "files": {
+        "logback-classic/LICENSE.txt": "9224b901579a551596e2a6f0b3488ce833f557bd1c83179858081a0f16a19209",
+        "logback-terms/EPL-2.0.txt": "0becf16567beb77fa252b7664631dd177c8f9a1889e48995b45379c7130e5303",
+        "logback-terms/LGPL-2.1.txt": "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95"
+      },
+      "sources": {
+        "logback-classic/LICENSE.txt": "https://raw.githubusercontent.com/qos-ch/logback/d04984a41fce42977466f45a2f076f0ee5cc4207/logback-classic/LICENSE.txt",
+        "logback-terms/EPL-2.0.txt": "https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.txt",
+        "logback-terms/LGPL-2.1.txt": "https://www.gnu.org/licenses/old-licenses/lgpl-2.1.txt"
+      }
+    },
+    "logback-core-1.5.38.jar": {
+      "artifactSha256": "a855a0fc97b1d06f4efb1c3bba5ebd0eb508d8b58e68e89e4bbc23a85135c883",
+      "files": {
+        "logback-core/LICENSE.txt": "9224b901579a551596e2a6f0b3488ce833f557bd1c83179858081a0f16a19209",
+        "logback-terms/EPL-2.0.txt": "0becf16567beb77fa252b7664631dd177c8f9a1889e48995b45379c7130e5303",
+        "logback-terms/LGPL-2.1.txt": "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95"
+      },
+      "sources": {
+        "logback-core/LICENSE.txt": "https://raw.githubusercontent.com/qos-ch/logback/d04984a41fce42977466f45a2f076f0ee5cc4207/logback-core/LICENSE.txt",
+        "logback-terms/EPL-2.0.txt": "https://www.eclipse.org/org/documents/epl-2.0/EPL-2.0.txt",
+        "logback-terms/LGPL-2.1.txt": "https://www.gnu.org/licenses/old-licenses/lgpl-2.1.txt"
+      }
+    },
+    "snakeyaml-2.6.jar": {
+      "artifactSha256": "c8f7a98e7394adda02f6317249710e4d1b4c7a25aa8c7eace0c2eea52eb8bf85",
+      "files": {
+        "snakeyaml/LICENSE.txt": "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9"
+      },
+      "sources": {
+        "snakeyaml/LICENSE.txt": "https://api.bitbucket.org/2.0/repositories/snakeyaml/snakeyaml/src/9f02cc56e5afb989ca5baac1e0052c3f006cdbec/LICENSE.txt"
+      }
+    }
+  },
+  "format": 1,
+  "loader": {
+    "classesSha256": "2ca8a1b06a1e7c7abf913090c7ee96a779f9342d421487e1454bbcf279e414c8",
+    "files": {
+      "boot-loader/LICENSE.txt": "7200000367e0e8b47822d563a5ddd2dd3a97cc05b32bd7dbcc7b4eeb92b76628",
+      "boot-loader/NOTICE.txt": "64e8c092d64ccaecac2d81d324c84a4dff29fdc2cb777f3b1abd910ac2e8555d"
+    },
+    "nestedEntry": "META-INF/loader/spring-boot-loader.jar",
+    "nestedSha256": "1006db85adfa2ff98d22671ca631400bfe4a220e0dad336d5dc42519a5a3bafe",
+    "source": "https://repo.maven.apache.org/maven2/org/springframework/boot/spring-boot-loader-tools/4.1.1/spring-boot-loader-tools-4.1.1.jar",
+    "sourceSha256": "b26911978c785fcb894b398c5a781e409682309bf083b9587083fdd02be06a96",
+    "version": "4.1.1"
+  }
+}

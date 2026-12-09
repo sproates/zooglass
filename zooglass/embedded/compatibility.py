@@ -12,6 +12,7 @@ from zipfile import ZipFile
 
 from artifact import EXTERNAL
 from coordinates import artifact_name
+from registration_compatibility import classified_registration, published_baseline
 from release import verify_candidate
 from compatibility_manifest import digest, verify_baseline, verify_preparation, write_json
 
@@ -71,11 +72,14 @@ def validate_api_inventory(value):
                     raise ValueError("Supported API exposes an internal or external type: " + exposed)
 
 
-def compare_api(baseline, candidate):
+def compare_api(baseline, candidate, *, baseline_sha256=None, candidate_version=None):
     validate_api_inventory(baseline)
     validate_api_inventory(candidate)
-    if baseline != candidate:
-        raise ValueError("Supported API changed; classify compatibility before proceeding")
+    if baseline == candidate:
+        return "exact public signatures"
+    if classified_registration(baseline, candidate, baseline_sha256, candidate_version):
+        return "classified 0.1.2-to-0.1.3 registration addition; all prior declarations unchanged"
+    raise ValueError("Supported API changed; classify compatibility before proceeding")
 
 
 def run_probe(classes, libraries, database, mode):
@@ -121,7 +125,10 @@ def verify_compatibility(candidate, prepared, expected_baseline_sha256, expected
         raise ValueError("Frozen API inventory differs from its baseline binary")
     if json.loads((prepared / "candidate-api.json").read_text(encoding="utf-8")) != current_api:
         raise ValueError("Prepared API inventory differs from candidate")
-    compare_api(previous_api, current_api)
+    published = published_baseline(previous, expected_baseline_sha256)
+    api_policy = compare_api(previous_api, current_api,
+                             baseline_sha256=expected_baseline_sha256,
+                             candidate_version=current["coordinates"]["version"])
     if current["dependencies"] != previous["dependencies"]:
         raise ValueError("Dependency bytes changed; explicit requalification is required")
     results = {}
@@ -133,13 +140,14 @@ def verify_compatibility(candidate, prepared, expected_baseline_sha256, expected
     # The frozen inputs and store are never the writable verification target.
     verify_baseline(baseline, expected_baseline_sha256)
     same = previous["source"]["commit"] == current["source"]["commit"] and previous["payload"] == current["payload"]
-    return {"format": 1, "status": "passed", "qualification": "first-release-self-baseline" if same else "candidate-comparison",
-            "publishedReleaseCompatibility": False, "javaRuntime": runtime, "baselineManifestSha256": expected_baseline_sha256,
+    return {"format": 1, "status": "passed", "qualification": "published-release-baseline" if published else
+            ("first-release-self-baseline" if same else "candidate-comparison"),
+            "publishedReleaseCompatibility": published, "javaRuntime": runtime, "baselineManifestSha256": expected_baseline_sha256,
             "candidateManifestSha256": digest(candidate / "manifest.json"),
             "preparedManifestSha256": expected_prepared_sha256,
             "baseline": {"coordinates": previous["coordinates"], "sourceCommit": previous["source"]["commit"]},
             "candidate": {"coordinates": current["coordinates"], "sourceCommit": current["source"]["commit"]},
-            "apiPolicy": "exact public signatures; all changes require classification",
+            "apiPolicy": api_policy,
             "storePolicy": "baseline-to-candidate only; reopen before retries and continued writes",
             "results": results}
 

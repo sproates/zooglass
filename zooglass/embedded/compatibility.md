@@ -5,11 +5,12 @@ whether an existing application and stored state still work with those bytes.
 This procedure keeps the baseline separate from the candidate, runs the baseline's
 unchanged bytecode, and separately compiles its original source against the candidate.
 
-There is no previous public release yet. Using one candidate on both sides is
-reported as `first-release-self-baseline`. Comparing different unpublished candidates
-is `candidate-comparison`. Neither is evidence of historical public-release
-compatibility, and every report states `publishedReleaseCompatibility: false`.
-The final release baseline must come from the actual approved release.
+The published 0.1.2 baseline is retained in the [release evidence index](releases/0.1.2.json).
+Verification reports `published-release-baseline` and `publishedReleaseCompatibility: true`
+only when the verified baseline manifest pin and source identity match that record.
+Using one candidate on both sides remains `first-release-self-baseline`; other
+unrecognised baselines remain `candidate-comparison`, with public-release
+compatibility explicitly false. A local manifest cannot establish its own release provenance.
 
 ## Prepare explicitly
 
@@ -70,12 +71,20 @@ constants and declaration order. Record accessors and enum constants retain thei
 order. Exposed types must be supported embedded types or `java.*` types. Other
 public packages shipped inside the JAR do not become supported APIs.
 
-The first checker is deliberately conservative: any API inventory difference or
-dependency-byte change stops qualification for classification. It does not decide
-that every additive change is safe, or provide an override that silently approves
-breaking changes. The [accepted policy](../../docs/design/embedded-release.md#version-and-upgrade-policy)
+The checker remains conservative: unclassified API differences and every dependency-byte
+change stop qualification. One explicit classification permits the 0.1.2-to-0.1.3
+addition of `EmbeddedRuntime.registerView(String)` and the complete
+`ViewRegistrationResult` enum (`REGISTERED`, `UNCHANGED`, `CONFLICT`, in that order).
+It requires the published 0.1.2 baseline pin and candidate version 0.1.3. Removing
+precisely those additions must leave every previous declaration unchanged; extra
+methods, enum changes or unrelated API changes are refused. This adds a new enum,
+not constants to an existing enum that callers may switch over.
+
+This is not a general additive-change rule or a command-line override. The old
+binary, separately compiled source and SQLite probes still run, and signing repeats
+the same verification. The [accepted policy](../../docs/design/embedded-release.md#version-and-upgrade-policy)
 requires compatible patches and migration guidance for breaking minor releases.
-Broader dependency changes need explicit requalification before this gate evolves.
+Broader API or dependency changes need their own explicit assessment.
 
 The [consumer](compatibility/CompatibilityProbe.java) contains fixed configuration,
 inputs and literal expectations. Its baseline combines mapped ordinary data,
@@ -100,7 +109,7 @@ including attempts to reseal local manifests. A semantic negative also runs the
 consumer against valid but unexpected continued state and requires the literal
 baseline assertion to fail. Hash agreement alone is not semantic verification.
 
-Keep generated class/store bundles out of Git. For the first approved public
-release, retain the baseline as a release asset and commit its small manifest/hash
-reference as part of the release procedure. Current local references are
-qualification evidence, not signed attestations or public compatibility promises.
+Keep generated class/store bundles out of Git. Retain each released baseline as a
+release asset and commit its small manifest/hash reference. Local candidate evidence
+alone is not a public release or a signed attestation. Qualification is directional
+and limited to the checked contracts; it does not promise arbitrary upgrades.

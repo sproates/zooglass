@@ -68,8 +68,19 @@ for (const engine of [chromium, webkit]) {
           }
         };
       })()`);
+        // Start small before Leaflet creates tiles. Shrinking an already large
+        // map only marks tiles non-current; their later removal is asynchronous.
+        await page.route("**/driving.css", async (route) => {
+          const response = await route.fetch();
+          await route.fulfill({
+            response,
+            body: (await response.text()) + "\nfooter { min-height: 650px; }",
+          });
+        });
+        const tileRequests: string[] = [];
         let tileGate = Promise.resolve();
         await page.route("**/map-tile.svg?**", async (route) => {
+          tileRequests.push(route.request().url());
           await tileGate;
           await route.fulfill({
             contentType: "image/svg+xml",
@@ -83,19 +94,38 @@ for (const engine of [chromium, webkit]) {
         await page
           .locator('#map-background-status[data-state="available"]')
           .waitFor({ state: "attached" });
-        await page.locator("footer").evaluate((element) => {
-          element.style.minHeight = "650px";
+        await page.waitForFunction(() => {
+          const map = document.getElementById("map")!;
+          const tiles = [
+            ...document.querySelectorAll<HTMLImageElement>("img.leaflet-tile"),
+          ];
+          return (
+            map.clientHeight < 800 &&
+            !map.classList.contains("leaflet-zoom-anim") &&
+            tiles.length > 0 &&
+            new Set(
+              tiles.map((tile) => new URL(tile.src).searchParams.get("z")),
+            ).size === 1 &&
+            tiles.every(
+              (tile) =>
+                tile.complete &&
+                tile.naturalWidth > 0 &&
+                getComputedStyle(tile).opacity === "1" &&
+                Math.abs(tile.getBoundingClientRect().height - 256) < 0.1,
+            )
+          );
         });
-        await page.waitForFunction(
-          () => document.getElementById("map")!.clientHeight < 800,
-        );
-        // Wait for observer delivery and Leaflet layout before expanding.
-        await page.evaluate(
-          () =>
-            new Promise((resolve) =>
-              requestAnimationFrame(() => requestAnimationFrame(resolve)),
-            ),
-        );
+        const initialTiles = await page
+          .locator("img.leaflet-tile")
+          .evaluateAll((tiles) => {
+            const boxes = tiles.map((tile) => tile.getBoundingClientRect());
+            return {
+              count: tiles.length,
+              height:
+                Math.max(...boxes.map((box) => box.bottom)) -
+                Math.min(...boxes.map((box) => box.top)),
+            };
+          });
         tileGate = new Promise((resolve) => {
           releaseTiles = resolve;
         });
@@ -106,7 +136,33 @@ for (const engine of [chromium, webkit]) {
         // height again. Layout changes must happen outside observer delivery.
         await page
           .locator('#map-background-status[data-state="loading"]')
-          .waitFor();
+          .waitFor()
+          .catch(async (cause) => {
+            const state = await page.evaluate(() => ({
+              mapHeight: document.getElementById("map")!.clientHeight,
+              status: document.getElementById("map-background-status")!.dataset
+                .state,
+              tiles: [
+                ...document.querySelectorAll<HTMLImageElement>(
+                  "img.leaflet-tile",
+                ),
+              ].map((tile) => ({
+                url: tile.src,
+                complete: tile.complete,
+                opacity: getComputedStyle(tile).opacity,
+              })),
+            }));
+            throw new Error(
+              `Expanded map did not enter loading state: ${JSON.stringify({ initialTiles, tileRequests, state })}`,
+              { cause },
+            );
+          });
+        assert.ok(
+          (await page
+            .locator("#map")
+            .evaluate((element) => element.clientHeight)) > initialTiles.height,
+          "expanded map exceeds the initial resident tile footprint",
+        );
         releaseTiles();
         await page
           .locator('#map-background-status[data-state="available"]')

@@ -691,9 +691,10 @@ Vehicle browser checks retain their assertions and now explicitly select the
 vehicle composition module. The independent core command is described below.
 
 `test/browser/driving-resize.test.ts` exercises the continuous viewer in Chromium
-and WebKit. A parent-only map resize crosses a tile boundary while new tile
-responses are held. The loading notice changes footer height and resizes the map
-again; the page must settle without ResizeObserver loop errors. The test also
+and WebKit. The map starts small before Leaflet creates its tiles, then a
+parent-only resize exceeds the loaded tile footprint while new responses are
+held. This avoids depending on asynchronous removal of previously loaded tiles.
+The loading notice changes footer height and resizes the map again; the page must settle without ResizeObserver loop errors. The test also
 places pagehide between observer delivery and its scheduled animation frame,
 checking cancellation on final teardown and continued updates after persisted
 pagehide/pageshow. These synthetic events test lifecycle handlers, not actual

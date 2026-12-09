@@ -82,8 +82,23 @@ verified and documented states. A retry checks existing tags and hashes before
 reusing an asset; it never silently replaces published bytes. Website failure leaves
 “artifact published; documentation pending” and the previous latest pointer intact.
 A bad published artifact requires a corrected release, not overwriting its version.
-GitHub release latest metadata must not accidentally redirect library users to a
-service release: product-specific website/catalogue pointers are authoritative.
+GitHub has one repository-wide latest release. Preserve that alias for stable
+embedded releases: their publication explicitly promotes the newest stable embedded
+release, while service publication explicitly sets `make_latest=false`. Drafts,
+prereleases and historical embedded backfills do not promote latest. Never rely on
+GitHub's automatic latest selection. Existing released artifacts are unchanged.
+
+Service tooling records the repository-wide latest tag before promotion and verifies
+that service publication has not made its tag latest, including on resume after an
+interrupted request. If the alias changes concurrently, accept only a verified newer
+stable embedded release; otherwise stop closeout for reconciliation rather than
+silently overwriting another release's metadata. Add fixture coverage for first
+publication, retry, historical backfill and unexpected latest selection. Embedded
+release tooling must adopt its explicit promotion policy as part of this increment.
+
+Website download links always use exact versioned assets/tags or the product-specific
+catalogue. Neither product's website latest pointer is derived from GitHub's global
+alias; each advances only after its own release and documentation checks pass.
 
 ## Delivery
 

@@ -79,6 +79,30 @@ transform separately. Validate deep API links, member anchors, search, styles an
 scripts after transformation; injection must understand the generated HTML structure.
 Do not add third-party analytics from javadoc.io.
 
+## Historical content and current navigation
+
+An edition preserves its technical content, examples, original Javadoc artifact and
+source provenance. Its content bundle hash identifies those inputs. The website
+navigation is generated separately from the current product/version catalogue.
+When a release is added, rebuild the lightweight navigation and status labels on
+older guide and API pages so readers can immediately select it. Render those controls
+as ordinary HTML links, including the no-JavaScript path; do not require a remote
+lookup or client script to discover newer editions.
+
+Changing version choices or an older-version notice is not a correction to historical
+product documentation. Keep the content bundles unchanged and record the renderer,
+Javadoc presentation transform and catalogue revision in the website deployment.
+Final rendered-page hashes identify that deployment, not the immutable edition
+content. This permits updated navigation while preserving verifiable historical
+instructions and the original Javadoc JAR. Factual changes to an edition's content
+still require the dated correction process below.
+
+Test this distinction by adding a newer release and rebuilding: old guide/API pages
+must offer the new version with JavaScript disabled, while their historical content,
+examples and original Javadoc hashes remain unchanged. Separately test a missing-topic
+switch and a recorded content correction. Compare content independently of generated
+navigation; do not exempt arbitrary page changes from validation.
+
 ## Documentation contents
 
 The service and embedded sections share explanations where their contracts match.
@@ -159,7 +183,8 @@ No runtime dependency on GitHub or Maven Central is needed to browse published d
 3. Build a versioned documentation bundle from pinned sources. Include provenance
    and a file inventory; retain the bundle as a release asset, outside Git history.
 4. A website update consumes that immutable bundle, adds the catalogue entry and
-   creates a preview. It preserves all previously published editions. Publishing
+   creates a preview. It preserves previous edition content while refreshing catalogue-derived
+   navigation on every edition. Publishing
    follows the site's normal authorisation process; a release request does not
    silently bypass preview requirements.
 5. Verify deployed numbered pages, API deep links and hashes before updating latest.
@@ -193,14 +218,15 @@ traceable to the published JAR. API comment changes ship in a new library releas
    with historical APIs/configuration checked and unavailable-topic switching tested.
 4. **Release integration and publication:** automate export, validation, resume,
    website promotion and closeout. Exercise missing/mismatched artifacts, interrupted
-   deployment, rollback and an unchanged old edition. Present the complete website
+   deployment, rollback and preserved old content with updated navigation. Present the complete website
    preview before requesting live publication.
 
 Acceptance includes no broken internal links or fragments; no accidental links to
-latest inside historical guides; a visible version on every guide/API page;
+latest within historical technical content (the explicit latest navigation is intentional); a visible version on every guide/API page;
 version-correct copyable commands and configurations; unchanged original Javadoc
 hashes; documented transforms; accessible mobile navigation; and evidence that an
-old edition survives a new release unchanged unless a recorded correction is made.
+old edition retains its content unless a recorded correction is made, while its
+version choices reflect the current catalogue.
 Examples use prepared release artifacts, with build preparation separate from tests.
 Link checks run offline against the built site. Live publication adds targeted HTTP
 checks, not a second full runtime qualification campaign.

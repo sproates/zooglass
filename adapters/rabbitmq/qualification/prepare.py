@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Explicitly download pinned client libraries and compile only the standalone probe."""
+"""Prepare pinned client libraries and compile only the standalone probe."""
+import argparse
 import hashlib
 import json
 from pathlib import Path
 import subprocess
-import sys
 import urllib.request
 
 LIBRARIES = {
@@ -14,18 +14,33 @@ LIBRARIES = {
         'd3ef575e3e4979678dc01bf1dcce51021493b4d11fb7f1be8ad982877c16a1c0',
 }
 
+def library_bytes(artifact, expected, seed):
+    # An explicit seed is offline: missing/corrupt content must not silently
+    # become a network request. Both sources use the same size and digest checks.
+    stream = ((seed / artifact).open('rb') if seed is not None else
+              urllib.request.urlopen('https://repo.maven.apache.org/maven2/' + artifact, timeout=30))
+    with stream:
+        content = stream.read(4 * 1024 * 1024 + 1)
+    if len(content) > 4 * 1024 * 1024:
+        raise ValueError('Unexpected library size: ' + artifact)
+    if hashlib.sha256(content).hexdigest() != expected:
+        raise ValueError('Unexpected library digest: ' + artifact)
+    return content
+
+
 def main():
-    if len(sys.argv) != 2 or not Path(sys.argv[1]).is_absolute():
-        raise SystemExit('Usage: prepare.py ABSOLUTE_NEW_DIRECTORY')
-    root = Path(sys.argv[1])
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('destination', type=Path, help='absolute new directory')
+    parser.add_argument('--seed', type=Path, help='absolute prepared Maven repository; disables downloads')
+    args = parser.parse_args()
+    if not args.destination.is_absolute() or (args.seed is not None and not args.seed.is_absolute()):
+        parser.error('destination and seed must be absolute paths')
+    root = args.destination
     root.mkdir()
     (root / 'lib').mkdir()
     (root / 'classes').mkdir()
     for artifact, expected in LIBRARIES.items():
-        with urllib.request.urlopen('https://repo.maven.apache.org/maven2/' + artifact, timeout=30) as response:
-            content = response.read(4 * 1024 * 1024 + 1)
-        if hashlib.sha256(content).hexdigest() != expected:
-            raise ValueError('Unexpected library digest: ' + artifact)
+        content = library_bytes(artifact, expected, args.seed)
         (root / 'lib' / Path(artifact).name).write_bytes(content)
     source = Path(__file__).with_name('ClientProbe.java')
     subprocess.run(['javac', '-cp', str(root / 'lib/*'), '-d', str(root / 'classes'),

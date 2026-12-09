@@ -470,3 +470,15 @@ test("provider warming is opt-in and follows the managed test versions", () => {
     /<artifactId>junit-platform-launcher<\/artifactId>\s*<scope>test<\/scope>/,
   );
 });
+
+test("RabbitMQ standalone preparation reuses the shared verified seed", () => {
+  const workflow = file("../workflows/ci.yml");
+  assert.match(
+    workflow,
+    /qualification\/prepare.py[^\n]*--seed "\$GITHUB_WORKSPACE\/\.ci-maven\/repository"/,
+  );
+  assert.match(
+    workflow,
+    /python3 adapters\/rabbitmq\/qualification\/test_prepare.py/,
+  );
+});

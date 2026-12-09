@@ -974,6 +974,11 @@ adds an example POM. A fallback is not an exact hit: the main warmer still resol
 the current dependency set before saving its new key. Maven resolves the versions
 requested by the current checkout; new dependencies still require network access.
 
+The standalone RabbitMQ probe also consumes this prepared repository using its
+`--seed` option. It checks its independently pinned JAR digests and fails on missing
+or corrupt content instead of falling back to another Central download. Its tests
+mock compilation and network access; actual compilation remains explicit preparation.
+
 Only trusted-main warming saves dependency caches. PR consumers restore without
 saving, and every restore is followed by removal of `io/zooglass` artifacts so
 stale project builds cannot satisfy validation. A total cache miss remains a normal

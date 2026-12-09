@@ -5,7 +5,7 @@
     <artifactId>embedded-progress</artifactId>
     <version>1</version>
     <properties>
-        <zooglass.embedded.version>0.1.0-SNAPSHOT</zooglass.embedded.version>
+        <zooglass.embedded.version>0.1.0</zooglass.embedded.version>
         <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>

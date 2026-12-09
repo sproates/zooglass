@@ -9,21 +9,21 @@ when to publish corrections, when it is safe to retire old births, and when to
 close its local runtime. Neither view is an unlimited audit history or business
 approval.
 
-## Prepare explicitly
+## Use the published library
 
-From `zooglass/`:
+Use JDK 25. From this example's directory in a ZooGlass checkout, run:
 
 ```sh
-./mvnw --batch-mode package -DskipTests
-python3 embedded/prepare.py
-python3 embedded/verify.py
+../../zooglass/mvnw --batch-mode compile \
+  org.apache.maven.plugins:maven-dependency-plugin:3.9.0:copy-dependencies \
+  -DincludeScope=runtime -DoutputDirectory=target/lib
 ```
 
-Skip packaging if the current production JARs are already prepared. The preparation
-script resolves this example's own [POM](pom.xml) in the isolated consumer repository
-and compiles its ordinary Java sources against the plain artifact and audited
-libraries. Verification only runs prepared code. See the [embedded guide](../../zooglass/embedded/README.md#prepare-and-verify)
-for offline cache reuse.
+The [POM](pom.xml) defaults to released `io.zooglass:zooglass-embedded:0.1.0`
+from Maven Central. This compiles only this consumer application; it does not
+build ZooGlass. If you copy the example into your own project, use your installed
+`mvn` or Maven wrapper instead. Follow the [integration recipe](../../zooglass/embedded/integration-guide.md)
+when adapting its configuration and receipt handling.
 
 ## Run memory, then separate SQLite processes
 
@@ -32,7 +32,7 @@ is unused in memory mode; no database file is created.
 
 ```sh
 java --enable-native-access=ALL-UNNAMED \
-  -cp '../../zooglass/embedded/target/proof/facts-classes:../../zooglass/embedded/target/proof/lib/*' \
+  -cp 'target/classes:target/lib/*' \
   example.EmbeddedFacts configuration.json publications.json controls.json - memory
 ```
 
@@ -41,11 +41,11 @@ For persistence, create a new directory and run two separate Java processes:
 ```sh
 work=$(mktemp -d)
 java --enable-native-access=ALL-UNNAMED \
-  -cp '../../zooglass/embedded/target/proof/facts-classes:../../zooglass/embedded/target/proof/lib/*' \
+  -cp 'target/classes:target/lib/*' \
   example.EmbeddedFacts configuration.json publications.json controls.json "$work/facts.sqlite" create
 
 java --enable-native-access=ALL-UNNAMED \
-  -cp '../../zooglass/embedded/target/proof/facts-classes:../../zooglass/embedded/target/proof/lib/*' \
+  -cp 'target/classes:target/lib/*' \
   example.EmbeddedFacts configuration.json publications.json controls.json "$work/facts.sqlite" reopen
 ```
 
@@ -104,3 +104,11 @@ serve different purposes. An app still owns its upstream checkpoint and cannot
 assume its own transaction shares ZooGlass's commit. SQLite is exclusively owned
 on a suitable local filesystem. See the [fact contract](../../zooglass/docs/fact-collections.md)
 for rejection, numeric and retention limits.
+
+## Contributor qualification
+
+To test unpublished ZooGlass changes, use the separate
+[prepare and verify workflow](../../zooglass/embedded/README.md#prepare-and-verify).
+It explicitly overrides the example's release version with the prepared candidate
+and runs the compiled examples from its proof directory. Do not use the Central
+commands above as evidence that an unpublished candidate works.

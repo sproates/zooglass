@@ -2,8 +2,9 @@
 
 Run ZooGlass inside a Java 25 application with the same reconciliation and storage
 implementation as the standalone service. The API provides `open`, `publish`,
-`snapshot`, `advanceProgress`, `retireFacts`, bounded pull subscriptions and `close`. Start with the runnable
-[orders and payments walkthrough](../../examples/embedded-orders/README.md), or read
+`snapshot`, `advanceProgress`, `retireFacts`, bounded pull subscriptions and `close`. Start with the [integration recipe](integration-guide.md) to choose configuration
+and checkpoint handling, then run the
+[orders and payments walkthrough](../../examples/embedded-orders/README.md) against Maven Central. Read
 the [qualification report](qualification.md) for evidence and limits.
 The [progress walkthrough](../../examples/embedded-progress/README.md) adds source
 watermarks, gap confirmation and separate-process SQLite recovery.
@@ -11,7 +12,9 @@ watermarks, gap confirmation and separate-process SQLite recovery.
 as `io.zooglass:zooglass-embedded:0.1.0`. See the [release notes](release-notes-0.1.0.md)
 for the supported profile and qualification evidence.
 The release Javadoc includes a package introduction, Maven setup and a complete
-orders-and-payments program in `io.zooglass.embedded`; it is not only an API reference.
+[orders-and-payments program](https://javadoc.io/doc/io.zooglass/zooglass-embedded/0.1.0/)
+in `io.zooglass.embedded`; it is not only an API reference. Repository guides follow
+main; published versioned Javadoc describes its immutable release.
 
 ## Use the API
 
@@ -169,6 +172,9 @@ do not bound retained runtime state or snapshots held by application code.
 
 ## Outcomes and ownership
 
+Use the [receipt decision guide](integration-guide.md#decide-whether-to-acknowledge)
+before connecting `publish` to an upstream acknowledgement or checkpoint.
+
 `publish` returns the existing receipt meaning: memory reports `applied`, SQLite
 reports `committed`, and retries retain the original version and target outcomes.
 An overall commit can include rejected targets or fields: inspect `targets`,
@@ -204,6 +210,10 @@ filesystem with suitable locking, and follow the [recovery contract](../docs/sql
 for compatible configuration, downtime expiry and clock rollback.
 
 ## Prepare and verify
+
+This is the contributor workflow for unpublished library changes. Application
+users can [use the published release](integration-guide.md#start-with-the-released-library)
+without building ZooGlass.
 
 Run from `zooglass/` with JDK 25 and Python 3.9 or later. If the current service
 and runtime classifier have already been packaged, skip the first command.

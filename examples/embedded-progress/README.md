@@ -9,21 +9,21 @@ Use contiguous tracking only when the source assigns a contiguous sequence to ea
 original entity. An offset shared by several entities is not that promise. A
 watermark describes sequence progress, not business completion or source health.
 
-## Prepare once
+## Use the published library
 
-From `zooglass/`, prepare the library and examples explicitly:
+Use JDK 25. From this example's directory in a ZooGlass checkout, run:
 
 ```sh
-./mvnw --batch-mode package -DskipTests
-python3 embedded/prepare.py
-python3 embedded/verify.py
+../../zooglass/mvnw --batch-mode compile \
+  org.apache.maven.plugins:maven-dependency-plugin:3.9.0:copy-dependencies \
+  -DincludeScope=runtime -DoutputDirectory=target/lib
 ```
 
-If the production JARs are already current, skip the first command. Preparation
-resolves this example's own [POM](pom.xml) in an isolated Maven repository and
-compiles its source against the plain library and audited dependencies. Verification
-only runs prepared code. See the [embedded guide](../../zooglass/embedded/README.md#prepare-and-verify)
-for offline cache reuse and local Maven installation.
+The [POM](pom.xml) defaults to released `io.zooglass:zooglass-embedded:0.1.0`
+from Maven Central. This compiles only this consumer application; it does not
+build ZooGlass. If you copy the example into your own project, use your installed
+`mvn` or Maven wrapper instead. Follow the [integration recipe](../../zooglass/embedded/integration-guide.md)
+when adapting its configuration and receipt handling.
 
 ## Run creation and recovery separately
 
@@ -32,11 +32,11 @@ From `examples/embedded-progress/`, use a new temporary directory:
 ```sh
 work=$(mktemp -d)
 java --enable-native-access=ALL-UNNAMED \
-  -cp '../../zooglass/embedded/target/proof/progress-classes:../../zooglass/embedded/target/proof/lib/*' \
+  -cp 'target/classes:target/lib/*' \
   example.EmbeddedProgress configuration.json publications.json controls.json "$work/progress.sqlite" create
 
 java --enable-native-access=ALL-UNNAMED \
-  -cp '../../zooglass/embedded/target/proof/progress-classes:../../zooglass/embedded/target/proof/lib/*' \
+  -cp 'target/classes:target/lib/*' \
   example.EmbeddedProgress configuration.json publications.json controls.json "$work/progress.sqlite" reopen
 ```
 
@@ -78,3 +78,11 @@ crash, throughput, arbitrary-configuration or distributed-transaction test. The 
 owns lifecycle and an exclusively held local SQLite database; another application
 transaction does not share its commit. Read the [source progress contract](../../zooglass/docs/source-progress.md)
 and [qualification report](../../zooglass/embedded/qualification.md) for limits.
+
+## Contributor qualification
+
+To test unpublished ZooGlass changes, use the separate
+[prepare and verify workflow](../../zooglass/embedded/README.md#prepare-and-verify).
+It explicitly overrides the example's release version with the prepared candidate
+and runs the compiled examples from its proof directory. Do not use the Central
+commands above as evidence that an unpublished candidate works.

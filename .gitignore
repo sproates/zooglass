@@ -1,2 +1,5 @@
 # CI-only external Maven dependency cache; never project build output.
 /.ci-maven/
+
+# Compiled embedded consumer examples and their resolved dependencies.
+/examples/embedded-*/target/

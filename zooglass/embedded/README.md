@@ -11,12 +11,11 @@ watermarks, gap confirmation and separate-process SQLite recovery.
 [Version 0.1.3](https://github.com/sproates/zooglass/releases/tag/embedded-v0.1.3) is published to Maven Central
 as `io.zooglass:zooglass-embedded:0.1.3`. See the [release notes](release-notes-0.1.3.md)
 for the supported profile and qualification evidence.
-The release Javadoc includes a package introduction, Maven setup and a complete
-orders-and-payments program
-in `io.zooglass.embedded`; it is not only an API reference. Repository guides follow
-main; published versioned Javadoc describes its immutable release.
-[Download the verified Javadoc JAR](https://repo.maven.apache.org/maven2/io/zooglass/zooglass-embedded/0.1.3/zooglass-embedded-0.1.3-javadoc.jar);
-javadoc.io indexing of 0.1.3 is pending.
+The [release Javadoc](https://javadoc.io/static/io.zooglass/zooglass-embedded/0.1.3/io/zooglass/embedded/package-summary.html)
+includes a package introduction, Maven setup and a complete orders-and-payments
+program in `io.zooglass.embedded`. Repository guides follow main; versioned Javadoc
+describes its immutable release. The [Javadoc JAR](https://repo.maven.apache.org/maven2/io/zooglass/zooglass-embedded/0.1.3/zooglass-embedded-0.1.3-javadoc.jar)
+is also available for offline use.
 
 Version 0.1.3 adds [dynamic view registration](integration-guide.md#register-a-view-after-startup)
 over existing configured sources. The [registration walkthrough](../../examples/embedded-registration/README.md)

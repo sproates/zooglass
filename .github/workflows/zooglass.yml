@@ -25,9 +25,15 @@ jobs:
         run: python3 embedded/verify.py
       - name: Verify coordinated release metadata and packaging contracts
         run: python3 releases/test_candidate.py
-      - name: Prepare unsigned embedded candidates from two clean builds
-        run: python3 embedded/prepare_release.py --version 0.1.0 --seed "$GITHUB_WORKSPACE/.ci-maven/repository"
+      - name: Prepare unsigned coordinated candidates from two clean builds
+        run: python3 releases/prepare_candidate.py --version 0.1.4 --output embedded/target/release-candidate --seed "$GITHUB_WORKSPACE/.ci-maven/repository"
+      - name: Verify prepared coordinated service outside checkout
+        env:
+          ZOOGLASS_COMBINED_CANDIDATE: embedded/target/release-candidate
+        run: python3 releases/test_prepared.py
       - name: Verify unsigned embedded candidate and retained consumers
+        env:
+          ZOOGLASS_RELEASE_VERSION: 0.1.4
         run: |
           python3 embedded/release.py embedded/target/release-candidate/first --compare embedded/target/release-candidate/second
           python3 embedded/verify.py --prepared embedded/target/release-candidate/first/proof --inputs embedded/target/release-candidate/first/inputs
@@ -45,7 +51,7 @@ jobs:
           python3 embedded/prepare_signing_fixture.py --output embedded/target/signing-fixture
           compat_baseline_sha=$(python3 -c 'import json; print(json.load(open("embedded/target/compatibility-reference.json"))["baselineManifestSha256"])')
           compat_prepared_sha=$(python3 -c 'import json; print(json.load(open("embedded/target/compatibility-reference.json"))["preparedManifestSha256"])')
-          python3 embedded/prepare_publication_rehearsal.py --candidate embedded/target/release-candidate/first --second-candidate embedded/target/release-candidate/second --prepared embedded/target/compatibility --baseline-sha256 "$compat_baseline_sha" --prepared-sha256 "$compat_prepared_sha" --release-notes embedded/release-notes-0.1.0.md --output embedded/target/publication-rehearsal --seed "$GITHUB_WORKSPACE/.ci-maven/repository"
+          python3 embedded/prepare_publication_rehearsal.py --candidate embedded/target/release-candidate/first --second-candidate embedded/target/release-candidate/second --prepared embedded/target/compatibility --baseline-sha256 "$compat_baseline_sha" --prepared-sha256 "$compat_prepared_sha" --release-notes releases/rehearsal-notes.md --output embedded/target/publication-rehearsal --seed "$GITHUB_WORKSPACE/.ci-maven/repository"
       - name: Verify publication controls and prepared remote consumers
         env:
           ZOOGLASS_SIGNING_FIXTURE: embedded/target/signing-fixture
@@ -85,7 +91,7 @@ jobs:
             zooglass/embedded/target/compatibility-report.json
             zooglass/embedded/target/compatibility/manifest.json
             zooglass/embedded/target/compatibility/baseline/manifest.json
-            zooglass/embedded/target/release-candidate/reproducibility.json
+            zooglass/embedded/target/release-candidate/combined/manifest.json
             zooglass/embedded/target/release-candidate/first/manifest.json
             zooglass/embedded/target/release-candidate/second/manifest.json
             zooglass/target/site/jacoco/

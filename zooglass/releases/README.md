@@ -33,12 +33,15 @@ python3 zooglass/releases/candidate.py \
   --second zooglass/target/coordinated-candidate/second \
   --directory zooglass/target/coordinated-candidate/combined
 python3 zooglass/releases/test_candidate.py
+python3 zooglass/releases/test_prepared.py
 ```
 
 Verification requires the same clean source checkout, as the embedded verifier
 checks source/proof identity. Unit checks use explicit metadata fixtures; they do
-not pretend those fixtures are executable service builds. Real preparation and
-standalone/consumer qualification are separate operations.
+not pretend those fixtures are executable service builds. The prepared-service test verifies the real distribution, starts it outside the
+checkout, checks loopback health and stops it. Broader operational qualification
+remains separate. CI reuses its existing two-clean-build budget for the combined
+candidate and retains the embedded consumer, compatibility and signing checks.
 
 ## Existing build contracts
 

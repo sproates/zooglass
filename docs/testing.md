@@ -955,6 +955,19 @@ CI runs the focused Python audit tests in the static Workbench job.
 
 ### Dependency cache warming
 
+Java jobs first try the exact dependency cache. If a POM or cache-policy change
+makes that key unavailable, they restore an older Maven dependency seed for the
+same operating system and architecture. The path and archive compatibility must
+also match. This avoids discarding existing external dependencies whenever a PR
+adds an example POM. A fallback is not an exact hit: the main warmer still resolves
+the current dependency set before saving its new key. Maven resolves the versions
+requested by the current checkout; new dependencies still require network access.
+
+Only trusted-main warming saves dependency caches. PR consumers restore without
+saving, and every restore is followed by removal of `io/zooglass` artifacts so
+stale project builds cannot satisfy validation. A total cache miss remains a normal
+cold build, not a skipped check. Fallback restoration does not retry any tests.
+
 The trusted-main Maven warmer resolves external dependencies for the core and
 adapter reactors without building ZooGlass. A cold cache still requires Maven
 Central access. If Maven reports only recognised artifact-transfer HTTP 429, 502,

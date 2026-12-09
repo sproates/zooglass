@@ -29,6 +29,21 @@ runs:
           .github/actions/setup-maven/action.yml
           .github/ci/maven-cache.mjs
           .github/workflows/maven-cache.yml
+    # setup-java restores only exact keys. Keep its wrapper cache and trusted-main
+    # save policy, but reuse external dependencies when a PR changes a POM.
+    - name: Select a compatible dependency seed
+      if: steps.java.outputs.cache-hit != 'true' && steps.java.outputs.cache-primary-key != ''
+      id: seed
+      shell: bash
+      env:
+        MAVEN_CACHE_PRIMARY_KEY: ${{ steps.java.outputs.cache-primary-key }}
+      run: node "$GITHUB_WORKSPACE/.github/ci/maven-cache.mjs" --seed-prefix
+    - uses: actions/cache/restore@v5
+      if: steps.seed.outputs.prefix != ''
+      with:
+        path: .ci-maven/repository
+        key: ${{ steps.java.outputs.cache-primary-key }}
+        restore-keys: ${{ steps.seed.outputs.prefix }}
     - name: Select the CI repository and discard restored project artifacts
       shell: bash
       run: node "$GITHUB_WORKSPACE/.github/ci/maven-cache.mjs"

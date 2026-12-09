@@ -33,11 +33,18 @@ flowchart LR
   owner -->|strict control envelopes| control["runtime/ProgressControl.java + FactRetirement.java"]
   owner -->|detaches immutable results| values["runtime/EmbeddedValues.java"]
   values -->|public receipt and JSON envelope| results["embedded/PublicationReceipt.java + ProgressReceipt.java + FactRetirementReceipt.java + EmbeddedSnapshot.java"]
-  owner -->|owns and joins freshness worker| alarms["runtime/SystemAlarmScheduler.java"]
+  owner -->|lazily acquires and joins freshness worker| alarms["runtime/SystemAlarmScheduler.java"]
+  core -->|validates before installation under the same monitor| registration["runtime/ViewRegistration.java"]
   owner -->|atomic baseline and registration| subscriptions["runtime/EmbeddedSubscriptions.java"]
   subscriptions -->|projects matching updates| core
   subscriptions -->|implements bounded FIFO and terminal reasons| handle["embedded/EmbeddedSubscription.java"]
 ```
+
+`ViewRegistration` separates expected invalid/conflict outcomes from installation
+failures. The coordinator consumes its admission result without releasing its monitor.
+The owner's lazy alarm holder retains startup readiness and shutdown ownership even
+when the first timed view is added later. These are internal preparation boundaries;
+the embedded public API does not yet expose dynamic registration.
 
 The [embedded guide](../embedded/README.md) documents supported calls, failure
 handling and prepared-artifact checks. The explicit class allowlist preserves

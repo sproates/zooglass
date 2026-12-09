@@ -79,6 +79,7 @@ runtime.TargetOutcome
 runtime.TargetRecovery
 runtime.ViewCoordinator
 runtime.ViewRecovery
+runtime.ViewRegistration
 runtime.ViewStatus
 runtime.ViewTransitions
 strategy.contribution.ContributionSelectionStrategy

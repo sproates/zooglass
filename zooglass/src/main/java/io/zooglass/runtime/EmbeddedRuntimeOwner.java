@@ -14,10 +14,12 @@ import io.zooglass.embedded.SnapshotProjectionException;
 import io.zooglass.embedded.SubscriptionClosedException.Reason;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.function.Supplier;
 
 /** Internal bridge. All admission and state transitions use the coordinator monitor. */
 public final class EmbeddedRuntimeOwner implements AutoCloseable {
@@ -39,8 +41,8 @@ public final class EmbeddedRuntimeOwner implements AutoCloseable {
     public static EmbeddedRuntimeOwner open(String document, EmbeddedOptions options) {
         var configuration = EmbeddedProfile.validate(document, options);
         String database = options.database() == null ? "" : options.database().toString();
-        return open(configuration, database, ReceiptClock.SYSTEM,
-                configuration.tracksAge() ? new SystemAlarmScheduler() : null, options.maxSubscriptions());
+        return openLazy(configuration, database, ReceiptClock.SYSTEM,
+                SystemAlarmScheduler::new, options.maxSubscriptions());
     }
 
     static EmbeddedRuntimeOwner open(
@@ -50,17 +52,24 @@ public final class EmbeddedRuntimeOwner implements AutoCloseable {
 
     static EmbeddedRuntimeOwner open(RuntimeConfiguration configuration, String database,
             ReceiptClock clock, AlarmScheduler driver, int capacity) {
-        var alarms = driver == null ? null : new OwnedAlarms(driver);
+        return open(configuration, database, clock, new OwnedAlarms(driver), capacity);
+    }
+
+    static EmbeddedRuntimeOwner openLazy(RuntimeConfiguration configuration, String database,
+            ReceiptClock clock, Supplier<AlarmScheduler> factory, int capacity) {
+        return open(configuration, database, clock, new OwnedAlarms(factory), capacity);
+    }
+
+    private static EmbeddedRuntimeOwner open(RuntimeConfiguration configuration, String database,
+            ReceiptClock clock, OwnedAlarms alarms, int capacity) {
         try {
-            var coordinator = new ViewCoordinator(configuration, database, clock, null, () -> alarms);
+            var coordinator = new ViewCoordinator(configuration, database, clock, null, alarms::acquire);
             var owner = new EmbeddedRuntimeOwner(coordinator, alarms, capacity);
-            if (alarms != null) alarms.started.complete(owner);
+            alarms.started.complete(owner);
             return owner;
         } catch (RuntimeException | Error problem) {
-            if (alarms != null) {
-                alarms.started.complete(null);
-                alarms.finish(problem);
-            }
+            alarms.started.complete(null);
+            alarms.finish(problem);
             if (problem instanceof Error error) throw error;
             throw new RuntimeUnavailableException(problem);
         }
@@ -209,7 +218,7 @@ public final class EmbeddedRuntimeOwner implements AutoCloseable {
                 problem = cleanup;
             }
         }
-        if (alarms != null) problem = alarms.finish(problem);
+        problem = alarms.finish(problem);
         synchronized (coordinator) {
             state = State.CLOSED;
             if (problem != null) {
@@ -219,14 +228,31 @@ public final class EmbeddedRuntimeOwner implements AutoCloseable {
         }
     }
 
-    /** A recovered deadline may fire while ViewCoordinator is still being constructed. */
+    /**
+     * Acquired under the coordinator monitor (or during construction), joined outside it.
+     * A recovered deadline may fire before the owner is ready; later registration uses
+     * the same ownership and failure-reporting path without creating an idle worker.
+     */
     private static final class OwnedAlarms implements AlarmScheduler {
-        private final AlarmScheduler driver;
+        private final Supplier<AlarmScheduler> factory;
+        private AlarmScheduler driver;
         private final CompletableFuture<EmbeddedRuntimeOwner> started = new CompletableFuture<>();
         private boolean stopped;
 
         OwnedAlarms(AlarmScheduler driver) {
             this.driver = driver;
+            // Injected drivers are already owned, even when an untimed configuration never uses them.
+            this.factory = () -> driver;
+        }
+
+        OwnedAlarms(Supplier<AlarmScheduler> factory) {
+            this.factory = Objects.requireNonNull(factory);
+        }
+
+        AlarmScheduler acquire() {
+            if (stopped) throw new IllegalStateException("Alarm ownership is closed");
+            if (driver == null) driver = Objects.requireNonNull(factory.get());
+            return this;
         }
 
         @Override
@@ -241,7 +267,7 @@ public final class EmbeddedRuntimeOwner implements AutoCloseable {
         public void close() {
             if (!stopped) {
                 stopped = true;
-                driver.close();
+                if (driver != null) driver.close();
             }
         }
 
@@ -252,6 +278,7 @@ public final class EmbeddedRuntimeOwner implements AutoCloseable {
             } catch (RuntimeException | Error problem) {
                 primary = combine(primary, problem);
             }
+            if (driver == null) return primary;
             long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
             boolean interrupted = false;
             try {

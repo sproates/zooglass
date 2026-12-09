@@ -19,36 +19,38 @@ The published tags currently identify embedded releases, from `embedded-v0.1.0`
 to `embedded-v0.1.3`. There is no equivalent standalone release tag series. Calling
 the service “0.1.3” would therefore imply a packaging contract we have not established.
 
-Initially use documentation editions named after embedded releases. Each edition
-states “Embedded 0.1.3; service source revision 44dfe50…” and records the full source
-commit. The service guide explains how to build or obtain the service from that
-revision, with actual prerequisites and commands verified during delivery. Do not
-invent a released service download. Future standalone releases can have independent
-version identities in the same catalogue, without pretending their numbers match.
+Service and embedded releases have independent version numbers and schedules.
+Establish the [service release process](service-releases.md) before implementing
+the documentation catalogue. A shared runtime change is evaluated for both products,
+but neither release automatically increments or publishes the other.
 
-A committed catalogue records edition ID, release date, embedded coordinates,
-service revision, guide source revision, documentation revision, Javadoc download
-URL and SHA-256, and the verified documentation bundle digest. The embedded release
-index supplies provenance; the website build must not resolve a moving `main` branch.
+A committed catalogue is keyed by product and version. It records release date,
+artifact identity and SHA-256, full source commit, guide source revision,
+documentation revision and verified documentation bundle digest. Embedded entries
+also record Maven coordinates and the published Javadoc URL/hash. Service entries
+record the GitHub release and executable JAR download. Builds resolve pinned inputs,
+never a moving `main` branch. Each product has its own latest-complete pointer.
 
-Backfill all four existing editions from their release source and published Javadoc
-artifacts. Newly written historical guides may explain old behaviour more clearly,
-but must be checked against that version. Identify this as retrospective documentation.
-Never copy the latest configuration or registration example into an older edition
-without checking it. Do not offer an edition as complete until both profiles have
-been audited; the rollout may preview 0.1.3 first, but the programme includes 0.1.0–0.1.2.
+Backfill embedded 0.1.0–0.1.3 from their release source and published Javadoc.
+Newly written historical guides must be checked against that version and identified
+as retrospective documentation. Service documentation starts with its first official
+release; do not invent historical service editions corresponding to embedded numbers.
+A product edition is complete when that product's guides and references are audited.
+Cross-product links identify the destination product and version explicitly.
 
 ## Reader experience
 
 Proposed routes:
 
 ```text
-/documentation/                         choose latest or a numbered edition
-/documentation/0.1.3/                    edition overview and profile choice
-/documentation/0.1.3/service/            standalone service guide
-/documentation/0.1.3/embedded/           embedded library guide
-/documentation/0.1.3/embedded/api/       hosted Javadoc
-/documentation/latest/                  resolve to the latest complete edition
+/documentation/                         choose Service or Embedded
+/documentation/service/                 latest and previous service releases
+/documentation/service/<version>/       service manual and download
+/documentation/service/latest/          latest complete service edition
+/documentation/embedded/                latest and previous library releases
+/documentation/embedded/0.1.3/           embedded guide
+/documentation/embedded/0.1.3/api/       hosted Javadoc
+/documentation/embedded/latest/         latest complete embedded edition
 ```
 
 A visible header shows the resolved version, service/embedded profile and version
@@ -151,7 +153,7 @@ No runtime dependency on GitHub or Maven Central is needed to browse published d
 1. Before release, prepare guides against the exact release source. Validate the
    configuration inventory, examples, cross-links and candidate Javadoc. Produce
    a complete preview and a manifest of inputs and hashes.
-2. Once the artifact is publicly available, fetch the published Javadoc JAR and
+2. For embedded releases, once the artifact is public, fetch its Javadoc JAR and
    check its hash against release evidence. A mismatch blocks documentation promotion.
    Extract with bounded size/count and reject absolute paths, traversal and symlinks.
 3. Build a versioned documentation bundle from pinned sources. Include provenance
@@ -178,8 +180,11 @@ traceable to the published JAR. API comment changes ship in a new library releas
 
 ## Delivery and acceptance
 
-1. **Catalogue and preview foundation:** verify historical release inputs and
-   service mappings; implement version routing, profile navigation, header and
+0. **Service release foundation:** establish independent versioning, GitHub release
+   packaging and downloaded-artifact qualification before the catalogue. Prepare
+   the first candidate; public release waits for its matching documentation.
+1. **Catalogue and preview foundation:** verify embedded historical inputs and
+   the first service candidate; implement version routing, profile navigation, header and
    Javadoc import using 0.1.3. Preview includes real content, not empty page shells.
 2. **Complete current edition:** write the service and embedded manuals and the
    configuration coverage inventory. Independently review technical accuracy and
@@ -202,5 +207,5 @@ checks, not a second full runtime qualification campaign.
 
 The remaining implementation decisions are the renderer, exact export schema and
 hosting activation mechanism. These need a small technical spike within the first
-increment. This design does not introduce standalone binary release numbering or
-promise maintenance support for historical versions.
+increment. Independent service numbering is defined in the companion release design. Neither
+design promises maintenance support for every historical version.

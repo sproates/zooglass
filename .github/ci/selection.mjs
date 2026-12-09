@@ -1,3 +1,5 @@
+import { isReleaseRecord } from "./release-records.mjs";
+
 // Baseline change-to-check map. Unknown code selects all suites.
 export const suites = [
   "java",
@@ -51,7 +53,7 @@ export function selectChecks(paths, { forceFull = false } = {}) {
     reasons.push(`${path}: ${names.join(", ")}`);
   };
   for (const path of paths) {
-    if (isDocumentation(path)) continue;
+    if (isDocumentation(path) || isReleaseRecord(path)) continue;
     if (/^adapters\/rabbitmq\/qualification\//.test(path)) {
       add(["rabbitmq"], path);
     } else if (/^adapters\/rabbitmq\//.test(path)) {

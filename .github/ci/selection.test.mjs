@@ -563,3 +563,32 @@ test("mixed-source walkthrough checks use both prepared adapters, profiles and b
     assert.ok(before >= 0 && check > before, prerequisite);
   }
 });
+
+test("release evidence indexes use focused checks without runtime suites", () => {
+  assert.deepEqual(
+    selected(["zooglass/embedded/releases/0.1.2.json", "README.md"]),
+    [],
+  );
+  assert.deepEqual(
+    selected([
+      "zooglass/embedded/releases/0.1.2.json",
+      "zooglass/src/test/java/io/zooglass/Test.java",
+    ]),
+    ["java"],
+  );
+  for (const path of [
+    "zooglass/embedded/releases/config.json",
+    "zooglass/embedded/releases/0.1.2/script.js",
+    "zooglass/embedded/release.py",
+    "zooglass/src/main/resources/views.json",
+  ])
+    assert.deepEqual(selected([path]), suites, path);
+  assert.ok(
+    suites.every(
+      (name) =>
+        selectChecks(["zooglass/embedded/releases/0.1.2.json"], {
+          forceFull: true,
+        })[name],
+    ),
+  );
+});

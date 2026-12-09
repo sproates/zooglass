@@ -26,6 +26,7 @@ class CentralClientTest(unittest.TestCase):
         self.assertEqual("POST", method)
         self.assertEqual("https://central.sonatype.com/api/v1/publisher/upload?name=embedded-0.1.0-sha256&publishingType=USER_MANAGED", url)
         self.assertEqual("Bearer " + TOKEN, headers["Authorization"])
+        self.assertEqual("ZooGlass-release", headers["User-Agent"])
         boundary = headers["Content-Type"].split("boundary=")[1].encode()
         self.assertEqual(b'--' + boundary + b'\r\nContent-Disposition: form-data; name="bundle"; filename="bundle.zip"\r\n'
                          b'Content-Type: application/octet-stream\r\n\r\nZIP-PAYLOAD\r\n--' + boundary + b'--\r\n', body)
@@ -55,17 +56,21 @@ class CentralClientTest(unittest.TestCase):
         self.client.publish(ID)
         self.client.drop(ID)
         self.assertEqual(["POST", "DELETE"], [call.args[0] for call in self.transport.call_args_list])
+        self.assertTrue(all(call.args[2]["User-Agent"] == "ZooGlass-release"
+                            for call in self.transport.call_args_list))
         self.assertTrue(all(call.args[1] == "https://central.sonatype.com/api/v1/publisher/deployment/" + ID
                             for call in self.transport.call_args_list))
 
     def test_staged_download_is_deployment_specific_public_download_never_reads_credentials(self):
         self.assertEqual(b"artifact", self.client.download_staged(ID, PATH))
         self.assertEqual(staged_repository_url(ID) + "/" + PATH, self.transport.call_args.args[1])
+        self.assertEqual("ZooGlass-release", self.transport.call_args.args[2]["User-Agent"])
         self.assertEqual("Bearer " + TOKEN, self.transport.call_args.args[2]["Authorization"])
         with patch.dict("os.environ", {"ZOOGLASS_CENTRAL_TOKEN": "invalid\nsecret"}):
             self.assertEqual(b"artifact", self.client.download_public(PATH))
         self.assertEqual(PUBLIC_REPOSITORY + "/" + PATH, self.transport.call_args.args[1])
         self.assertNotIn("Authorization", self.transport.call_args.args[2])
+        self.assertEqual("ZooGlass-release", self.transport.call_args.args[2]["User-Agent"])
 
     def test_unsafe_inputs_fail_before_network(self):
         for value in ("", "../id", ID.upper(), "https://other/", ID + "?token=secret"):
@@ -127,6 +132,26 @@ class CentralClientTest(unittest.TestCase):
         with self.assertRaisesRegex(CentralError, "oversized"):
             self.client.status(ID)
         self.assertEqual(MAX_ARTIFACT, 128 * 1024 * 1024)
+
+    def test_status_identifies_release_client_at_https_boundary(self):
+        response = Mock()
+        connection = Mock()
+        connection.getresponse.return_value = response
+
+        def receive(method, path, *, body, headers):
+            # Central rejected requests without client identification before authentication.
+            identified = headers.get("User-Agent") == "ZooGlass-release"
+            response.status = 200 if identified else 403
+            response.read.return_value = json.dumps({
+                "deploymentId": ID, "deploymentState": "PUBLISHED"
+            }).encode() if identified else b"<html>Forbidden</html>"
+
+        connection.request.side_effect = receive
+        with patch("central.http.client.HTTPSConnection", return_value=connection):
+            self.assertEqual("PUBLISHED", CentralClient().status(ID)["deploymentState"])
+        connection.request.assert_called_once()
+        self.assertEqual("Bearer " + TOKEN, connection.request.call_args.kwargs["headers"]["Authorization"])
+        connection.close.assert_called_once()
 
     def test_production_transport_never_follows_redirect_and_bounds_response(self):
         response = Mock(status=302)

@@ -72,6 +72,12 @@ Only after staging approval, provide a Central user token through
 a colon and token password. Supply it through your local secret manager/environment;
 do not put it in shell command arguments, Git, screenshots or retained logs.
 
+The HTTP client identifies itself as `ZooGlass-release` on publisher and download
+requests. Central can reject requests without a User-Agent before authentication;
+a 403 alone does not establish that a token is invalid. Transport-only tooling
+updates can send an existing verified bundle without rebuilding or changing its
+recorded source. Record the tooling commit separately from the candidate commit.
+
 Use one persistent, new journal directory for this bundle. Retain it across retries.
 The common arguments are repeated here so the approval boundary is visible:
 

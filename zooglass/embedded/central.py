@@ -82,6 +82,7 @@ class CentralClient:
                  expected=200, limit=MAX_STATUS, mutation=False):
         request_headers = dict(headers or {})
         request_headers["Accept-Encoding"] = "identity"
+        request_headers["User-Agent"] = "ZooGlass-release"
         if authenticated:
             request_headers["Authorization"] = self._authorization()
         try:

@@ -1,8 +1,8 @@
 # Publish the reviewed embedded library
 
 This procedure promotes a fixed signed candidate. It does not rebuild the library.
-[Embedded 0.1.0](https://github.com/sproates/zooglass/releases/tag/embedded-v0.1.0) is published to Central as
-`io.zooglass:zooglass-embedded:0.1.0`; its [release notes](release-notes-0.1.0.md)
+[Embedded 0.1.1](https://github.com/sproates/zooglass/releases/tag/embedded-v0.1.1) is published to Central as
+`io.zooglass:zooglass-embedded:0.1.1`; its [release notes](release-notes-0.1.1.md)
 record the qualification and approved staging exception. Publisher readiness, staging
 and publication need separate approval for each release.
 

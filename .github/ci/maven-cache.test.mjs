@@ -10,7 +10,12 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { configure, warm, transientTransfers } from "./maven-cache.mjs";
+import {
+  configure,
+  warm,
+  transientTransfers,
+  seedPrefix,
+} from "./maven-cache.mjs";
 
 const file = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 
@@ -378,4 +383,56 @@ test("a later reactor retry does not rerun successful stages", () => {
     assert.equal(calls.length, 4);
     assert.deepEqual(calls[failedStage + 1], [...calls[failedStage], "-U"]);
   }
+});
+
+test("a changed dependency key can restore an existing external seed without saving PR artifacts", () => {
+  const action = file("../actions/setup-maven/action.yml");
+  assert.match(action, /uses: actions\/cache\/restore@v5/);
+  assert.match(action, /key: \$\{\{ steps.java.outputs.cache-primary-key \}\}/);
+  assert.match(action, /restore-keys: \$\{\{ steps.seed.outputs.prefix \}\}/);
+  assert.doesNotMatch(action, /uses: actions\/cache(?:\/save)?@/);
+  assert.match(action, /steps.java.outputs.cache-hit != 'true'/);
+  assert.ok(
+    action.indexOf("actions/cache/restore@v5") <
+      action.indexOf("discard restored project artifacts"),
+  );
+  assert.match(action, /value: \$\{\{ steps.java.outputs.cache-hit \}\}/);
+});
+
+test("changed POM hashes reuse only the same platform's Maven seed", () => {
+  for (const platform of [
+    "Linux-x64",
+    "Linux-arm64",
+    "macOS-arm64",
+    "Windows-x64",
+  ]) {
+    const base = `setup-java-${platform}-maven-`;
+    assert.equal(seedPrefix(base + "a".repeat(64)), base);
+    assert.equal(seedPrefix(base + "b".repeat(64)), base);
+  }
+  for (const key of [
+    "",
+    "setup-java-Linux-x64-gradle-" + "a".repeat(64),
+    "setup-java-Linux-x64-maven-wrapper-" + "a".repeat(64),
+    "setup-java-Linux-x64-maven-short",
+    "setup-java-unknown-x64-maven-" + "a".repeat(64),
+  ]) {
+    assert.throws(() => seedPrefix(key), /Unrecognised/);
+  }
+});
+
+test("a complete cache miss still configures a fresh build repository", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "maven-cold-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const repository = configure({
+    GITHUB_ACTIONS: "true",
+    GITHUB_WORKSPACE: root,
+    GITHUB_ENV: join(root, "environment"),
+  });
+  assert.equal(repository, join(root, ".ci-maven/repository"));
+  assert.match(
+    readFileSync(join(root, "environment"), "utf8"),
+    /-Dmaven.repo.local=/,
+  );
+  assert.equal(existsSync(repository), false);
 });

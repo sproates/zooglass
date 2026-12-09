@@ -19,38 +19,44 @@ The published tags currently identify embedded releases, from `embedded-v0.1.0`
 to `embedded-v0.1.3`. There is no equivalent standalone release tag series. Calling
 the service “0.1.3” would therefore imply a packaging contract we have not established.
 
-Service and embedded releases have independent version numbers and schedules.
-Establish the [service release process](service-releases.md) before implementing
-the documentation catalogue. A shared runtime change is evaluated for both products,
-but neither release automatically increments or publishes the other.
+New releases use one ZooGlass version and source commit for both the service and
+embedded library, following the [coordinated release process](service-releases.md).
+Establish that release machinery before implementing the documentation catalogue.
+The first combined version is provisionally 0.1.4, subject to compatibility review.
 
-A committed catalogue is keyed by product and version. It records release date,
-artifact identity and SHA-256, full source commit, guide source revision,
-documentation revision and verified documentation bundle digest. Embedded entries
-also record Maven coordinates and the published Javadoc URL/hash. Service entries
-record the GitHub release and executable JAR download. Builds resolve pinned inputs,
-never a moving `main` branch. Each product has its own latest-complete pointer.
+A committed catalogue is keyed by release version. It records release date, available
+distributions, artifact identities and SHA-256, common source commit, guide source
+revision, documentation revision and documentation content bundle digest. Embedded
+metadata includes Maven coordinates and the published Javadoc URL/hash; service
+metadata includes the GitHub executable JAR download. Builds resolve pinned inputs,
+never a moving `main` branch. One latest-complete pointer selects the combined edition.
 
-Backfill embedded 0.1.0–0.1.3 from their release source and published Javadoc.
-Newly written historical guides must be checked against that version and identified
-as retrospective documentation. Service documentation starts with its first official
-release; do not invent historical service editions corresponding to embedded numbers.
-A product edition is complete when that product's guides and references are audited.
-Cross-product links identify the destination product and version explicitly.
+Backfill embedded 0.1.0–0.1.3 from their release source and published Javadoc. Mark
+these editions embedded-only. Newly written historical guides must be checked against
+that version and identified as retrospective documentation. Service documentation
+starts at the first combined release; historical editions explain that no service
+release exists and offer an explicitly labelled link to the current service guide.
+Do not silently switch versions or invent historical service artifacts.
+
+A combined edition is complete only when both sections and references are audited.
+Historical embedded-only editions are complete when their embedded material is
+audited. Before the first combined edition is ready, the overview can show these
+historical editions and label the latest embedded-only edition clearly; it must not
+present it as a completed combined release. First-launch preview includes the first
+combined edition before any new official latest promotion.
 
 ## Reader experience
 
 Proposed routes:
 
 ```text
-/documentation/                         choose Service or Embedded
-/documentation/service/                 latest and previous service releases
-/documentation/service/<version>/       service manual and download
-/documentation/service/latest/          latest complete service edition
-/documentation/embedded/                latest and previous library releases
-/documentation/embedded/0.1.3/           embedded guide
-/documentation/embedded/0.1.3/api/       hosted Javadoc
-/documentation/embedded/latest/         latest complete embedded edition
+/documentation/                         choose latest or a numbered release
+/documentation/0.1.4/                    edition overview and distribution choice
+/documentation/0.1.4/service/            service manual and download
+/documentation/0.1.4/embedded/           embedded guide
+/documentation/0.1.4/embedded/api/       hosted Javadoc
+/documentation/latest/                  latest complete combined edition
+/documentation/0.1.3/                    historical embedded-only edition
 ```
 
 A visible header shows the resolved version, service/embedded profile and version
@@ -83,7 +89,7 @@ Do not add third-party analytics from javadoc.io.
 
 An edition preserves its technical content, examples, original Javadoc artifact and
 source provenance. Its content bundle hash identifies those inputs. The website
-navigation is generated separately from the current product/version catalogue.
+navigation is generated separately from the current release catalogue.
 When a release is added, rebuild the lightweight navigation and status labels on
 older guide and API pages so readers can immediately select it. Render those controls
 as ordinary HTML links, including the no-JavaScript path; do not require a remote
@@ -177,7 +183,7 @@ No runtime dependency on GitHub or Maven Central is needed to browse published d
 1. Before release, prepare guides against the exact release source. Validate the
    configuration inventory, examples, cross-links and candidate Javadoc. Produce
    a complete preview and a manifest of inputs and hashes.
-2. For embedded releases, once the artifact is public, fetch its Javadoc JAR and
+2. Once the library artifact is public, fetch its Javadoc JAR and
    check its hash against release evidence. A mismatch blocks documentation promotion.
    Extract with bounded size/count and reject absolute paths, traversal and symlinks.
 3. Build a versioned documentation bundle from pinned sources. Include provenance
@@ -187,12 +193,14 @@ No runtime dependency on GitHub or Maven Central is needed to browse published d
    navigation on every edition. Publishing
    follows the site's normal authorisation process; a release request does not
    silently bypass preview requirements.
-5. Verify deployed numbered pages, API deep links and hashes before updating latest.
-   Record website revision and deployed edition in the release closeout evidence.
+5. Verify deployed numbered pages, API deep links and hashes. Advance latest only
+   after both public distributions also pass the combined release gate. Follow the
+   companion release design's ordered, resumable website/GitHub pointer promotion.
+   Record website revision and deployed edition in release closeout evidence.
 
 Make these steps a scripted, resumable release operation, not a checklist of manual
 copying. A failed website build does not require republishing the Maven artifact.
-Keep the release marked “artifact published; documentation pending”, leave latest
+Keep partial publication recorded per distribution and documentation stage; leave latest
 on the preceding complete edition, fix the fault and retry only the documentation
 stage. Stage and activate the site atomically; test this against the actual hosting
 workflow before claiming atomic publication. Rollback restores the prior catalogue
@@ -205,16 +213,16 @@ traceable to the published JAR. API comment changes ship in a new library releas
 
 ## Delivery and acceptance
 
-0. **Service release foundation:** establish independent versioning, GitHub release
+0. **Coordinated release foundation:** establish shared versioning, GitHub release
    packaging and downloaded-artifact qualification before the catalogue. Prepare
    the first candidate; public release waits for its matching documentation.
 1. **Catalogue and preview foundation:** verify embedded historical inputs and
-   the first service candidate; implement version routing, profile navigation, header and
-   Javadoc import using 0.1.3. Preview includes real content, not empty page shells.
+   the first combined candidate; implement version routing, profile navigation, header and
+   Javadoc import using published 0.1.3 and the combined candidate. Preview includes real content, not empty page shells.
 2. **Complete current edition:** write the service and embedded manuals and the
    configuration coverage inventory. Independently review technical accuracy and
    have a fresh reader follow both first-success paths and browser examples.
-3. **Historical editions:** audit and publish prepared previews for 0.1.0–0.1.2,
+3. **Historical editions:** audit and publish prepared previews for embedded-only 0.1.0–0.1.3,
    with historical APIs/configuration checked and unavailable-topic switching tested.
 4. **Release integration and publication:** automate export, validation, resume,
    website promotion and closeout. Exercise missing/mismatched artifacts, interrupted
@@ -233,5 +241,5 @@ checks, not a second full runtime qualification campaign.
 
 The remaining implementation decisions are the renderer, exact export schema and
 hosting activation mechanism. These need a small technical spike within the first
-increment. Independent service numbering is defined in the companion release design. Neither
+increment. Shared release numbering is defined in the companion release design. Neither
 design promises maintenance support for every historical version.

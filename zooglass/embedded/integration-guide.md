@@ -138,9 +138,8 @@ application's own crash, checkpoint and operational tests.
 
 ## Register a view after startup
 
-**Development API:** `registerView` is available in this source checkout, not in the
-published 0.1.2 library. Use an explicitly prepared development artifact to try it.
-The released examples above continue to use the released API.
+`registerView` is available from embedded 0.1.3. It adds a view while the
+existing runtime continues to own its state.
 
 Submit one expanded view object over sources already configured at startup:
 
@@ -176,9 +175,11 @@ transaction.
 Registration holds the runtime monitor and SQLite may validate retained state. Treat
 it as an occasional configuration operation, with application-owned catalogue limits.
 The [registration design](../../docs/design/embedded-view-registration.md) defines
-recovery, concurrency and the remaining qualification scope.
+recovery and concurrency; the [qualification record](registration-qualification.md)
+describes the checked cases and measured costs.
 
 
 The [registration walkthrough](../../examples/embedded-registration/README.md)
 executes this pending-intent recovery in two separate Java processes. Its own Maven
-project is compiled during explicit preparation; verification never builds it.
+project can compile against the released library using the documented version
+override. Contributor preparation and verification remain separate commands.

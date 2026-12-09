@@ -89,8 +89,11 @@ class Publication:
             raise ValueError("Portal deployment identity does not match this signed bundle")
         coordinates = self.manifest["coordinates"]
         purl = "pkg:maven/" + coordinates["groupId"] + "/" + coordinates["artifactId"] + "@" + coordinates["version"]
-        # Pending/failed validation may not have discovered coordinates yet.
-        if result.get("purls") is not None and result["purls"] != [purl]:
+        # Central can clear coordinates after promotion. Keep the observed empty
+        # list, while still rejecting any explicit coordinates for another release.
+        purls = result.get("purls")
+        cleared_after_promotion = purls == [] and result["deploymentState"] in {"PUBLISHING", "PUBLISHED"}
+        if purls is not None and purls != [purl] and not cleared_after_promotion:
             raise ValueError("Portal deployment coordinates do not match this release")
         _write_new(self.journal / ("status-" + uuid4().hex + ".json"), result)
         return result

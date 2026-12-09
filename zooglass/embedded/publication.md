@@ -93,6 +93,12 @@ arguments with `status` until the deployment is `VALIDATED`; stop on `FAILED`.
 Status polling does not repeat the upload. Download verification always names this
 specific deployment, never the aggregate validated-deployments endpoint.
 
+Central may return an empty `purls` list in `PUBLISHING` or `PUBLISHED` status.
+The publisher retains that response after checking the deployment ID and name;
+wrong nonempty coordinates still fail. Empty coordinates do not permit promotion
+from `VALIDATED`. Status alone does not verify released bytes: the signed-bundle
+comparison and public downloaded-consumer checks remain required.
+
 ```sh
 python3 embedded/prepare_remote_consumer.py --candidate "$candidate" \
   --bundle "$bundle" --bundle-manifest-sha256 "$manifest_sha" \

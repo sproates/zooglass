@@ -12,7 +12,6 @@ import {
   classpath,
   execute,
   java,
-  port,
   root,
   startBroker,
 } from "./kafka-support.js";
@@ -111,8 +110,8 @@ export async function orderExample(t: TestContext) {
     await rm(directory, { recursive: true, force: true });
   });
   const bootstrap = await startBroker(t),
-    authority = await protectedAuthority(t),
-    operatorPort = await port();
+    authority = await protectedAuthority(t);
+  let operatorPort = 0;
   const group = "orders-example-" + Date.now();
   const fixture = (topic: string, command: string, args: string[] = []) =>
     java("BrokerFixture", [bootstrap, command, topic, group, ...args]);
@@ -143,6 +142,9 @@ export async function orderExample(t: TestContext) {
   async function start() {
     assert.equal(service, undefined);
     service = await startZooGlassSession(options);
+    operatorPort = Number(new URL(service.operatorBaseUrl!).port);
+    // Restarts preserve the adapter origin selected by the initial live listener.
+    options.protectedAccess!.operatorPort = operatorPort;
   }
   async function stop() {
     assert.ok(service);

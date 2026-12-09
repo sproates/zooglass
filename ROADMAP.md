@@ -234,5 +234,7 @@ checks full service/runtime reproducibility alongside existing embedded checks.
 The service ZIP adds runnable memory/SQLite examples, operating instructions and
 third-party texts with pinned provenance. Its
 [preparation guide](zooglass/releases/README.md) identifies remaining signing and
-release qualification work. Public release, website documentation and
+release qualification work. Local qualification binds service example/startup checks
+to compatibility with published embedded 0.1.3; other release gates remain explicit.
+Public release, website documentation and
 latest promotion remain pending; no combined release is available yet.

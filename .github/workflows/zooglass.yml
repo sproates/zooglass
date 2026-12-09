@@ -30,12 +30,20 @@ jobs:
         run: |
           python3 releases/test_candidate.py
           python3 releases/test_distribution.py
+          python3 releases/test_qualification.py
       - name: Prepare unsigned coordinated candidates from two clean builds
         run: python3 releases/prepare_candidate.py --version 0.1.4 --output embedded/target/release-candidate --seed "$GITHUB_WORKSPACE/.ci-maven/repository"
-      - name: Verify prepared service distribution and examples outside checkout
-        env:
-          ZOOGLASS_COMBINED_CANDIDATE: embedded/target/release-candidate
-        run: python3 releases/test_prepared.py
+      - name: Restore pinned published compatibility baseline
+        uses: actions/cache@v4
+        with:
+          path: zooglass/target/published-baselines
+          key: published-baseline-0.1.3-1e0cfef3cc072ebca2f74db0ad3a4b9b777a07dcb95779a57335b2f39fb5f73f
+      - name: Prepare compatibility against the published library
+        run: python3 releases/prepare_qualification.py --candidate embedded/target/release-candidate --output target/published-compatibility --reference target/published-compatibility-reference.json --baseline-cache target/published-baselines
+      - name: Qualify service and published embedded compatibility
+        run: |
+          prepared_sha=$(python3 -c 'import json; print(json.load(open("target/published-compatibility-reference.json"))["preparedManifestSha256"])')
+          python3 releases/qualification.py --candidate embedded/target/release-candidate --prepared target/published-compatibility --prepared-sha256 "$prepared_sha" --output target/local-release-qualification
       - name: Verify unsigned embedded candidate and retained consumers
         env:
           ZOOGLASS_RELEASE_VERSION: 0.1.4
@@ -99,6 +107,8 @@ jobs:
             zooglass/embedded/target/release-candidate/combined/manifest.json
             zooglass/embedded/target/release-candidate/distribution/zooglass-0.1.4-distribution.json
             zooglass/embedded/target/release-candidate/distribution/SHA256SUMS
+            zooglass/target/published-compatibility-reference.json
+            zooglass/target/local-release-qualification/
             zooglass/embedded/target/release-candidate/first/manifest.json
             zooglass/embedded/target/release-candidate/second/manifest.json
             zooglass/target/site/jacoco/

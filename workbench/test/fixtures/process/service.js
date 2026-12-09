@@ -47,3 +47,26 @@ server.listen(port, "127.0.0.1", () => {
     .slice("-DPORTFILE=".length);
   writeFileSync(file, String(server.address().port));
 });
+
+const protectedSettings = JSON.parse(
+  process.env.SPRING_APPLICATION_JSON ?? "{}",
+);
+if (protectedSettings["zooglass.access.operator-port"] !== undefined) {
+  const operator = createServer((request, response) => {
+    response.statusCode =
+      request.headers.authorization ===
+      `Bearer ${protectedSettings["zooglass.access.operator-token"]}`
+        ? 200
+        : 401;
+    response.end("{}");
+  });
+  operator.listen(
+    protectedSettings["zooglass.access.operator-port"],
+    "127.0.0.1",
+    () => {
+      const line = `Tomcat started on ports ${server.address().port} (https), ${operator.address().port} (http) with context path '/'\n`;
+      process.stdout.write(line.slice(0, 31));
+      setTimeout(() => process.stdout.write(line.slice(31)), 10);
+    },
+  );
+}

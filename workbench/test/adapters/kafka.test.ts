@@ -15,7 +15,6 @@ import {
   root,
   classpath,
   bearer,
-  port,
   java,
   rows,
   startBroker,
@@ -63,7 +62,7 @@ test(
     const metadata = JSON.parse((await broker("create")).stdout);
     await broker("populate");
     const authority = await protectedAuthority(t);
-    const operatorPort = await port();
+    let operatorPort = 0;
     const service = await startZooGlassSession({
       configuration: {
         contractVersion: 2,
@@ -112,6 +111,7 @@ test(
         operatorToken: bearer,
       },
     });
+    operatorPort = Number(new URL(service.operatorBaseUrl!).port);
     t.after(() => service.close());
     const relay = new WebSocketServer({ host: "127.0.0.1", port: 0 });
     await once(relay, "listening");

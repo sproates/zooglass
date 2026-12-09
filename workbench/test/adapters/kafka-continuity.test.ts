@@ -8,7 +8,6 @@ import {
   bearer,
   execute,
   java,
-  port,
   root,
   rows,
   startBroker,
@@ -69,7 +68,7 @@ test(
           java("BrokerFixture", [bootstrap, command, topic, group, ...args]);
         const metadata = JSON.parse((await fixture("create")).stdout);
         await fixture(mode === "partition-move" ? "populate-one" : "populate");
-        const operatorPort = await port();
+        let operatorPort = 0;
         const service = await startZooGlassSession({
           configuration: {
             contractVersion: 2,
@@ -105,6 +104,7 @@ test(
             operatorToken: bearer,
           },
         });
+        operatorPort = Number(new URL(service.operatorBaseUrl!).port);
         sub.after(() => service.close());
         const relay = await recordingRelay(sub, operatorPort);
         const start = mode === "nonzero-start" ? 4 : 0;

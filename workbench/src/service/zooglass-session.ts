@@ -11,9 +11,12 @@ import {
 import type { RuntimeConfiguration } from "./runtime-contract.js";
 import { runtimeConfiguration } from "./runtime-configuration.js";
 import type { ScenarioSource, ScenarioView } from "../scenario/scenario.js";
+import { OperatorPortDiscovery } from "./operator-port.js";
 
 export interface ZooGlassSession {
   baseUrl: string;
+  /** Bound protected operator listener; absent for unprotected sessions. */
+  operatorBaseUrl?: string;
   processId?: number;
   /** Aborted on caller cancellation, shutdown, or unexpected service exit. */
   signal: AbortSignal;
@@ -324,9 +327,12 @@ export async function startZooGlassSession(
         resolve();
       });
     });
-    child.stdout?.on("data", (chunk: Buffer) =>
-      process.stdout.write(`[ZooGlass] ${chunk.toString()}`),
-    );
+    const operatorDiscovery = new OperatorPortDiscovery();
+    child.stdout?.on("data", (chunk: Buffer) => {
+      if (protectedAccess?.operatorPort === 0)
+        operatorDiscovery.accept(chunk.toString());
+      process.stdout.write(`[ZooGlass] ${chunk.toString()}`);
+    });
     child.stderr?.on("data", (chunk: Buffer) =>
       process.stderr.write(`[ZooGlass] ${chunk.toString()}`),
     );
@@ -348,9 +354,16 @@ export async function startZooGlassSession(
             ? `https://localhost:${port}`
             : `http://127.0.0.1:${port}`;
         }
-        const healthUrl = protectedAccess
-          ? `http://127.0.0.1:${protectedAccess.operatorPort}/actuator/health`
-          : `${baseUrl}/actuator/health`;
+        const operatorPort =
+          protectedAccess?.operatorPort === 0
+            ? operatorDiscovery.port
+            : protectedAccess?.operatorPort;
+        if (protectedAccess && operatorPort === undefined)
+          throw new Error("Waiting for ZooGlass to report its operator port.");
+        const operatorBaseUrl = protectedAccess
+          ? `http://127.0.0.1:${operatorPort}`
+          : undefined;
+        const healthUrl = `${operatorBaseUrl ?? baseUrl}/actuator/health`;
         const response = await fetch(healthUrl, {
           ...(protectedAccess
             ? {
@@ -364,7 +377,13 @@ export async function startZooGlassSession(
 
         if (response.ok) {
           signal.throwIfAborted();
-          return { baseUrl, signal, close, processId: startedChild.pid };
+          return {
+            baseUrl,
+            ...(operatorBaseUrl ? { operatorBaseUrl } : {}),
+            signal,
+            close,
+            processId: startedChild.pid,
+          };
         }
       } catch {
         signal.throwIfAborted();

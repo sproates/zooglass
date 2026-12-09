@@ -4,14 +4,7 @@ import { get } from "node:https";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
-import {
-  bearer,
-  execute,
-  java,
-  port,
-  root,
-  startBroker,
-} from "./kafka-support.js";
+import { bearer, execute, java, root, startBroker } from "./kafka-support.js";
 import { recordingRelay } from "./kafka-security-support.js";
 import { protectedAuthority } from "../browser/support/protected-authority.js";
 import {
@@ -74,7 +67,7 @@ test(
           java("BrokerFixture", [bootstrap, command, topic, group]);
         const metadata = JSON.parse((await fixture("create")).stdout);
         await fixture("populate");
-        const operatorPort = await port();
+        let operatorPort = 0;
         let service: ZooGlassSession | undefined;
         sub.after(async () => {
           await service?.close();
@@ -118,6 +111,7 @@ test(
               operatorToken,
             },
           });
+          operatorPort = Number(new URL(service.operatorBaseUrl!).port);
         }
         async function stop() {
           assert.ok(service);

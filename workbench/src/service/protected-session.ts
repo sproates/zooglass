@@ -8,6 +8,7 @@ export interface ProtectedSessionSettings {
   policyUrl: string;
   serviceToken: string;
   origin: string;
+  /** 0 lets the child allocate its listener; the session returns operatorBaseUrl. */
   operatorPort: number;
   operatorToken: string;
 }

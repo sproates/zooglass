@@ -19,6 +19,8 @@ PROGRESS_EXAMPLE = ROOT.parents[1] / "examples/embedded-progress"
 PROGRESS_MAIN = "example.EmbeddedProgress"
 FACT_EXAMPLE = ROOT.parents[1] / "examples/embedded-facts"
 FACT_MAIN = "example.EmbeddedFacts"
+REGISTRATION_EXAMPLE = ROOT.parents[1] / "examples/embedded-registration"
+REGISTRATION_MAIN = "example.EmbeddedRegistration"
 EXTERNAL = {
     "jackson-annotations-2.21.jar",
     "jackson-core-3.1.7.jar",
@@ -39,7 +41,8 @@ def probe_identity(directory):
             (PROGRESS_EXAMPLE, "progress", "progress-classes", ["configuration.json", "publications.json", "controls.json"]),
             (FACT_EXAMPLE, "facts", "facts-classes", ["configuration.json", "publications.json", "controls.json",
                                                     "capacity-configuration.json", "capacity-publications.json",
-                                                    "capacity-controls.json"])]:
+                                                    "capacity-controls.json"]),
+            (REGISTRATION_EXAMPLE, "registration", "registration-classes", [])]:
         for name in ["pom.xml", *fixtures]:
             hashes[prefix + "/" + name] = sha256((example / name).read_bytes()).hexdigest()
         for path in sorted((example / "src").rglob("*.java")):

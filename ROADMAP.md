@@ -210,9 +210,10 @@ is published to Maven Central as `io.zooglass:zooglass-embedded:0.1.2`. The
 the [maintainer publication procedure](zooglass/embedded/publication.md) covers future releases.
 
 
-## Planned embedded extension
+## Unreleased embedded extension
 
 [Dynamic view registration](docs/design/embedded-view-registration.md) was accepted in PR #305: add definitions against existing sources, with explicit conflict, retry,
-SQLite recovery and subscription behaviour. Preparation was delivered in PR #306; the public API implementation is under review.
-Final consumer/recovery qualification remains outstanding. This API is not included
-in embedded 0.1.2.
+SQLite recovery and subscription behaviour. Preparation was delivered in PR #306; the public API was delivered in PR #307.
+[Consumer/recovery qualification evidence](zooglass/embedded/registration-qualification.md)
+is recorded in PR #308. This API is not included in embedded 0.1.2; publication
+is a separate release step.

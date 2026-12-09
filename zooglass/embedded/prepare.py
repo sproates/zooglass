@@ -10,7 +10,7 @@ import subprocess
 import tempfile
 from archives import write_archive
 
-from artifact import EXAMPLE, PROGRESS_EXAMPLE, FACT_EXAMPLE, OUTPUT, ROOT, approved_entries, check_consumer, probe_identity
+from artifact import REGISTRATION_EXAMPLE, EXAMPLE, PROGRESS_EXAMPLE, FACT_EXAMPLE, OUTPUT, ROOT, approved_entries, check_consumer, probe_identity
 
 
 def prepare_consumer(stage, repository, version):
@@ -35,6 +35,7 @@ def prepare_consumer(stage, repository, version):
     prepare_example(stage, repository, wrapper, EXAMPLE, "example-classes", version)
     prepare_example(stage, repository, wrapper, PROGRESS_EXAMPLE, "progress-classes", version)
     prepare_example(stage, repository, wrapper, FACT_EXAMPLE, "facts-classes", version)
+    prepare_example(stage, repository, wrapper, REGISTRATION_EXAMPLE, "registration-classes", version)
     (stage / "probe.json").write_text(json.dumps(probe_identity(stage), indent=2), encoding="utf-8")
 
 

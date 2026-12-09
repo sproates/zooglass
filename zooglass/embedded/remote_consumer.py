@@ -27,7 +27,7 @@ def report_identity(bundle, deployment_id, phase):
     return {"format": 1, "status": "passed", "phase": phase,
             "repository": source_url(phase, deployment_id), "deploymentId": deployment_id,
             "bundleSha256": bundle["bundleSha256"], "candidateManifestSha256": candidate,
-            "payload": bundle["payload"], "consumerChecks": 10, "localFixture": False}
+            "payload": bundle["payload"], "consumerChecks": 11, "localFixture": False}
 
 
 def verify_remote_report(report_path, expected_sha256, bundle_manifest, deployment_id, phase):

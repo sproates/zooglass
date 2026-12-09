@@ -44,7 +44,7 @@ def toolchain():
             "zlib": zlib.ZLIB_RUNTIME_VERSION, "platform": platform.system() + "/" + platform.machine()}
 
 
-def build_one(checkout, destination, commit, version, seed, offline, tools):
+def build_one(checkout, destination, commit, version, seed, offline, tools, build_properties=()):
     # A local no-hardlink clone has neither ignored build outputs nor untracked source files.
     command(["git", "clone", "--quiet", "--no-hardlinks", "--no-checkout", REPOSITORY, checkout])
     command(["git", "checkout", "--quiet", "--detach", commit], cwd=checkout)
@@ -58,6 +58,7 @@ def build_one(checkout, destination, commit, version, seed, offline, tools):
     args = [wrapper, "--batch-mode", f"-Dmaven.repo.local={repository}"]
     if offline:
         args.append("--offline")
+    args.extend(build_properties)
     args.extend(["clean", "package", "-DskipTests"])
     command(args, cwd=component)
     # Generate provenance within the exact clean checkout after its successful build.

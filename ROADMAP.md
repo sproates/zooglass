@@ -218,3 +218,19 @@ SQLite recovery and subscription behaviour. Preparation was delivered in PR #306
 is recorded in PR #308. Embedded 0.1.3 publishes this API with verified public
 consumer and compatibility evidence. The [application walkthrough](examples/embedded-registration/README.md)
 shows registration and SQLite recovery using retained configuration and intent.
+
+
+## Coordinated releases and versioned documentation
+
+The [accepted release design](docs/design/service-releases.md) uses one version and
+source revision for the service and embedded library. GitHub will host service
+builds; Maven Central remains the library distribution. The
+[documentation design](docs/design/versioned-website-documentation.md) provides
+version selection, complete service and embedded guides, and locally hosted Javadoc.
+Historical 0.1.0–0.1.3 releases remain embedded-only.
+
+The first implementation increment prepares unsigned coordinated candidates and
+checks full service/runtime reproducibility alongside existing embedded checks.
+Its [preparation guide](zooglass/releases/README.md) identifies remaining release
+qualification and distribution work. Public release, website documentation and
+latest promotion remain pending; no combined release is available yet.

@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parent
 REPOSITORY = ROOT.parents[1]
 CANDIDATE = Path(os.environ.get("ZOOGLASS_RELEASE_CANDIDATE", ROOT / "target/release-candidate/first"))
 PAYLOAD = CANDIDATE / "payload"
-VERSION = "0.1.0"
+VERSION = os.environ.get("ZOOGLASS_RELEASE_VERSION", "0.1.0")
 STEM = "zooglass-embedded-" + VERSION
 NS = {"m": "http://maven.apache.org/POM/4.0.0"}
 

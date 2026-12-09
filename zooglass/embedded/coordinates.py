@@ -26,13 +26,23 @@ def artifact_name(version, classifier=None):
     return f"{NAME}-{version}" + (f"-{classifier}" if classifier else "") + ".jar"
 
 
+HISTORICAL_RELEASES = frozenset({"0.1.0", "0.1.1", "0.1.2", "0.1.3"})
+
+
+def release_tag(version):
+    validate_version(version)
+    if version.endswith("-SNAPSHOT"):
+        return "HEAD"
+    return ("embedded-v" if version in HISTORICAL_RELEASES else "v") + version
+
+
 def render_pom(version):
     validate_version(version)
     root = ET.parse(ROOT / "pom.xml").getroot()
     if root.findtext("m:groupId", namespaces=NS) != GROUP or root.findtext("m:artifactId", namespaces=NS) != NAME:
         raise ValueError("Unexpected embedded coordinates")
     root.find("m:version", NS).text = version
-    root.find("m:scm/m:tag", NS).text = "HEAD" if version.endswith("-SNAPSHOT") else "embedded-v" + version
+    root.find("m:scm/m:tag", NS).text = release_tag(version)
     data = ET.tostring(root, encoding="utf-8", xml_declaration=True) + b"\n"
     if b"${" in data:
         raise ValueError("Published POM contains unresolved properties")

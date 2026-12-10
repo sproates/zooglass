@@ -162,8 +162,10 @@ source cannot map to one entity, because that would merge independent sequence
 domains. A view resolver never changes publication/retry identity.
 
 Required contributions are presence checks, not business approval or a freshness
-threshold. An empty payload counts. Pending capacity counts entities with held
-candidates, and exceeding it rejects the publication atomically.
+threshold. An empty payload counts. Pending capacity counts waiting entities with retained candidates or fact state,
+including a fact-retirement floor before any create. Ordinary progress-only status
+consumes no pending slot. Exceeding capacity rejects the publication or control
+atomically.
 
 ### Field inputs and strategies
 

@@ -195,7 +195,7 @@
       ],
       "tag": null,
       "publishedAt": null,
-      "sourceCommit": "bfd6ec608fb86398fbca8e70b8a2b30ff2b3d53c",
+      "sourceCommit": "4c37cc30563a71e771474c00905246740a358a37",
       "coordinates": {
         "artifactId": "zooglass-embedded",
         "groupId": "io.zooglass",
@@ -204,11 +204,11 @@
       "artifacts": {
         "zooglass-embedded-0.1.4-javadoc.jar": {
           "path": "first/payload/zooglass-embedded-0.1.4-javadoc.jar",
-          "sha256": "0931224626deaa99c3a1eedc75d0c162c51383ff96489d6a23a90b35de161823"
+          "sha256": "f0816891c1d5fb3fda7e29c23d5e59addaac6e779f6442e99396b4da1283fcd3"
         },
         "zooglass-embedded-0.1.4-sources.jar": {
           "path": "first/payload/zooglass-embedded-0.1.4-sources.jar",
-          "sha256": "089b0b2cc25b3e250b30da8355721585392bf09d2c9d32c6777f15aca694a52f"
+          "sha256": "e17caef1ff9eae9b72e4dc03a9d00a26d820a833ef8f6cac0452bea6204fdfdd"
         },
         "zooglass-embedded-0.1.4.jar": {
           "path": "first/payload/zooglass-embedded-0.1.4.jar",
@@ -220,17 +220,17 @@
         },
         "zooglass-0.1.4.jar": {
           "path": "combined/zooglass-0.1.4.jar",
-          "sha256": "bd3c5f4baf8b931ea2940b598ebed59d23e0800ed2b91f00d6c3dca5c8bb47b8"
+          "sha256": "740ce09beb2266d465d80e38d1eff0af209d3a1273717aad9c8ecc1200be92b6"
         }
       },
       "evidence": {
         "candidate.json": {
           "path": "first/manifest.json",
-          "sha256": "a6055903dd52408e12692fe2cfddce6c636871123f05a119a66678bd87dd2aa7"
+          "sha256": "f129a2831b4e8ae3ea4e81977ba9ea8680a9871b45ef5c61ad0b4710bc96884c"
         },
         "combined.json": {
           "path": "combined/manifest.json",
-          "sha256": "14ecb1d5120e1ee2eac4524a499d1080dad62f15effdc1487a62881e63b49fee"
+          "sha256": "1c400593d508bda6bebf06bd6fa087fce20bd4f616a935c285c71c62641ec27d"
         }
       },
       "documentation": {

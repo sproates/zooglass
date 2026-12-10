@@ -1654,7 +1654,6 @@ artifacts; it never builds Java. Runtime JARs differ between arms while the harn
 and dependency JARs are shared. Raw evidence belongs in Release assets, with its
 manifest and checksum retained in Git.
 
-
 ## Release example checks
 
 `test/release/order-browser.test.ts` launches the real Order browser with an explicit

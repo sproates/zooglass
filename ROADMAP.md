@@ -1,6 +1,6 @@
 # ZooGlass roadmap
 
-Last reviewed: 9 December 2026.
+Last reviewed: 10 December 2026.
 
 We are building configurable ways to maintain useful live views when events
 arrive late, go missing, conflict or are corrected, and when services or clients
@@ -241,7 +241,12 @@ fixture-only recovery coordination checks interruption and latest-pointer orderi
 Selected operational qualification is delivered: protected access, PostgreSQL
 client interoperability and orderly HA handover against the extracted release JAR.
 Release-byte browser and mixed Kafka/RabbitMQ example admission is delivered.
-The fourteen-case HA candidate check is under review, completing the operational
-rows in the [finite coverage table](zooglass/releases/coverage.md) when accepted. Live publication adapters and manuals admission remain separate.
+The [finite coverage table](zooglass/releases/coverage.md) records candidate-bound
+HA fault admission and the separate publication gates.
+The [documentation catalogue and offline exporter](docs/publishing/README.md) are
+under review: four historical embedded releases have audited artifact provenance,
+and pinned preview bundles preserve guide sources and original Javadoc. Website
+rendering, complete manuals and historical content audits follow separately.
+Live publication adapters and manuals admission remain separate.
 Public release, website documentation and latest promotion remain pending; no
 combined release is available yet.

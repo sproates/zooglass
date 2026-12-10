@@ -1,6 +1,8 @@
 # Versioned website documentation
 
-Status: proposed, 9 December 2026. This design does not change the live website.
+Status: accepted in [PR #317](https://github.com/sproates/zooglass/pull/317),
+9 December 2026. The [catalogue/export foundation](../publishing/README.md) is being
+implemented. This design does not change the live website.
 
 ## Purpose
 

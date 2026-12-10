@@ -1,8 +1,24 @@
+import { fileURLToPath } from "node:url";
+import { execFileSync } from "node:child_process";
 import { checkReleaseRecords } from "./release-records.mjs";
 import { readFileSync, existsSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 const plan = JSON.parse(readFileSync("validation-plan.json", "utf8"));
 checkReleaseRecords(plan.paths);
+// Offline publishing contracts are small and run in the required selection job.
+execFileSync(
+  "python3",
+  [
+    "-m",
+    "unittest",
+    "discover",
+    "-s",
+    fileURLToPath(new URL("../../docs/publishing", import.meta.url)),
+    "-p",
+    "test_*.py",
+  ],
+  { stdio: "inherit" },
+);
 const errors = [];
 for (const path of plan.paths) {
   if (!path.endsWith(".md") || !existsSync(path)) continue;

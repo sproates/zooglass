@@ -11,7 +11,8 @@ For development PRs, use a whole segment in either branch name:
 | Example                      | Checks                                                      |
 | ---------------------------- | ----------------------------------------------------------- |
 | `feature/strategies`         | Normal checks for the changed files                         |
-| `feature/core-ci/strategies` | ZooGlass Java tests only, plus CI setup and document checks |
+| `feature/core-ci/strategies` | Documentation publisher Python/JSON (`docs/publishing/`) | Offline catalogue, preparation and export contracts in selection |
+| ZooGlass Java tests only, plus CI setup and document checks |
 | `feature/no-ci/strategies`   | None; the workflow appears as skipped and starts no runners |
 
 No configuration or policy PR is needed. If both shortcuts appear, `no-ci` wins.
@@ -50,6 +51,11 @@ It reads regular files only, bounded to 256 KiB. Deleted records are reviewed as
 This offline check does not download assets, verify signatures or prove publication;
 those remain release qualification steps. Other JSON and release tooling retain their
 normal conservative selection. An invalid index fails selection and blocks the gate.
+
+The required selection job always runs the small, offline documentation-publishing
+contracts. They use temporary fixtures and never download artifacts or build Java.
+Publisher-only changes do not select runtime suites; unknown executable types still
+use the full baseline.
 
 Mixed changes combine the required checks. The Actions selection summary shows
 what was selected and why. See [Testing](testing.md) for suite commands and coverage.

@@ -592,3 +592,19 @@ test("release evidence indexes use focused checks without runtime suites", () =>
     ),
   );
 });
+
+test("documentation publisher changes use required offline checks without runtime suites", () => {
+  assert.deepEqual(
+    selected([
+      "docs/publishing/export.py",
+      "docs/publishing/catalogue.json",
+      "docs/publishing/plans/0.1.3.json",
+    ]),
+    [],
+  );
+  assert.deepEqual(selected(["docs/publishing/unknown.sh"]), suites);
+  const script = readFileSync(new URL("./docs.mjs", import.meta.url), "utf8");
+  assert.match(script, /execFileSync\(\s*"python3"/);
+  assert.ok(script.includes('"../../docs/publishing"'));
+  assert.ok(script.includes('"test_*.py"'));
+});

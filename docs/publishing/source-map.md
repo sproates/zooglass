@@ -1,0 +1,21 @@
+# Documentation publishing source map
+
+Core owns pinned technical content and artifact provenance. The separate website
+repository owns layout, navigation, Markdown rendering and Javadoc presentation.
+
+```mermaid
+flowchart TD
+  catalogue["catalogue.json"] -->|edition identities and explicit incomplete status| schema["catalogue.py"]
+  prepare["prepare.py"] -->|validate selected edition| schema
+  prepare -->|explicit download or pinned local candidate| inputs["prepared evidence and original Javadoc"]
+  plans["plans/version.json"] -->|topic IDs, profiles and exact guide revision| export["export.py"]
+  export -->|offline revalidation| prepare
+  export -->|read only listed committed blobs| git["pinned Git source"]
+  export -->|deterministic preview content and file inventory| bundle["content.zip + retained SHA-256"]
+  bundle -->|future offline import| website["website renderer and version navigation"]
+```
+
+Preparation checks the release evidence chain and Javadoc inventory. Export never
+fetches dependencies or reads mutable guide files from the checkout. Bundle
+verification requires the independently retained archive hash and expected edition;
+it checks the exact content inventory and original Javadoc identity.

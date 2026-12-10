@@ -73,14 +73,22 @@ def run_checks(root, logs):
     root, logs = Path(root), Path(logs)
     verify(root / 'distribution', root / 'combined', root / 'first', root / 'second')
     candidate = json.loads((root / 'combined/manifest.json').read_text())
-    version = candidate['version']
+    results = run_archive_checks(root / 'distribution' / f"zooglass-{candidate['version']}-service.zip",
+                                 candidate['version'], logs)
+    verify(root / 'distribution', root / 'combined', root / 'first', root / 'second')
+    return results
+
+
+def run_archive_checks(archive_path, version, logs):
+    """Exercise a service archive whose authenticity the caller verifies before and after."""
+    logs = Path(logs)
     logs.mkdir(parents=True, exist_ok=True)
     results = []
     phase = 'extract'
     try:
         with tempfile.TemporaryDirectory() as temporary:
             destination = Path(temporary)
-            with ZipFile(root / 'distribution' / f'zooglass-{version}-service.zip') as archive:
+            with ZipFile(archive_path) as archive:
                 checked_entries(archive)
                 archive.extractall(destination)
             directory = destination / f'zooglass-{version}'
@@ -128,5 +136,4 @@ def run_checks(root, logs):
             results.append({'name': phase, 'status': 'passed'})
     except Exception as failure:
         raise RuntimeError(f'Local service check failed during {phase}: {failure}') from failure
-    verify(root / 'distribution', root / 'combined', root / 'first', root / 'second')
     return results

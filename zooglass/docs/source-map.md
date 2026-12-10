@@ -183,8 +183,9 @@ flowchart TD
 The package freezer consumes verified preparation and an existing signed Maven
 bundle. Offline verification preserves the distinction between local qualification
 and release readiness. Recovery coordination currently uses synthetic external
-observations. The admission/private-staging layer below uses actual evidence;
-public publication and deployment adapters remain separate work. Paths are relative to `zooglass/`.
+observations. The coordinated publication layer below uses actual evidence and
+concrete Central/GitHub adapters; website deployment remains separate work. Paths are
+relative to `zooglass/`.
 
 ```mermaid
 flowchart TD
@@ -1050,19 +1051,41 @@ flowchart TB
   gateway -->|fixed-host authenticated fetch| central["central.py"]
 ```
 
-## Coordinated admission and private staging
+## Coordinated admission and publication
 
-The admission layer verifies actual retained evidence before using the existing
-Central publisher. It does not replace report verification or release recovery
-with a generic coordinator.
+The admission layer verifies actual retained evidence before the concrete publication
+adapters run. Asset preparation preserves the signed package and documentation ZIP;
+the immutable index joins those bytes without future deployment state. GitHub draft
+verification gates Central promotion, and actual public Central evidence gates GitHub
+publication. Both GitHub mutations keep latest unchanged. Paths are relative to
+`zooglass/`; the website module lives in its separate repository.
 
 ```mermaid
 flowchart TD
-  cli["releases/central_publication.py"] -->|revalidate pinned request| admission["releases/admission.py"]
+  staging["releases/central_publication.py"] -->|revalidate pinned request| admission["releases/admission.py"]
   admission -->|verify signed combined bytes and local qualification| package["releases/signed_package.py"]
   admission -->|verify complete candidate reports| reports["releases/operational.py + example_qualification.py + ha_qualification.py"]
   admission -->|verify pinned documentation and receipt| website["website documentation/import_handoff.py"]
   admission -->|bind notes and reader review to this edition| review["pinned qualification record"]
-  cli -->|private staging and ambiguous-upload recovery| publication["embedded/publish.py"]
+  staging -->|private staging and ambiguous-upload recovery| publication["embedded/publish.py"]
+  cli["releases/coordinated_publication.py"] -->|reuse admission and journal| staging
+  cli -->|freeze or reverify exact asset index| assets["releases/release_assets.py"]
+  assets -->|recheck original signed bytes| package
+  cli -->|draft assets and publication without latest| github["releases/github_publication.py"]
+  github -->|durable intents and fresh remote byte checks| api["releases/github_client.py"]
+  cli -->|fresh draft plus staged consumer gate| publication
   publication -->|existing bounded API transport| central["embedded/central.py"]
+  cli -->|require actual public Central report| consumer["embedded/remote_consumer.py"]
+  consumer -->|isolate verifier subprocess credentials| environment["embedded/publisher_environment.py"]
+  package -->|isolate GPG and source-identity checks| environment
+  cli -->|verify unauthenticated published service| public["releases/public_service.py"]
+  public -->|download versioned assets and inspect public tag| api
+  public -->|verify downloaded signatures before and after execution| package
+  public -->|six extracted service checks without builds| checks["releases/service_checks.py"]
 ```
+
+Public service evidence keeps `releaseReady: false`. Numbered documentation
+activation/public verification, website-latest then GitHub-latest promotion and
+closeout remain separate gates. The documentation ZIP's original candidate/preview
+metadata stays unchanged; a future verified activation record supplies publication
+state without replacing the content asset.

@@ -12,6 +12,7 @@ from central import PUBLIC_REPOSITORY, staged_repository_url
 from compatibility_manifest import check_pin, inventory
 from release import digest, verify_candidate
 from release_bundle import verify_bundle
+from publisher_environment import child_environment
 
 
 def source_url(phase, deployment_id):
@@ -84,7 +85,7 @@ def verify_remote(candidate, bundle_dir, bundle_sha, keyring, fingerprint, prepa
     if inventory(prepared / "proof") != inventory(candidate / "proof"):
         raise ValueError("Remote consumer classes or resolved dependencies differ")
     result = subprocess.run([sys.executable, str(ROOT / "verify.py"), "--prepared", str(prepared / "proof"),
-                             "--inputs", str(candidate / "inputs")], capture_output=True, text=True, timeout=180)
+                             "--inputs", str(candidate / "inputs")], capture_output=True, text=True, timeout=180, env=child_environment())
     if result.returncode != 0:
         raise ValueError("Downloaded-artifact consumer verification failed\n" + result.stdout + result.stderr)
     report = report_identity(bundle, manifest["deploymentId"], manifest["phase"])

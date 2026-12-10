@@ -19,6 +19,7 @@ from release import digest, verify_candidate
 from release_bundle import verify_bundle
 from remote_consumer import source_url
 from remote_repository import maven_gateway
+from publisher_environment import child_environment
 
 
 DEPENDENCY_PLUGIN = "org.apache.maven.plugins:maven-dependency-plugin:3.9.0:copy-dependencies"
@@ -99,8 +100,7 @@ def prepare_remote(candidate, bundle_dir, bundle_sha, keyring, fingerprint, outp
                    "-f", str(ROOT / "consumer/pom.xml"), DEPENDENCY_PLUGIN,
                    "-DincludeScope=runtime", f"-DoutputDirectory={proof / 'lib'}"]
         download = (lambda name: client.download_staged(deployment_id, name)) if phase == "staged" else client.download_public
-        environment = dict(os.environ)
-        environment.pop("ZOOGLASS_CENTRAL_TOKEN", None)
+        environment = child_environment()
         with maven_gateway(entries, download) as (gateway_url, gateway):
             settings.write_text(settings_xml(gateway_url), encoding="utf-8")
             settings.chmod(0o600)

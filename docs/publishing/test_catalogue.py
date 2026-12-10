@@ -35,6 +35,32 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual(catalogue.edition(self.catalogue, '0.1.3')['profiles'], ['embedded'])
         with self.assertRaisesRegex(ValueError, 'Unknown'): catalogue.edition(self.catalogue, '../latest')
 
+    def test_release_identity_excludes_documentation_metadata_but_preserves_product_pins(self):
+        record = deepcopy(catalogue.edition(self.catalogue, '0.1.3'))
+        identity = catalogue.release_identity(record)
+        self.assertEqual(set(identity), {'version', 'status', 'profiles', 'tag', 'publishedAt',
+                                        'sourceCommit', 'coordinates', 'artifacts', 'evidence'})
+        changed = deepcopy(record)
+        changed['documentation'] = {'status': 'complete', 'revision': 'docs-2', 'bundleSha256': 'a' * 64}
+        self.assertEqual(catalogue.release_identity(changed), identity)
+        with self.assertRaisesRegex(ValueError, 'completion claim'):
+            catalogue.check_record(changed)
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / 'catalogue.json'
+            changed_catalogue = deepcopy(self.catalogue)
+            changed_catalogue['editions'][3] = changed
+            path.write_bytes(encoded(changed_catalogue))
+            with self.assertRaisesRegex(ValueError, 'completion claim'):
+                catalogue.load(path)
+        changes = [lambda r: r.update(sourceCommit='b' * 40),
+                   lambda r: r.update(profiles=['service', 'embedded']),
+                   lambda r: r['artifacts']['zooglass-embedded-0.1.3-javadoc.jar'].update(sha256='c' * 64)]
+        for mutate in changes:
+            changed = deepcopy(record); mutate(changed)
+            self.assertNotEqual(catalogue.release_identity(changed), identity)
+        record['artifacts']['zooglass-embedded-0.1.3-javadoc.jar']['sha256'] = 'd' * 64
+        self.assertNotEqual(catalogue.release_identity(record), identity)
+
     def test_strict_schema_profile_coordinates_pins_and_completion(self):
         mutations = [lambda c: c.update(format=True), lambda c: c.update(unknown=1),
                      lambda c: c.update(latestComplete='0.1.3'), lambda c: c.update(latestComplete='0.1.4'),
@@ -130,7 +156,7 @@ class PreparationTests(unittest.TestCase):
         self.configure(candidate=True)
         report = self.run_prepare()
         self.assertEqual(report['edition']['status'], 'candidate')
-        self.assertEqual(report['edition']['documentation'], {'status': 'unprepared'})
+        self.assertNotIn('documentation', report['edition'])
         self.assertEqual(report, prepare.verify(self.output, self.record))
 
     def test_evidence_claims_fail_even_if_catalogue_pins_are_updated(self):

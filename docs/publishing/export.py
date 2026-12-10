@@ -93,7 +93,7 @@ def export(record, plan, prepared, output, repository=ROOT):
     content['api/javadoc.jar'] = (prepared / javadoc_name).read_bytes()
     if sum(map(len, content.values())) > MAX_BYTES:
         raise ValueError('Documentation export exceeds its size bound')
-    manifest = {'format': 1, 'release': record, 'plan': plan,
+    manifest = {'format': 1, 'release': catalogue.release_identity(record), 'plan': plan,
                 'javadocTransform': 'none', 'files': {name: digest(raw) for name, raw in sorted(content.items())}}
     content['manifest.json'] = (json.dumps(manifest, sort_keys=True, indent=2) + '\n').encode()
     # Recheck prepared bytes after reading: never export a changed API artifact.
@@ -129,7 +129,7 @@ def verify_bundle(path, pin, record):
         manifest = catalogue.decode(archive.read('manifest.json'))
         if (not isinstance(manifest, dict) or set(manifest) != {'format', 'release', 'plan', 'javadocTransform', 'files'}
                 or type(manifest['format']) is not int or manifest['format'] != 1
-                or manifest['release'] != record or manifest['javadocTransform'] != 'none'):
+                or manifest['release'] != catalogue.release_identity(record) or manifest['javadocTransform'] != 'none'):
             raise ValueError('Mismatched documentation bundle provenance')
         sources = check_plan(manifest['plan'], record)
         expected = {'content/' + p for p in sources} | {'api/javadoc.jar'}

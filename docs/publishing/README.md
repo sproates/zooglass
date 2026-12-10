@@ -95,6 +95,8 @@ It contains no website header or changing version selector. A website deployment
 will separately record its renderer, Javadoc presentation transform and catalogue
 revision, then generate current navigation around the pinned historical content.
 Adding another version must not change an older content bundle's hash.
+Documentation completion and bundle-location metadata stay outside the immutable
+product identity, avoiding a bundle that would need to contain its own hash.
 
 The initial schema deliberately accepts only unprepared catalogue entries and
 preview export plans. Completion, audited manuals and latest promotion are later

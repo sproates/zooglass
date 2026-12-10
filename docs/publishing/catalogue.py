@@ -1,4 +1,5 @@
 """Strict catalogue for pinned documentation inputs; no completed editions yet."""
+from copy import deepcopy
 from datetime import datetime
 import hashlib
 import json
@@ -102,6 +103,17 @@ def check_record(record):
                                                         else 'combined/') + name)
                 require(pin['path'] == expected, 'Unexpected candidate input path')
     return record
+
+
+def release_identity(record):
+    """Copy only product identity, excluding documentation's own completion/hash metadata.
+
+    Callers still validate the complete catalogue record at their entry point.
+    This projection does not admit an edition or authorise its promotion.
+    """
+    fields = ('version', 'status', 'profiles', 'tag', 'publishedAt', 'sourceCommit',
+              'coordinates', 'artifacts', 'evidence')
+    return deepcopy({field: record[field] for field in fields})
 
 
 def validate(catalogue):

@@ -157,7 +157,7 @@ def prepare(record, output, cache=None, candidate=None):
         path = output / name
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open('xb') as stream: stream.write(raw)
-    manifest = {'format': 1, 'edition': record, 'files': {name: digest(raw) for name, raw in blobs.items()}}
+    manifest = {'format': 1, 'edition': catalogue.release_identity(record), 'files': {name: digest(raw) for name, raw in blobs.items()}}
     with (output / 'manifest.json').open('x') as stream:
         stream.write(json.dumps(manifest, indent=2, sort_keys=True) + '\n')
     return verify(output, record)
@@ -178,7 +178,7 @@ def verify(prepared, record):
     require(observed == expected, 'Unexpected prepared file inventory')
     manifest = decode(read(root / 'manifest.json', MAX_JSON_BYTES))
     keys(manifest, ('format', 'edition', 'files'), 'preparation manifest')
-    require(type(manifest['format']) is int and manifest['format'] == 1 and manifest['edition'] == record,
+    require(type(manifest['format']) is int and manifest['format'] == 1 and manifest['edition'] == catalogue.release_identity(record),
             'Preparation edition mismatch')
     blobs = {name: read(root / name, MAX_JSON_BYTES if name.startswith('evidence/') else MAX_BYTES)
              for name in selected(record)}

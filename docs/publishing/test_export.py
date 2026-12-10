@@ -32,6 +32,9 @@ class ExportTests(unittest.TestCase):
         self.api = b'original published API bytes'
         (self.prepared / 'zooglass-embedded-0.1.3-javadoc.jar').write_bytes(self.api)
         self.record = {'version': '0.1.3', 'profiles': ['embedded'], 'sourceCommit': self.commit,
+                       'status': 'published', 'tag': 'embedded-v0.1.3', 'publishedAt': '2026-12-09T19:01:59Z',
+                       'coordinates': {'groupId': 'io.zooglass', 'artifactId': 'zooglass-embedded', 'version': '0.1.3'},
+                       'evidence': {}, 'documentation': {'status': 'unprepared'},
                        'artifacts': {'zooglass-embedded-0.1.3-javadoc.jar': {'sha256': exporter.digest(self.api)}}}
         self.plan = {'format': 1, 'version': '0.1.3', 'guideSourceCommit': self.commit,
                      'documentationRevision': 1, 'retrospective': False, 'status': 'preview',
@@ -114,6 +117,17 @@ class ExportTests(unittest.TestCase):
         changed = self.root / 'duplicate.zip'; exporter.write_zip(changed, files)
         with self.assertRaises(ValueError):
             exporter.verify_bundle(changed, exporter.digest(changed.read_bytes()), self.record)
+
+    def test_documentation_completion_is_outside_immutable_content_identity(self):
+        path, pin = self.bundle()
+        completed = copy.deepcopy(self.record)
+        completed['documentation'] = {'status': 'complete', 'revision': 2, 'bundleSha256': pin}
+        self.assertEqual(exporter.verify_bundle(path, pin, completed)['plan'], self.plan)
+        for field, value in [('sourceCommit', 'a' * 40), ('profiles', ['service', 'embedded']),
+                             ('artifacts', {'zooglass-embedded-0.1.3-javadoc.jar': {'sha256': 'b' * 64}})]:
+            changed = dict(completed, **{field: value})
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                exporter.verify_bundle(path, pin, changed)
 
     def test_rewritten_manifest_cannot_substitute_another_edition(self):
         path, _ = self.bundle()

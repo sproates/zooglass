@@ -188,9 +188,10 @@ A successful response looks like:
 | `rejected` | Invalid envelope, unknown source/epoch, conflicting identity, expired identity or capacity limit. No state changes. |
 | `failed` | Processing failed. Retry the same publication; the response does not claim successful application. |
 
-Rejection reasons are `invalidEnvelope`, `unknownSource`, `unknownEpoch`,
+Ordinary publication rejection reasons include `invalidEnvelope`, `unknownSource`, `unknownEpoch`,
 `identityConflict`, `outsideRetention`, `streamLimit`, `historyLimit`,
-`beforeProgressStart` and `progressLimit`.
+`beforeProgressStart` and `progressLimit`. Fact publications have additional
+[revision, dependency and capacity outcomes](fact-collections.md#retries-failures-and-progress).
 Processing failures use `processingFailure`, without exposing payloads or internal
 exception messages.
 
@@ -206,8 +207,8 @@ processing failures return a null version.
 
 ### Target outcomes
 
-`targets` contains one record for each matched view, in configured view order.
-A resolved view reports `status: accepted`, its canonical `entityId`, a null
+For an admitted publication, `targets` contains one record for each matched view,
+in configured view order. An accepted resolved view reports `status: accepted`, its canonical `entityId`, a null
 `reason`, and visible `changedFields` sorted by field name. Acceptance does not
 promise a value change. For a [view waiting for contributions](source-progress.md#wait-for-required-fields),
 the releasing target lists every newly exposed field in `changedFields`, including
@@ -215,15 +216,21 @@ fields contributed by earlier events. Its `fields` outcomes cover only this even
 matching fields. Outside release, a delayed latest-value event has empty `changedFields`.
 Each target also records sorted `fields` outcomes (`field`, `status`, `reason`,
 `changed`). Late-policy rejection may affect one field while another accepts it.
-All matching fields rejecting yields a rejected target with `behindWatermark`.
+If every matching field is refused by the late policy, the target reports
+`behindWatermark`. Fact fields can reject for other reasons, including
+`obsoleteRevision`, `revisionConflict`, `factImmutable` and `factOutsideRetention`;
+inspect the field outcomes rather than inferring a reason from target rejection.
 An unknown mapping reports `status: rejected`, `reason: unknownEntityMapping`,
 a null entity and no changed fields.
 
 The top-level `applied` or `committed` outcome describes identity admission;
 it may accompany only rejected targets. No matching views produces an empty
-array. Whole-publication rejections and processing failures return an empty array,
-with no staged target successes. All target records, values, provenance and
-identity changes share one installation or transaction boundary.
+array. Whole-publication rejection installs no staged target changes and consumes
+no identity. Most such rejections have empty targets, but `unknownFact` includes
+the first dependent view/entity/field as diagnostic evidence. That target does not
+mean a partial commit. Processing failures return no staged target successes.
+All installed target records, values, provenance and identity changes share one
+installation or transaction boundary.
 
 Retained duplicates return their original `targets` and version without evaluating
 current mappings. Their top-level `changedViews` remains empty. Schema-1 receipts
@@ -260,9 +267,10 @@ Its separate `provenance` map identifies each populated field's `sourceId`,
 `epoch` and original `sourceEntityId`. For example, the payment field above reports
 `{"sourceId":"payments","epoch":"v1","sourceEntityId":"payment-9"}` when
 that source uses epoch `v1`. History fields identify their single source as well.
-Empty fields have no provenance entry. A known view
-with no entity data returns an empty snapshot at version zero. An unknown view
-returns 404. Live subscriptions use the same snapshot representation; see the
+Empty fields have no provenance entry. A known view with no retained entity
+revision returns a version-zero baseline. Waiting or status-only snapshots can
+have empty data at a positive version, so do not infer version from data emptiness.
+An unknown view returns 404. Live subscriptions use the same snapshot representation; see the
 [browser subscription guide](service/browser.md) for admission and delivery rules.
 
 ## Bounds and restart behaviour

@@ -22,6 +22,10 @@ version navigation and publication integration follow separately. The shared
 configuration reference includes service-only choices; its embedded applicability
 must be audited and explained before these seeds become reader-facing manuals.
 
+The [current-edition qualification record](qualification.md) records the checked
+reader paths, prepared-example evidence and remaining release gates. In particular,
+the candidate Javadoc version prose must be reconciled before publication.
+
 ## Provenance
 
 The [catalogue](catalogue.json) records the release source commit, profiles,

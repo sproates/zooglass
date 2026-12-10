@@ -37,11 +37,25 @@ def _write(path, value):
         output.write('\n')
         output.flush()
         os.fsync(output.fileno())
-    directory = os.open(path.parent, os.O_RDONLY)
+    _sync_directory(path.parent)
+
+
+def _sync_directory(path):
+    descriptor = os.open(path, os.O_RDONLY)
     try:
-        os.fsync(directory)
+        os.fsync(descriptor)
     finally:
-        os.close(directory)
+        os.close(descriptor)
+
+
+def _durable_directory(path):
+    # An intent is durable only if its directory and every new ancestor survive.
+    # Sync existing ancestors too: a previous failed fsync may have left a newly
+    # created directory visible but not durable. Never infer durability from exists().
+    for directory in reversed((path, *path.parents)):
+        directory.mkdir(exist_ok=True)
+        _sync_directory(directory.parent)
+    _sync_directory(path)
 
 
 def _read(path):
@@ -164,19 +178,29 @@ class RehearsalCoordinator:
         if any(current[name] != self.target for name in owned):
             raise ValueError('Promotion observation does not match actual latest pointers')
 
+    def _intent(self, stage, previous):
+        intent = {**self.identity, 'stage': stage, 'previousPointers': previous}
+        if stage in {'github-draft', 'github-publish', 'github-latest'}:
+            intent['makeLatest'] = stage == 'github-latest'
+        return intent
+
+    def _check_prerequisite(self, stage):
+        previous = _read(self.journal / 'previous-pointers.json') if stage in POINTER_STAGES else None
+        if _read(self.journal / (stage + '.intent.json')) != self._intent(stage, previous):
+            raise ValueError('Prerequisite intent differs from this release operation')
+        result = self._observation(stage, _read(self.journal / (stage + '.result.json')))
+        observed = self._observation(stage, self.backend.inspect(stage, self.identity))
+        if result.get('state') != 'matching' or result != observed:
+            raise ValueError('Prerequisite result differs from current external observation')
+
     def _step(self, stage):
         for prerequisite in STAGES[:STAGES.index(stage)]:
-            result = _read(self.journal / (prerequisite + '.result.json'))
-            self._observation(prerequisite, result)
-            if result.get('state') != 'matching':
-                raise ValueError('Incomplete prerequisite')
+            self._check_prerequisite(prerequisite)
         intent_path = self.journal / (stage + '.intent.json')
         result_path = self.journal / (stage + '.result.json')
         attempted = intent_path.exists()
         previous = self._promotion(stage, attempted) if stage in POINTER_STAGES else None
-        intent = {**self.identity, 'stage': stage, 'previousPointers': previous}
-        if stage in {'github-draft', 'github-publish', 'github-latest'}:
-            intent['makeLatest'] = stage == 'github-latest'
+        intent = self._intent(stage, previous)
         if attempted and _read(intent_path) != intent:
             raise ValueError('Intent differs from this release operation')
         observed = self._observation(stage, self.backend.inspect(stage, self.identity))
@@ -208,7 +232,7 @@ class RehearsalCoordinator:
             raise ValueError('Unknown coordinated release stage')
         if self._identity() != self.identity:
             raise ValueError('Signed package identity changed')
-        self.journal.mkdir(parents=True, exist_ok=True)
+        _durable_directory(self.journal)
         with _lock(self.journal / '.lock'):
             path = self.journal / 'release.json'
             if path.exists():

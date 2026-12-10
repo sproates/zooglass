@@ -232,6 +232,73 @@ class CoordinationTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'identity changed'):
             self.coordinator.advance('staged-consumer')
 
+    def test_changed_prerequisite_observation_result_or_intent_blocks_promotion(self):
+        for corruption in ['external-conflict', 'recorded-operation', 'missing-intent', 'changed-intent']:
+            with self.subTest(corruption=corruption), tempfile.TemporaryDirectory() as directory:
+                backend = FixtureBackend()
+                owner = RehearsalCoordinator(directory, PIN, lambda pin: self.manifest,
+                                             backend, purpose=PURPOSE)
+                self.through('docs-verify', owner)
+                if corruption == 'external-conflict':
+                    backend.observations[(PIN, 'docs-verify')] = {'state': 'conflict'}
+                elif corruption == 'recorded-operation':
+                    path = owner.journal / 'docs-verify.result.json'
+                    value = json.loads(path.read_text())
+                    value['operationId'] = 'unrelated-operation'
+                    path.write_text(json.dumps(value))
+                elif corruption == 'missing-intent':
+                    (owner.journal / 'docs-verify.intent.json').unlink()
+                else:
+                    path = owner.journal / 'github-publish.intent.json'
+                    value = json.loads(path.read_text())
+                    value['makeLatest'] = True
+                    path.write_text(json.dumps(value))
+                with self.assertRaises(ValueError):
+                    owner.advance('website-latest')
+                self.assertNotIn('website-latest', backend.calls)
+                self.assertEqual({'website': None, 'github': None}, backend.latest)
+
+    def test_directory_ancestry_is_synced_before_external_action(self):
+        owner = RehearsalCoordinator(self.root / 'new' / 'journals', PIN,
+                                     lambda pin: self.manifest, self.backend, purpose=PURPOSE)
+        opened = []
+        real_open = os.open
+        def record_open(path, flags, *args, **kwargs):
+            opened.append(Path(path))
+            return real_open(path, flags, *args, **kwargs)
+        def before(stage, identity):
+            ancestors = [owner.root.parent.parent, owner.root.parent, owner.root, owner.journal]
+            for directory in ancestors:
+                self.assertIn(directory, opened)
+            self.assertEqual(sorted(opened.index(path) for path in ancestors),
+                             [opened.index(path) for path in ancestors])
+        self.backend.before = before
+        with patch('coordination.os.open', side_effect=record_open):
+            owner.advance('central-stage')
+
+    def test_directory_sync_failure_blocks_mutation_and_retry_resyncs(self):
+        owner = RehearsalCoordinator(self.root / 'new' / 'journals', PIN,
+                                     lambda pin: self.manifest, self.backend, purpose=PURPOSE)
+        descriptors = {}
+        real_open, real_fsync = os.open, os.fsync
+        def record_open(path, flags, *args, **kwargs):
+            descriptor = real_open(path, flags, *args, **kwargs)
+            descriptors[descriptor] = Path(path)
+            return descriptor
+        def fail_parent(descriptor):
+            if descriptors.get(descriptor) == owner.root.parent:
+                raise OSError('fixture directory sync failure')
+            real_fsync(descriptor)
+        for attempt in range(2):
+            with self.subTest(attempt=attempt), patch('coordination.os.open', side_effect=record_open), \
+                    patch('coordination.os.fsync', side_effect=fail_parent):
+                with self.assertRaisesRegex(OSError, 'directory sync failure'):
+                    owner.advance('central-stage')
+                self.assertEqual([], self.backend.calls)
+                self.assertFalse((owner.journal / 'central-stage.intent.json').exists())
+        owner.advance('central-stage')
+        self.assertEqual(['central-stage'], self.backend.calls)
+
     def test_live_ready_or_unqualified_packages_cannot_enter_rehearsal(self):
         for key, value in [('releaseReady', True), ('pending', []), ('status', 'passed'),
                            ('tag', 'embedded-v0.1.4'), ('version', '0.1.4-rc1')]:

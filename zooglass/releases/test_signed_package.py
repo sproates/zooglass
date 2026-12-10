@@ -16,6 +16,31 @@ from prepare_package_rehearsal import prepare
 
 
 class PreparationTests(unittest.TestCase):
+    def test_failed_qualification_blocks_signing_and_output_creation(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            output = root / 'output'
+            with patch.object(signed_package, 'verify_report', side_effect=ValueError('invalid qualification')), \
+                    patch.object(signed_package, 'sign') as signer:
+                with self.assertRaisesRegex(ValueError, 'invalid qualification'):
+                    signed_package.freeze_package(root / 'candidate', root / 'prepared', 'a' * 64,
+                        root / 'qualification', 'b' * 64, root / 'embedded', 'c' * 64,
+                        output, root / 'key', 'A' * 40)
+                signer.assert_not_called()
+                self.assertFalse(output.exists())
+
+    def test_existing_or_overlapping_output_is_refused_before_signing(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            for output in (root, root / 'candidate/package', root / 'key/package'):
+                with self.subTest(output=output), patch.object(signed_package, 'verify_report') as report, \
+                        patch.object(signed_package, 'sign') as signer, self.assertRaises(ValueError):
+                    signed_package.freeze_package(root / 'candidate', root / 'prepared', 'a' * 64,
+                        root / 'qualification', 'b' * 64, root / 'embedded', 'c' * 64,
+                        output, root / 'key', 'A' * 40)
+                signer.assert_not_called()
+                report.assert_not_called()
+
     def test_failed_key_generation_still_reaps_disposable_agent(self):
         calls = []
         def run(command, **options):
@@ -137,6 +162,20 @@ class PreparedPackageTests(unittest.TestCase):
             write_json(self.package / 'manifest.json', value)
             with self.subTest(field=field), patch.object(signed_package, 'verifier', signature_fixture), \
                     self.assertRaises(ValueError):
+                self.verify(self.reseal_hashes())
+
+    def test_service_and_library_cannot_be_mixed_across_source_or_version(self):
+        @contextmanager
+        def signature_fixture(*args):
+            yield lambda path: None
+        candidate_path = self.package / 'combined-candidate.json'
+        original = json.loads(candidate_path.read_text())
+        for change in ({**original, 'source': {**original['source'], 'commit': 'f' * 40}},
+                       {**original, 'version': '0.1.5'},
+                       {**original, 'embeddedManifestSha256': '0' * 64}):
+            write_json(candidate_path, change)
+            with self.subTest(change=change['version']), patch.object(signed_package, 'verifier', signature_fixture), \
+                    self.assertRaisesRegex(ValueError, 'different identities'):
                 self.verify(self.reseal_hashes())
 
 

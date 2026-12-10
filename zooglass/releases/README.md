@@ -208,8 +208,9 @@ ZOOGLASS_PACKAGE_REHEARSAL=zooglass/target/combined-signing-rehearsal \
 ```
 
 `coordination.py` provides a **rehearsal-only** coordinator with synthetic external
-observations. Its journal writes and syncs intent before each fixture action, then
-requires matching inspection to record success. A lost response resumes by
+observations. Its journal durably creates the directory ancestry and writes/syncs
+intent before each fixture action, then requires matching inspection to record
+success. Each later stage rechecks prerequisite intents and current observations. A lost response resumes by
 inspection; it never silently repeats an ambiguous upload. Separate stages cover
 Central, GitHub, public consumer/service verification, numbered docs and ordered
 latest promotion. GitHub draft/publication intents explicitly disable latest.

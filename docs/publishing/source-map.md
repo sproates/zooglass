@@ -11,8 +11,9 @@ flowchart TD
   plans["plans/version.json"] -->|topic IDs, profiles and exact guide revision| export["export.py"]
   export -->|offline revalidation| prepare
   export -->|read only listed committed blobs| git["pinned Git source"]
+  manuals["zooglass/docs/service/*.md"] -->|service walkthrough and operations| git
   export -->|deterministic preview content and file inventory| bundle["content.zip + retained SHA-256"]
-  bundle -->|future offline import| website["website renderer and version navigation"]
+  bundle -->|offline import| website["website renderer and version navigation"]
 ```
 
 Preparation checks the release evidence chain and Javadoc inventory. Export never

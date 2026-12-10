@@ -1,9 +1,9 @@
 {
   "format": 1,
   "version": "0.1.4",
-  "guideSourceCommit": "bfd6ec608fb86398fbca8e70b8a2b30ff2b3d53c",
-  "documentationRevision": 1,
-  "retrospective": false,
+  "guideSourceCommit": "c0b535b111bd8a3215dcf31522d1d9b2e3cf4903",
+  "documentationRevision": 2,
+  "retrospective": true,
   "status": "preview",
   "topics": [
     {
@@ -22,7 +22,13 @@
       "id": "getting-started",
       "profile": "service",
       "title": "Run ZooGlass as a service",
-      "source": "zooglass/README.md"
+      "source": "zooglass/docs/service/getting-started.md"
+    },
+    {
+      "id": "operations",
+      "profile": "service",
+      "title": "Run, monitor and recover",
+      "source": "zooglass/docs/service/operations.md"
     },
     {
       "id": "configuration",

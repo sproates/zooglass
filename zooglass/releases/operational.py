@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 
+from operational_cleanup import cleanup as cleanup_private
 from operational_inputs import ROOT, WORKBENCH, environment, harness_identity, require_images, verify
 from compatibility_manifest import check_pin, digest, inventory, write_json
 
@@ -124,14 +125,17 @@ def qualify(candidate, prepared, prepared_pin, output):
         phase = CHECKS[2]
         # Use an owned sibling on the caller's workspace volume: macOS private
         # temp paths are not necessarily shared with the Docker Desktop daemon.
-        with tempfile.TemporaryDirectory(prefix='zg-release-ha-', dir=output.parent) as temporary:
-            private = Path(temporary) / 'handover'
+        temporary = Path(tempfile.mkdtemp(prefix='zg-release-ha-', dir=output.parent))
+        private = temporary / 'handover'
+        try:
             try:
                 command(['node', str(WORKBENCH / 'dist/ha-cases/run.js'), '--case', '2',
                          '--output', str(private)], logs / (phase + '.log'), env, 240)
             finally:
                 retain_handover(private, output / 'handover')
             validate_handover(output / 'handover', bound['serviceSha256'], harness['haPreparation'])
+        finally:
+            cleanup_private(temporary, output.parent, harness['haPreparation'].get('images', {}).get('postgres', ''))
         report['checks'].append({'name': phase, 'status': 'passed'})
         phase = 'input-recheck'
         if verify(prepared, prepared_pin, candidate) != bound or harness_identity() != harness:

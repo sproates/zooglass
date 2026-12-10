@@ -270,7 +270,10 @@ before service startup; preparation does not fall back to the development artifa
 
 The report binds the candidate, distribution, extracted executable, harness files,
 tool versions and retained evidence. Hashes are checked again after execution.
-A failed check or uncertain cleanup fails the run. The retained HA evidence contains
+A failed check or uncertain cleanup fails the run. After HA resources are confirmed
+absent, an owned helper using the prepared PostgreSQL image returns database-directory
+ownership and traversal permissions to the host before removal. It has no network access and cannot pull an
+image; cleanup is restricted to that run’s database directory. The retained HA evidence contains
 only the report, observations and cleanup record; fixture keys and credentials are
 not included. Keep the printed report SHA-256 independently.
 

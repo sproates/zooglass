@@ -143,6 +143,7 @@ flowchart TD
   runner -->|owned PostgreSQL fixture and explicit JAR| postgres["scripts/test-postgresql.py"]
   postgres -->|real client protocol| client["workbench/test/ha-service/client.test.ts"]
   runner -->|case 2 and retained observations| ha["workbench/src/ha-cases/run.ts"]
+  runner -->|restore owned database permissions and remove temporary files| cleanup["releases/operational_cleanup.py"]
   ha -->|verify original and executed-copy hashes| prepared["workbench/src/ha-cases/prepared.ts"]
 ```
 

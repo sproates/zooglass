@@ -19,6 +19,7 @@ from zipfile import ZipFile
 import signed_package
 from operational_inputs import ROOT, candidate_identity
 from compatibility_manifest import check_pin, digest
+from publisher_environment import child_environment
 
 LIMIT = 4 * 1024 * 1024
 PENDING = ['staged-consumer', 'github-draft', 'central-publication',
@@ -124,7 +125,7 @@ print(json.dumps(result))
 def verification_environment():
     # The publisher owns its credential. Offline validation and its Node child
     # must not inherit it; never mutate the credential-owning process environment.
-    return {key: value for key, value in os.environ.items() if key != 'ZOOGLASS_CENTRAL_TOKEN'}
+    return child_environment()
 
 
 def verify_reports(candidate, prepared, prepared_pin, reports):
@@ -150,7 +151,7 @@ def verify_website(checkout, commit, handoff, handoff_pin, preview, receipt_pin)
 def inspect_admission(request_path, request_sha256):
     # Keep publisher credentials out of *all* verification descendants, including
     # GPG and Git, while leaving the publisher process and its environment intact.
-    if os.environ.get('ZOOGLASS_CENTRAL_TOKEN'):
+    if any(os.environ.get(token) for token in ('ZOOGLASS_CENTRAL_TOKEN', 'ZOOGLASS_GITHUB_TOKEN')):
         script = """
 import json, sys
 from dataclasses import asdict

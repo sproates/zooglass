@@ -107,13 +107,16 @@ class CoordinatedPublicationTests(unittest.TestCase):
             release_bundle.gpg(self.root, '--version')
             return self.bundle_manifest
         with patch('publish.verify_bundle', side_effect=verify), \
-                patch.dict(os.environ, {'ZOOGLASS_CENTRAL_TOKEN': 'fixture-not-a-secret'}), \
+                patch.dict(os.environ, {'ZOOGLASS_CENTRAL_TOKEN': 'fixture-not-a-secret',
+                                        'ZOOGLASS_GITHUB_TOKEN': 'fixture-github-token'}), \
                 patch.object(release_bundle.subprocess, 'run',
                     return_value=subprocess.CompletedProcess([], 0, stdout=b'gpg')) as run:
             self.stage()
             self.assertFalse('ZOOGLASS_CENTRAL_TOKEN' in run.call_args.kwargs.get('env', os.environ),
                              'GPG must not inherit the publisher token')
+            self.assertNotIn('ZOOGLASS_GITHUB_TOKEN', run.call_args.kwargs['env'])
             self.assertEqual(os.environ['ZOOGLASS_CENTRAL_TOKEN'], 'fixture-not-a-secret')
+            self.assertEqual(os.environ['ZOOGLASS_GITHUB_TOKEN'], 'fixture-github-token')
         self.client.upload.assert_called_once()
 
     def test_journal_cannot_modify_signed_input(self):

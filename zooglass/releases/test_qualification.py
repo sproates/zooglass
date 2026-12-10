@@ -286,5 +286,26 @@ class ProcessFailureTests(unittest.TestCase):
                 expect_startup_failure(root / 'prepared.jar', root, [], 'occupied port', root / 'log')
 
 
+class ServiceArchiveBoundaryTests(unittest.TestCase):
+    def test_candidate_verification_surrounds_archive_execution(self):
+        import service_checks
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / 'combined').mkdir()
+            (root / 'combined/manifest.json').write_text('{"version":"0.1.4"}')
+            calls = []
+            results = [{'name': 'fixture', 'status': 'passed'}]
+            def execute(archive, version, logs):
+                self.assertEqual(archive, root / 'distribution/zooglass-0.1.4-service.zip')
+                self.assertEqual(version, '0.1.4')
+                self.assertEqual(logs, root / 'logs')
+                calls.append('execute')
+                return results
+            with patch.object(service_checks, 'verify', side_effect=lambda *args: calls.append('verify')), \
+                    patch.object(service_checks, 'run_archive_checks', side_effect=execute):
+                self.assertEqual(service_checks.run_checks(root, root / 'logs'), results)
+            self.assertEqual(calls, ['verify', 'execute', 'verify'])
+
+
 if __name__ == '__main__':
     unittest.main()

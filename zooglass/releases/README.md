@@ -73,8 +73,8 @@ explicit `-Dversion=0.1.0-SNAPSHOT`: this goal reads the supplied POM without
 interpolating its `${revision}`. The existing CI projection-harness step supplies
 that coordinate and consumes the same prepared runtime. Existing embedded
 signing and public release-record validation keep their historical format. The
-combined signed package below preserves that Maven bundle unchanged. The final
-publication index and live adapters still require operational and documentation evidence.
+combined signed package below preserves that Maven bundle unchanged. The coordinated publication commands below require the retained operational and
+documentation evidence before preparing the final asset index or invoking live adapters.
 
 ## Checksums, signing and notices
 
@@ -425,7 +425,8 @@ python3 zooglass/releases/central_publication.py \
   --approved-bundle-sha256 APPROVED_MAVEN_BUNDLE_HASH
 ```
 
-The existing credential helper supplies the Central token through the environment.
+The direct CLI reads `ZOOGLASS_CENTRAL_TOKEN` from the credential environment.
+Python callers can instead inject the existing credential-owning Central client.
 No token is recorded in the request or journal. Admission is rechecked before the
 adapter constructs the existing embedded `Publication` controller. The journal
 records the admitted evidence and delegates upload intents, response handling and
@@ -440,7 +441,131 @@ become unavailable, recover using the existing embedded publisher against the
 same frozen embedded bundle and the journal's `central/` directory. Do not make a
 new journal to bypass an ambiguous upload.
 
-There is deliberately no coordinated promotion command yet. Staged consumer
-verification, exact GitHub draft/assets, both public distributions, deployed
-numbered documentation and ordered latest promotion remain required. The offline
-rehearsal does not clear those gates, and this command never updates `latest`.
+## Prepare the GitHub draft and publish both distributions
+
+`coordinated_publication.py` continues the same admitted release and journal. Its
+commands are maintainer operations for an explicitly approved release; test fixtures
+and green source CI do not supply publication approval. They never advance latest.
+
+The GitHub client is fixed to `sproates/zooglass` and requires the `sproates` account
+before mutations. Its direct CLI reads `ZOOGLASS_GITHUB_TOKEN`, with repository
+contents write permission. Supply credentials through the existing secure maintainer
+environment, never command arguments, request JSON, release notes or journals.
+Admission, consumer preparation/verification and service execution children do not
+inherit either publisher token.
+Public downloads and public metadata checks make unauthenticated requests.
+
+Prepare the immutable assets after admission and Central staging:
+
+```sh
+python3 zooglass/releases/coordinated_publication.py \
+  --request /path/to/admission.json --request-sha256 RETAINED_REQUEST_HASH \
+  prepare-assets --output /path/to/release-assets
+```
+
+Retain the returned asset-manifest SHA-256 independently. The directory contains the
+standalone service JAR, service ZIP, distribution manifest, checksums and detached
+signature; a deterministic archive of the unchanged signed combined package; the
+unchanged documentation ZIP; signed release notes; the public signing key; and
+`release-index.json`. The index joins both distributions, documentation identity,
+notes and exact versioned asset URLs. The local `manifest.json` also pins the index;
+it is a control input, not an uploaded asset. The index excludes its own hash and
+future publication results, avoiding circular or mutable evidence.
+
+Obtain the authenticated staged-library consumer evidence using the existing
+preparation and verifier. Preparation downloads the staged bytes and resolves Maven
+dependencies into an isolated repository; verification uses the already prepared
+consumer classes and never builds ZooGlass:
+
+```sh
+python3 zooglass/embedded/prepare_remote_consumer.py \
+  --candidate /path/to/candidate/first --bundle /path/to/signed-package/embedded \
+  --bundle-manifest-sha256 RETAINED_EMBEDDED_MANIFEST_HASH \
+  --keyring /path/to/public-key.asc --fingerprint TRUSTED_PRIMARY_FINGERPRINT \
+  --phase staged --deployment-id RECORDED_DEPLOYMENT_ID \
+  --seed /path/to/prepared-maven-repository --output /path/to/staged-consumer-inputs
+python3 zooglass/embedded/remote_consumer.py \
+  --candidate /path/to/candidate/first --bundle /path/to/signed-package/embedded \
+  --bundle-manifest-sha256 RETAINED_EMBEDDED_MANIFEST_HASH \
+  --keyring /path/to/public-key.asc --fingerprint TRUSTED_PRIMARY_FINGERPRINT \
+  --prepared /path/to/staged-consumer-inputs --prepared-sha256 RETAINED_STAGED_PREPARATION_HASH \
+  --report /path/to/staged-consumer-report.json
+```
+
+The retained staged report must be an actual `passed` result for this deployment
+and bundle. A `fixture-passed` report is rejected. Then prepare the approved draft:
+
+```sh
+python3 zooglass/releases/coordinated_publication.py \
+  --request /path/to/admission.json --request-sha256 RETAINED_REQUEST_HASH \
+  prepare-draft --assets /path/to/release-assets --assets-sha256 RETAINED_ASSET_MANIFEST_HASH \
+  --journal /path/to/release-journal --approved-assets-sha256 APPROVED_ASSET_MANIFEST_HASH
+```
+
+This creates or reconciles the exact `v<version>` source tag, creates the draft with
+`make_latest=false`, and uploads only missing assets. Existing assets are downloaded
+and checked before missing uploads proceed; mismatches, duplicate names and unexpected
+assets stop the operation. Every mutation has a durable intent. If a response is lost,
+a repeated command may reconcile an observable matching result; it never repeats an
+ambiguous mutation whose result remains absent. Do not delete journals or replace
+assets to force a retry. Investigate incomplete uploads and conflicting observations.
+`verify-draft` accepts the same asset and journal arguments without the approval
+argument and freshly verifies all draft bytes and identities.
+
+Promote Central only after the staged consumer and the entire draft pass:
+
+```sh
+python3 zooglass/releases/coordinated_publication.py \
+  --request /path/to/admission.json --request-sha256 RETAINED_REQUEST_HASH \
+  promote-central --assets /path/to/release-assets --assets-sha256 RETAINED_ASSET_MANIFEST_HASH \
+  --journal /path/to/release-journal --approved-package-sha256 APPROVED_PACKAGE_HASH \
+  --approved-bundle-sha256 APPROVED_MAVEN_BUNDLE_HASH --approved-deployment-id RECORDED_DEPLOYMENT_ID \
+  --staged-report /path/to/staged-consumer-report.json --staged-report-sha256 RETAINED_STAGED_REPORT_HASH
+```
+
+This rechecks the draft remotely, then delegates to the existing Central publisher's
+validated-deployment and staged-report gates. Central promotion is not retried after
+an ambiguous mutation; inspect its recorded deployment through the existing status
+and reconciliation path.
+
+After Central reports `PUBLISHED`, repeat the remote preparation with `--phase
+published`, omit `--deployment-id`, and use new public preparation/report paths.
+Run `remote_consumer.py` against those inputs and retain the actual public report hash.
+That check verifies the public library, POM, sources, original Javadoc and signatures
+against the signed bundle, plus all eleven consumer checks. Then publish GitHub:
+
+```sh
+python3 zooglass/releases/coordinated_publication.py \
+  --request /path/to/admission.json --request-sha256 RETAINED_REQUEST_HASH \
+  publish-github --assets /path/to/release-assets --assets-sha256 RETAINED_ASSET_MANIFEST_HASH \
+  --journal /path/to/release-journal --approved-assets-sha256 APPROVED_ASSET_MANIFEST_HASH \
+  --public-central-report /path/to/public-consumer-report.json \
+  --public-central-report-sha256 RETAINED_PUBLIC_REPORT_HASH
+python3 zooglass/releases/coordinated_publication.py \
+  --request /path/to/admission.json --request-sha256 RETAINED_REQUEST_HASH \
+  verify-public-service --assets /path/to/release-assets --assets-sha256 RETAINED_ASSET_MANIFEST_HASH \
+  --journal /path/to/release-journal --output /path/to/public-service-evidence
+```
+
+GitHub publication requires both the actual public Central report and its published
+state, and keeps `make_latest=false`. A failed GitHub operation leaves Central
+published; resume that unfinished operation without uploading the library again.
+Public service verification checks the unauthenticated release, resolved source tag
+and every downloaded asset. It verifies the downloaded signed package before and
+after six checks: Orders, Sales, SQLite Sales restart, invalid configuration,
+occupied port and unusable storage. The checks run the extracted downloaded service,
+not a development JAR. A failed check leaves a failed report and available diagnostics;
+it does not establish public service qualification.
+
+The documentation asset remains the exact admitted ZIP. Its `candidate` release
+metadata and `preview` plan describe how those immutable contents were prepared;
+they do not become false claims of completed publication. Activation will require a
+separate verified record joining the same bundle hash to public distributions and
+the numbered website deployment. Publication timestamps and mutable completion state
+belong there and in closeout, not in a rewritten documentation ZIP or release index.
+The current website importer remains preview-only.
+
+Numbered documentation activation/public verification, owner website acceptance,
+website-latest then GitHub-latest promotion, and final closeout remain pending.
+There are no commands for those operations here. A successful public service report
+still has `releaseReady: false`; it does not silently complete the combined release.

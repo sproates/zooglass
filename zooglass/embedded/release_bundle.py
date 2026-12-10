@@ -3,7 +3,6 @@
 import argparse
 from hashlib import new as hash_new
 import json
-import os
 from pathlib import Path
 import re
 import shutil
@@ -16,6 +15,7 @@ from compatibility import verify_compatibility
 from compatibility_manifest import digest, inventory, write_json
 from coordinates import GROUP, NAME, validate_version
 from release import compare_candidates, payload_names, verify_candidate
+from publisher_environment import child_environment
 
 CHECKSUMS = ('md5', 'sha1', 'sha256', 'sha512')
 EVIDENCE = {'candidate.json', 'compatibility.json', 'reproducibility.json', 'release-notes.md', 'public-key.asc'}
@@ -44,8 +44,7 @@ def gpg(home, *args):
     result = subprocess.run(['gpg', '--batch', '--no-tty', '--homedir', str(home),
                              '--no-auto-key-retrieve', '--no-auto-key-import', *map(str, args)],
                             capture_output=True, timeout=60,
-                            env={key: value for key, value in os.environ.items()
-                                 if key != 'ZOOGLASS_CENTRAL_TOKEN'})
+                            env=child_environment())
     if result.returncode:
         raise ValueError('GPG operation failed (exit ' + str(result.returncode) + ')')
     return result.stdout

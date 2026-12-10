@@ -10,6 +10,7 @@ import tempfile
 from zipfile import ZipFile
 from archives import write_archive
 from release_javadoc import PACKAGE_PAGE, package_source, verify_package
+from publisher_environment import child_environment
 
 import artifact
 from artifact import ROOT, EXTERNAL, approved_entries, check_archive
@@ -39,7 +40,7 @@ def source_entries():
 
 
 def git(*args):
-    return subprocess.check_output(["git", "-C", str(REPOSITORY), *args], text=True).strip()
+    return subprocess.check_output(["git", "-C", str(REPOSITORY), *args], text=True, env=child_environment()).strip()
 
 
 def source_identity():

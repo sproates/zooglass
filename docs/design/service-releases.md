@@ -124,11 +124,21 @@ requires a corrected shared release version, never overwriting the old version.
 Historical backfills and prereleases never promote latest. Explicit promotion replaces
 GitHub automatic latest selection, including in the former embedded-only workflow.
 
-The machine-readable release index includes both distributions' provenance and
-verification, documentation bundle identity and release notes. Keep mutable execution
-status separate from immutable artifact manifests. Record website deployment revision
-and final promotion evidence in closeout. Website links use exact tagged assets and
-numbered documentation; the single latest route is a deliberate convenience alias.
+The immutable machine-readable release index joins both distributions' provenance,
+qualified artifact hashes, documentation bundle identity and release notes. It is
+prepared before publication; future public-verification report hashes and completion
+state belong in the separate execution journal and closeout record. The index does
+not hash itself or require rewriting after the public checks.
+
+The exact documentation ZIP prepared and approved before release is also the asset
+published on GitHub. Its candidate product metadata and preview plan describe the
+content preparation state. They remain unchanged after publication. A separately
+verified activation record will join that bundle hash to the public Central/GitHub
+evidence, publication metadata and numbered website deployment. Only that verified
+state may enable released/download labels or completion; a preview receipt alone
+cannot do so. Record website deployment revision and final promotion evidence in
+closeout. Website links use exact tagged assets and numbered documentation; the
+single latest route is a deliberate convenience alias.
 
 ## Delivery
 

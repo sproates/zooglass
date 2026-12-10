@@ -117,16 +117,16 @@ The service and embedded sections share explanations where their contracts match
 Their examples and lifecycle instructions remain profile-specific. A shared chapter
 must identify applicability rather than implying that service features are library APIs.
 
-| Area | Standalone service | Embedded library |
-| --- | --- | --- |
-| First success | Prerequisites, obtain/build the pinned service, minimal configuration, start, publish, read, stop | Maven dependency, Java requirements, complete runnable application, open, publish, read, close |
-| Lifecycle | Process ownership, signals, graceful shutdown, restart, persistent state and deployment examples | Application ownership, resource closure, exceptions, thread ownership, persistence and reopen |
-| Configuration | Complete schema and runtime/deployment choices | Same behavioural choices where supported, options API and supported storage/profile constraints |
-| Inputs | Publication protocol, receipts, identity, retries, mapping, Kafka and RabbitMQ guides | Publication methods, acknowledgement decisions, source adapters/application ownership, progress and retirement controls |
-| Views | Snapshots, subscriptions, resynchronisation, dynamic registration and access | Snapshots, bounded pull subscriptions, registration and recovery of application-owned catalogue |
-| Browser integration | Runnable browser example, initial snapshot, updates, reconnect, gaps, slow consumers, authentication and transport setup | Application-owned HTTP/WebSocket bridge explained as application code, with a verified minimal example |
-| Operations | Health/readiness interfaces actually provided, logs, monitoring, storage, backup/restore, capacity, security, HA and failover | Logging integration, exceptions, capacity, local SQLite ownership, recovery, application monitoring |
-| Reference | Configuration fields, protocols, receipt/outcome tables and troubleshooting | Hosted Javadoc, configuration reference, outcomes, troubleshooting and migration notes |
+| Area                | Standalone service                                                                                                            | Embedded library                                                                                                        |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| First success       | Prerequisites, obtain/build the pinned service, minimal configuration, start, publish, read, stop                             | Maven dependency, Java requirements, complete runnable application, open, publish, read, close                          |
+| Lifecycle           | Process ownership, signals, graceful shutdown, restart, persistent state and deployment examples                              | Application ownership, resource closure, exceptions, thread ownership, persistence and reopen                           |
+| Configuration       | Complete schema and runtime/deployment choices                                                                                | Same behavioural choices where supported, options API and supported storage/profile constraints                         |
+| Inputs              | Publication protocol, receipts, identity, retries, mapping, Kafka and RabbitMQ guides                                         | Publication methods, acknowledgement decisions, source adapters/application ownership, progress and retirement controls |
+| Views               | Snapshots, subscriptions, resynchronisation, dynamic registration and access                                                  | Snapshots, bounded pull subscriptions, registration and recovery of application-owned catalogue                         |
+| Browser integration | Runnable browser example, initial snapshot, updates, reconnect, gaps, slow consumers, authentication and transport setup      | Application-owned HTTP/WebSocket bridge explained as application code, with a verified minimal example                  |
+| Operations          | Health/readiness interfaces actually provided, logs, monitoring, storage, backup/restore, capacity, security, HA and failover | Logging integration, exceptions, capacity, local SQLite ownership, recovery, application monitoring                     |
+| Reference           | Configuration fields, protocols, receipt/outcome tables and troubleshooting                                                   | Hosted Javadoc, configuration reference, outcomes, troubleshooting and migration notes                                  |
 
 Explain the event/source/entity/view model before asking readers to choose strategies.
 Use a continuing orders-and-payments example, with smaller examples for facts,
@@ -181,6 +181,14 @@ use explicit rules for local links, code blocks, tables, diagrams and escaping.
 No runtime dependency on GitHub or Maven Central is needed to browse published docs.
 
 ## Release publication
+
+An approved content bundle is immutable across publication. Its retained candidate
+metadata and preview plan describe preparation, not the release's current availability.
+Keep publication timestamps, verified public distribution evidence and numbered-site
+activation in a separately pinned catalogue/activation record joined by the original
+bundle hash. Do not export a replacement ZIP merely to change those status fields.
+The renderer must validate that publication record before exposing released/download
+labels; the current preview receipt does not provide that authority.
 
 1. Before release, prepare guides against the exact release source. Validate the
    configuration inventory, examples, cross-links and candidate Javadoc. Produce

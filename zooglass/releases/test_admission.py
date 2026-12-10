@@ -230,13 +230,15 @@ def verify_report(output, pin, candidate, prepared, prepared_pin):
         value = {'summary': {'status': 'admitted-for-staging'}, 'package': '/fixture/package',
                  'package_sha256': 'a' * 64, 'keyring': '/fixture/keyring', 'fingerprint': 'A' * 40,
                  'embedded_manifest_sha256': 'b' * 64, 'input_paths': ['/fixture/request']}
-        with patch.dict(os.environ, {'ZOOGLASS_CENTRAL_TOKEN': 'fixture-not-a-secret'}), \
-                patch.object(a.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, json.dumps(value))) as run:
-            admitted = a.inspect_admission('/fixture/request', 'c' * 64)
-            self.assertEqual(admitted.package, Path('/fixture/package'))
-            self.assertNotIn('ZOOGLASS_CENTRAL_TOKEN', run.call_args.kwargs['env'])
-            self.assertNotIn('fixture-not-a-secret', str(run.call_args.args))
-            self.assertEqual(os.environ['ZOOGLASS_CENTRAL_TOKEN'], 'fixture-not-a-secret')
+        for token in ('ZOOGLASS_CENTRAL_TOKEN', 'ZOOGLASS_GITHUB_TOKEN'):
+            with self.subTest(token=token), patch.dict(os.environ, {token: 'fixture-not-a-secret'}, clear=True), \
+                    patch.object(a.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, json.dumps(value))) as run:
+                admitted = a.inspect_admission('/fixture/request', 'c' * 64)
+                self.assertEqual(admitted.package, Path('/fixture/package'))
+                self.assertNotIn('ZOOGLASS_CENTRAL_TOKEN', run.call_args.kwargs['env'])
+                self.assertNotIn('ZOOGLASS_GITHUB_TOKEN', run.call_args.kwargs['env'])
+                self.assertNotIn('fixture-not-a-secret', str(run.call_args.args))
+                self.assertEqual(os.environ[token], 'fixture-not-a-secret')
 
     def test_child_failure_is_not_admitted(self):
         with patch.object(a.subprocess, 'run', side_effect=subprocess.CalledProcessError(1, 'fixture')):

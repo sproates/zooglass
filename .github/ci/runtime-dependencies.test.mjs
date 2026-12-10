@@ -31,3 +31,34 @@ test("runtime consumers override Boot JDBC management with the service versions"
     }
   }
 });
+
+test("runtime consumers preserve every service version property", () => {
+  const properties = pom("pom.xml").match(
+    /<properties>([\s\S]*?)<\/properties>/,
+  )?.[1];
+  assert.ok(properties, "Missing service properties");
+  const versions = [
+    ...properties.matchAll(/<([A-Za-z0-9_.-]+\.version)>([^<]+)<\/\1>/g),
+  ];
+  assert.ok(versions.length > 0, "Expected service version properties");
+  for (const consumer of ["simulation-host", "projection-proof"]) {
+    const consumerProperties = pom(`${consumer}/pom.xml`).match(
+      /<properties>([\s\S]*?)<\/properties>/,
+    )?.[1];
+    assert.ok(consumerProperties, `Missing ${consumer} properties`);
+    const actual = new Map(
+      [
+        ...consumerProperties.matchAll(
+          /<([A-Za-z0-9_.-]+\.version)>([^<]+)<\/\1>/g,
+        ),
+      ].map(([, name, version]) => [name, version]),
+    );
+    for (const [, name, version] of versions) {
+      assert.equal(
+        actual.get(name),
+        version,
+        `${consumer} must use the service ${name}`,
+      );
+    }
+  }
+});

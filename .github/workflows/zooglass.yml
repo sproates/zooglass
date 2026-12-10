@@ -31,6 +31,8 @@ jobs:
           python3 releases/test_candidate.py
           python3 releases/test_distribution.py
           python3 releases/test_qualification.py
+          python3 releases/test_signed_package.py
+          python3 releases/test_coordination.py
       - name: Prepare unsigned coordinated candidates from two clean builds
         run: python3 releases/prepare_candidate.py --version 0.1.4 --output embedded/target/release-candidate --seed "$GITHUB_WORKSPACE/.ci-maven/repository"
       - name: Restore pinned published compatibility baseline
@@ -51,6 +53,17 @@ jobs:
           python3 embedded/release.py embedded/target/release-candidate/first --compare embedded/target/release-candidate/second
           python3 embedded/verify.py --prepared embedded/target/release-candidate/first/proof --inputs embedded/target/release-candidate/first/inputs
           python3 embedded/test_release.py
+      - name: Prepare disposable combined signing rehearsal from qualified artifacts
+        run: |
+          prepared_sha=$(python3 -c 'import json; print(json.load(open("target/published-compatibility-reference.json"))["preparedManifestSha256"])')
+          report_sha=$(python3 -c 'import hashlib; print(hashlib.sha256(open("target/local-release-qualification/report.json", "rb").read()).hexdigest())')
+          python3 releases/prepare_package_rehearsal.py --candidate embedded/target/release-candidate --prepared target/published-compatibility --prepared-sha256 "$prepared_sha" --qualification target/local-release-qualification --qualification-sha256 "$report_sha" --release-notes releases/rehearsal-notes.md --output target/combined-signing-rehearsal
+      - name: Verify signed combined package and synthetic recovery transitions
+        env:
+          ZOOGLASS_PACKAGE_REHEARSAL: target/combined-signing-rehearsal
+        run: |
+          python3 releases/test_signed_package.py
+          python3 releases/test_coordination.py
       - name: Prepare frozen embedded compatibility evidence
         run: python3 embedded/prepare_compatibility.py --candidate embedded/target/release-candidate/first --output embedded/target/compatibility
       - name: Verify frozen consumer and store compatibility
@@ -109,6 +122,10 @@ jobs:
             zooglass/embedded/target/release-candidate/distribution/SHA256SUMS
             zooglass/target/published-compatibility-reference.json
             zooglass/target/local-release-qualification/
+            zooglass/target/combined-signing-rehearsal/reference.json
+            zooglass/target/combined-signing-rehearsal/package/manifest.json
+            zooglass/target/combined-signing-rehearsal/package/manifest.json.asc
+            zooglass/target/combined-signing-rehearsal/package/service/SHA256SUMS.asc
             zooglass/embedded/target/release-candidate/first/manifest.json
             zooglass/embedded/target/release-candidate/second/manifest.json
             zooglass/target/site/jacoco/

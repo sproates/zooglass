@@ -128,6 +128,26 @@ flowchart TD
 The [qualification guide](../releases/README.md#qualify-against-a-published-predecessor)
 explains the pinned inputs, retained report and remaining release gates.
 
+## Signed combined package and recovery rehearsal
+
+The package freezer consumes verified preparation and an existing signed Maven
+bundle. Offline verification preserves the distinction between local qualification
+and release readiness. Recovery coordination currently uses synthetic external
+observations; live publication adapters and actual operational/manuals admission
+remain separate work. Paths are relative to `zooglass/`.
+
+```mermaid
+flowchart TD
+  prepare["releases/prepare_package_rehearsal.py"] -->|disposable key and existing Maven signing| embedded["embedded/release_bundle.py"]
+  prepare -->|freeze qualified distributions| package["releases/signed_package.py"]
+  package -->|check original local evidence| qualification["releases/qualification.py"]
+  package -->|preserve and verify signed Maven bundle| embedded
+  package -->|sign outer manifest and service checksums| signatures["releases/package_signatures.py"]
+  signatures -->|reuse primary-key policy and bounded GPG| embedded
+  rehearsal["releases/coordination.py"] -->|injected verifier rechecks immutable identity| package
+  tests["releases/test_coordination.py"] -->|synthetic external observations and crash controls| rehearsal
+```
+
 ## Offline configuration inspection
 
 The application dispatches `config` commands before Spring starts. Inspection uses

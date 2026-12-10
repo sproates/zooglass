@@ -133,6 +133,11 @@ They do not modify the service JAR, write path, renewal, readiness or handoff
 checks. Passing ordinary service cases alone does not demonstrate that these
 negative controls were detected.
 
+The runner owns a referenced deadline for each case, including periods where an
+injected fault leaves only pending promises and no live socket. The timer is
+released after cleanup and evidence recording. An unfinished CLI run cannot be
+reported as a successful process exit.
+
 ## Read the results
 
 The output contains `report.json`, per-case `observations.jsonl`, and owned fixture
@@ -147,3 +152,13 @@ PostgreSQL HA, host failure, browser cross-origin operation, throughput or
 deterministic multi-node replay. See the [HA client](ha-client.md),
 [service setup](../../zooglass/docs/ha-service.md) and
 [wire contract](../../docs/design/ha-client-protocol.md) for their separate contracts.
+
+## Release candidates
+
+The [release HA check](../../zooglass/releases/README.md#fourteen-case-ha-candidate-check)
+runs these same fourteen cases once against a pinned release executable and a
+fault agent prepared from its classes. Its outer report checks the complete case
+set and retained evidence; the inner harness report continues to describe a bounded
+run, not the historical qualification campaign. Candidate execution replaces the
+snapshot HA CI run when Java release qualification is selected. Workbench-only
+changes still exercise the ordinary prepared snapshot.

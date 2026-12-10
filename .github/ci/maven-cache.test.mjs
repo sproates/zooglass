@@ -30,7 +30,11 @@ test("all Java validation jobs use the shared dependency cache policy", () => {
       ?.length ?? 0,
     8,
   );
-  for (const workflow of workflows)
+  // Candidate HA uses only the prepared runtime and JDK tools, never Maven.
+  const [javaBuild, candidateHa] = workflows[0].split("\n  candidate-ha:\n");
+  assert.match(candidateHa, /uses: actions\/setup-java@v6/);
+  assert.doesNotMatch(candidateHa, /setup-maven|mvnw|cache: maven/);
+  for (const workflow of [javaBuild, ...workflows.slice(1)])
     assert.doesNotMatch(workflow, /uses: actions\/setup-java/);
   // Keep the browser JVM home alignment; the Maven repository is independently shared.
   assert.equal(

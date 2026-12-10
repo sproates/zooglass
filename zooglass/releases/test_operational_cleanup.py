@@ -110,5 +110,41 @@ class CleanupTests(unittest.TestCase):
             docker.assert_not_called()
         self.assertFalse(self.private.exists())
 
+    def two_fixtures(self):
+        other = self.private / 'cases/case-03-termination-before-commit/fixture'
+        (other / 'database-data').mkdir(parents=True)
+        (other / 'ownership.json').write_text(json.dumps({'runId': '123456abcdef'}))
+        return [str(self.fixture.relative_to(self.private)), str(other.relative_to(self.private))]
+
+    def test_multiple_fixtures_are_all_checked_before_any_permission_repair(self):
+        paths = self.two_fixtures()
+        with patch.object(cleanup, 'docker', side_effect=self.docker):
+            cleanup.cleanup(self.private, self.parent, IMAGE, fixture_paths=paths)
+        self.assertEqual(['ps', 'network', 'ps', 'network'], [args[0] for args, _ in self.calls[:4]])
+        self.assertEqual(2, sum(args[0] == 'run' for args, _ in self.calls))
+        self.assertFalse(self.private.exists())
+
+    def test_later_live_fixture_blocks_all_permission_repairs(self):
+        paths = self.two_fixtures()
+        def inspect(args, **options):
+            result = self.docker(args, **options)
+            if args[0] == 'network' and 'label=zooglass.ha-fixture=123456abcdef' in args:
+                result.stdout = 'still-running'
+            return result
+        with patch.object(cleanup, 'docker', side_effect=inspect), self.assertRaisesRegex(RuntimeError, 'resources remain'):
+            cleanup.cleanup(self.private, self.parent, IMAGE, fixture_paths=paths)
+        self.assertFalse(any(args[0] == 'run' for args, _ in self.calls))
+        self.assertTrue(self.private.exists())
+
+    def test_explicit_fixture_inventory_rejects_traversal_duplicates_and_excess(self):
+        for paths in (['../unrelated/fixture'], ['/absolute/fixture'],
+                      ['cases/case-15-invented/fixture'], [],
+                      ['cases/case-01-a/fixture'] * 2):
+            with self.subTest(paths=paths), patch.object(cleanup, 'docker') as docker:
+                with self.assertRaisesRegex(ValueError, 'inventory'):
+                    cleanup.cleanup(self.private, self.parent, IMAGE, fixture_paths=paths)
+                docker.assert_not_called()
+        self.assertTrue(self.private.exists())
+
 
 if __name__ == '__main__': unittest.main()

@@ -99,3 +99,70 @@ with tempfile.TemporaryDirectory() as location:
         except ValueError as error:
             assert 'Packaged class differs from reviewed source' in str(error)
     print('PASS: stale packaged class rejected before transformation')
+with tempfile.TemporaryDirectory() as location:
+    root = Path(location)
+    jar_path = root / 'candidate.jar'
+    jar_path.write_bytes(b'candidate')
+    pin = load('prepare-ha-fault-agent').file_hash(jar_path)
+    for jar, sha, output in (
+        (None, pin, root / 'agent'),
+        (Path('relative.jar'), pin, root / 'agent'),
+        (jar_path, None, root / 'agent'),
+        (jar_path, pin + '\n', root / 'agent'),
+        (jar_path, '0' * 64, root / 'agent'),
+        (jar_path, pin, None),
+        (jar_path, pin, Path('relative-agent')),
+        (jar_path, pin, root),
+    ):
+        m = load('prepare-ha-fault-agent')
+        with patch.object(m.subprocess, 'run', side_effect=AssertionError('Must not launch Java')):
+            try:
+                m.select_inputs(jar, sha, output)
+                raise AssertionError('invalid candidate selection accepted')
+            except ValueError:
+                pass
+    m = load('prepare-ha-fault-agent')
+    m.select_inputs(jar_path, pin, root / 'agent')
+    assert m.SERVICE_JAR == jar_path and m.AGENT == root / 'agent/ha-fault-agent.jar'
+    jar_path.write_bytes(b'changed')
+    try:
+        m.inputs()
+        raise AssertionError('changed candidate accepted')
+    except ValueError as error:
+        assert 'supplied SHA-256' in str(error)
+    print('PASS: eight invalid selections and changed pinned candidate rejected without Java')
+
+with tempfile.TemporaryDirectory() as location:
+    m = load('prepare-ha-fault-agent')
+    root = Path(location)
+    m.SERVICE = root
+    m.JAVA_SOURCES = ()
+    source = root / 'src/main/java/io/example/Example.java'
+    source.parent.mkdir(parents=True)
+    source.write_bytes(b'reviewed source')
+    m.TARGETS = {'Example': ('io/example/Example', 'InstrumentWriter', m.digest(source.read_bytes()))}
+    candidate = root / 'candidate.jar'
+    with zipfile.ZipFile(candidate, 'w') as jar:
+        jar.writestr('BOOT-INF/classes/io/example/Example.class', b'original')
+    m.select_inputs(candidate, m.file_hash(candidate), root / 'agent')
+    m.OUTPUT.mkdir()
+    _, manifest = m.inputs()
+    manifest['targets']['Example']['instrumentedSha256'] = m.digest(b'instrumented')
+    with zipfile.ZipFile(m.AGENT, 'w') as jar:
+        jar.writestr('META-INF/MANIFEST.MF', m.ENTRY)
+        jar.writestr(m.IDENTITY, m.properties(manifest))
+        jar.writestr('barrier/Example.instrumented', b'instrumented')
+        for name in ('WriterAgent.class', 'WriterBarrier.class'):
+            jar.writestr(m.PACKAGE + name, b'fixture helper')
+    manifest['agentSha256'] = m.file_hash(m.AGENT)
+    m.MANIFEST.write_text(json.dumps(manifest))
+    with patch.object(m.subprocess, 'run', side_effect=AssertionError('Verification must never compile')):
+        m.verify()
+        manifest['serviceSha256'] = '0' * 64
+        m.MANIFEST.write_text(json.dumps(manifest))
+        try:
+            m.verify()
+            raise AssertionError('snapshot agent accepted for candidate')
+        except ValueError as error:
+            assert 'Stale or changed fault agent' in str(error)
+    print('PASS: candidate agent verifies without compilation; different-service manifest rejected')

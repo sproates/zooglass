@@ -152,9 +152,21 @@ export function selectChecks(paths, { forceFull = false } = {}) {
 
 export function requiredResultErrors(plan, results, groups) {
   const errors = [];
-  for (const [job, selectedSuites] of Object.entries(groups)) {
+  for (const [job, rule] of Object.entries(groups)) {
+    const selectedSuites = Array.isArray(rule) ? rule : rule.any;
+    const excludedSuites = Array.isArray(rule) ? [] : rule.unless;
+    if (
+      !Array.isArray(selectedSuites) ||
+      !Array.isArray(excludedSuites) ||
+      [...selectedSuites, ...excludedSuites].some(
+        (name) => !suites.includes(name),
+      )
+    ) {
+      throw new Error(`Invalid required-job rule: ${job}`);
+    }
     if (
       selectedSuites.some((name) => plan[name]) &&
+      !excludedSuites.some((name) => plan[name]) &&
       results[job]?.result !== "success"
     ) {
       errors.push(`${job}: required but ${results[job]?.result ?? "missing"}`);

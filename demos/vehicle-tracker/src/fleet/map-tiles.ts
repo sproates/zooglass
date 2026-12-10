@@ -78,7 +78,10 @@ export function addMapTiles(map: L.Map, configuration: MapConfiguration) {
     failed.delete(event.tile);
     render();
   };
+  // Zoom changes abort pending tiles without a tileunload event. Their failure
+  // deadlines must not outlive the discarded images.
   tiles.on("tileunload", tileFinished);
+  tiles.on("tileabort", tileFinished);
   tiles.on("tileload", tileFinished);
   tiles.on("loading load", render);
   retry.addEventListener(

@@ -10,6 +10,8 @@ jobs:
   test-and-build:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    outputs:
+      transfer-sha256: ${{ steps.transfer.outputs.transfer-sha256 }}
     defaults:
       run:
         working-directory: zooglass
@@ -37,6 +39,7 @@ jobs:
           python3 releases/test_operational_java.py
           python3 releases/test_operational_cleanup.py
           python3 releases/test_example_qualification.py
+          python3 releases/test_ha_qualification.py
           python3 scripts/test-postgresql-artifact.py
       - name: Prepare unsigned coordinated candidates from two clean builds
         run: python3 releases/prepare_candidate.py --version 0.1.4 --output embedded/target/release-candidate --seed "$GITHUB_WORKSPACE/.ci-maven/repository"
@@ -141,6 +144,20 @@ jobs:
           python3 scripts/prepare-ha-controls.py --test-classpath target/ha-test-classpath.txt
       - name: Verify real-read fence controls using prepared classes
         run: python3 scripts/test-postgresql.py --ha-controls
+      - name: Pin candidate transfer for downstream HA qualification
+        id: transfer
+        working-directory: .
+        run: node .github/ci/release-ha-transfer.mjs record
+      - uses: actions/upload-artifact@v6
+        with:
+          name: candidate-ha-inputs
+          compression-level: 0
+          path: |
+            zooglass/embedded/target/release-candidate/
+            zooglass/target/operational-inputs/
+            zooglass/target/release-ha-transfer.json
+          if-no-files-found: error
+          retention-days: 7
       - uses: actions/upload-artifact@v6
         if: always()
         with:
@@ -175,4 +192,62 @@ jobs:
             zooglass/target/ha-fence-controls/results.json
             zooglass/target/surefire-reports/
             zooglass/projection-proof/target/surefire-reports/
+          if-no-files-found: warn
+
+  candidate-ha:
+    needs: test-and-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: zooglass
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: workbench/.nvmrc
+          cache: npm
+          cache-dependency-path: workbench/package-lock.json
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: actions/download-artifact@v7
+        with:
+          name: candidate-ha-inputs
+          path: zooglass
+      - name: Verify exact source and closed candidate transfer
+        id: transfer
+        working-directory: .
+        env:
+          TRANSFER_SHA256: ${{ needs.test-and-build.outputs.transfer-sha256 }}
+        run: node .github/ci/release-ha-transfer.mjs verify "$TRANSFER_SHA256"
+      - name: Prepare candidate-bound HA harness explicitly
+        run: |
+          npm ci --prefix ../workbench
+          npm run prepare:client --prefix ../workbench
+          export ZOOGLASS_RELEASE_JAR="$PWD/target/operational-inputs/service.jar"
+          export ZOOGLASS_RELEASE_JAR_SHA256=$(sha256sum "$ZOOGLASS_RELEASE_JAR" | cut -d ' ' -f 1)
+          export ZOOGLASS_HA_FAULT_AGENT_DIRECTORY="$PWD/target/candidate-ha-fault-agent"
+          python3 scripts/prepare-ha-fault-agent.py --service-jar "$ZOOGLASS_RELEASE_JAR" --service-sha256 "$ZOOGLASS_RELEASE_JAR_SHA256" --output "$ZOOGLASS_HA_FAULT_AGENT_DIRECTORY"
+          npm run prepare:ha --prefix ../workbench
+          node --import ../workbench/node_modules/tsx/dist/loader.mjs --test ../workbench/test/ha-agent-selection.test.ts
+          node --input-type=module <<'JS'
+          import { execFileSync } from 'node:child_process';
+          import { haImages } from '../workbench/dist/ha-fixture/images.js';
+          for (const image of Object.values(haImages)) {
+            execFileSync('docker', ['pull', image], { stdio: 'inherit', timeout: 180000 });
+          }
+          JS
+      - name: Qualify fourteen real-process HA cases against candidate bytes
+        env:
+          PREPARED_SHA256: ${{ steps.transfer.outputs.prepared-sha256 }}
+        run: |
+          export ZOOGLASS_HA_FAULT_AGENT_DIRECTORY="$PWD/target/candidate-ha-fault-agent"
+          python3 releases/ha_qualification.py --candidate embedded/target/release-candidate --prepared target/operational-inputs --prepared-sha256 "$PREPARED_SHA256" --output target/release-ha-qualification
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: candidate-ha-qualification
+          path: zooglass/target/release-ha-qualification/
           if-no-files-found: warn

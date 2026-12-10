@@ -49,6 +49,7 @@ export async function serviceIdentity(
       !candidate ||
       !isAbsolute(candidate) ||
       !pin ||
+      pin.length !== 64 ||
       !/^[a-f0-9]{64}$/.test(pin)
     )
       throw new Error(
@@ -68,6 +69,42 @@ export async function verifyServiceIdentity(
 ): Promise<void> {
   if ((await sha256(service.path)) !== service.sha256)
     throw new Error("HA service JAR differs from its pinned SHA-256 identity");
+}
+
+/** Candidate agents are explicitly separate; never discover a snapshot agent for a release. */
+export function faultAgentSelection(
+  service: PreparedIdentity["service"],
+  environment: NodeJS.ProcessEnv = process.env,
+): { path: string; arguments: string[]; explicit: boolean } | undefined {
+  const directory = environment.ZOOGLASS_HA_FAULT_AGENT_DIRECTORY;
+  const release =
+    environment.ZOOGLASS_RELEASE_JAR !== undefined ||
+    environment.ZOOGLASS_RELEASE_JAR_SHA256 !== undefined;
+  if (directory !== undefined) {
+    if (!isAbsolute(directory))
+      throw new Error("ZOOGLASS_HA_FAULT_AGENT_DIRECTORY must be absolute");
+    return {
+      path: join(directory, "ha-fault-agent.jar"),
+      arguments: [
+        "--service-jar",
+        service.path,
+        "--service-sha256",
+        service.sha256,
+        "--output",
+        directory,
+      ],
+      explicit: true,
+    };
+  }
+  if (release) return undefined;
+  return {
+    path: join(
+      workbenchRoot,
+      "../zooglass/target/ha-fault-agent/ha-fault-agent.jar",
+    ),
+    arguments: [],
+    explicit: false,
+  };
 }
 
 async function identity(): Promise<PreparedIdentity> {
@@ -111,27 +148,37 @@ async function identity(): Promise<PreparedIdentity> {
     hashes[path] = await sha256(join(workbenchRoot, path));
   }
   const service = await serviceIdentity();
-  const agent = join(
-    workbenchRoot,
-    "../zooglass/target/ha-fault-agent/ha-fault-agent.jar",
-  );
+  const selection = faultAgentSelection(service);
+  const agent = selection?.path;
   let faultAgent: PreparedIdentity["faultAgent"] = null;
-  let hasAgent = true;
+  let hasAgent = agent !== undefined;
   try {
-    await access(agent);
+    if (agent) await access(agent);
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") hasAgent = false;
+    if (
+      (error as NodeJS.ErrnoException).code === "ENOENT" &&
+      !selection?.explicit
+    )
+      hasAgent = false;
     else throw error;
   }
-  if (hasAgent) {
+  if (hasAgent && agent && selection) {
     await promisify(execFile)(
       "python3",
       [
         join(workbenchRoot, "../zooglass/scripts/prepare-ha-fault-agent.py"),
         "--verify",
+        ...selection.arguments,
       ],
       { timeout: 60000 },
     );
+    const manifest = JSON.parse(
+      await readFile(join(dirname(agent), "manifest.json"), "utf8"),
+    );
+    if (manifest.serviceSha256 !== service.sha256)
+      throw new Error(
+        "HA fault agent was prepared for a different service JAR",
+      );
     faultAgent = {
       path: agent,
       sha256: await sha256(agent),

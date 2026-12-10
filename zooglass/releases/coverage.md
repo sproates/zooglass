@@ -16,20 +16,21 @@ A successful example is not a new deployment guarantee.
 | Embedded consumers and compatibility | Published 0.1.3 predecessor, frozen binary consumer, rebuilt source consumer and retained store | Embedded CI | Implemented |
 | Protected access | Authenticated operator and TLS viewer, denial and policy outage revocation | Protected transport and browser suites | Implemented |
 | PostgreSQL and ownership transition | Real client interoperability and orderly two-owner handover | Storage and HA suites | Implemented |
-| Protected durable adapters | Existing mixed Kafka/RabbitMQ Orders example against candidate bytes: partial/ready views, independent progress, interrupted receipts and restart | Full adapter recovery/security suites | In this change |
-| Browser example | Actual Order page in prepared Chromium, baseline and live inventory/delivery updates | All three browser engines, mobile layouts and recovery suites | In this change |
-| Remaining HA fault admission | Existing fourteen authored cases, once against candidate bytes; fault agent prepared against those same classes | Existing source-level fourteen-case suite and historical qualification | Next bounded step |
+| Protected durable adapters | Existing mixed Kafka/RabbitMQ Orders example against candidate bytes: partial/ready views, independent progress, interrupted receipts and restart | Full adapter recovery/security suites | Implemented |
+| Browser example | Actual Order page in prepared Chromium, baseline and live inventory/delivery updates | All three browser engines, mobile layouts and recovery suites | Implemented |
+| Remaining HA fault admission | Existing fourteen authored cases, once against candidate bytes; fault agent prepared against those same classes | Existing source-level fourteen-case suite and historical qualification | In this change |
 | Public distributions and documentation | Staged/public consumers, signed asset verification, numbered manuals/Javadoc and version navigation | Publication recovery fixtures | Separate pending gates |
 
-The next HA step reuses the authored cases, rather than adding a new deployment
+The HA candidate check reuses the authored cases, rather than adding a new deployment
 cross-product or repeating the historical 28-run campaign. It covers acquisition,
 handover, interrupted commits and receipts, acknowledged work, stale owners,
 authority boundaries, semantic interactions, access renewal and proxy behaviour.
-Where practical, candidate execution replaces the duplicate snapshot run.
+Candidate execution replaces the duplicate snapshot run when Java release
+qualification is selected. Workbench-only changes retain the snapshot suite.
 
 ## Reading the reports
 
-The local compatibility, operational and example runners produce separate reports.
+The local compatibility, operational, example and HA runners produce separate reports.
 Each records its candidate source and hashes, exact checks, tool/harness identities
 and retained evidence. They must agree on the candidate before a release admission
 can combine them. Ordinary CI results must remain labelled as source-level evidence;
@@ -40,7 +41,7 @@ actual checked-out source, not the branch tip. Final publication must qualify th
 reviewed source selected for the release tag; a green development run does not
 implicitly authorise publishing its candidate.
 
-Every report currently keeps `releaseReady: false`. Passing the two examples closes
-their rows only. The remaining HA admission, public consumer verification and
-versioned documentation remain explicit. A later change to a profile or interaction
+Every report currently keeps `releaseReady: false`. Each report closes
+only its declared rows. Public consumer verification, versioned documentation
+and publication remain explicit. A later change to a profile or interaction
 must identify the affected rows and applicable tests before release.

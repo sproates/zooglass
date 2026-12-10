@@ -240,8 +240,8 @@ A combined signed package preserves both distributions and their local evidence;
 fixture-only recovery coordination checks interruption and latest-pointer ordering.
 Selected operational qualification is delivered: protected access, PostgreSQL
 client interoperability and orderly HA handover against the extracted release JAR.
-Release-byte browser and mixed Kafka/RabbitMQ example admission is under review.
-The [finite coverage table](zooglass/releases/coverage.md) identifies the remaining HA
-fault admission. Live publication adapters and manuals admission remain separate.
+Release-byte browser and mixed Kafka/RabbitMQ example admission is delivered.
+The fourteen-case HA candidate check is under review, completing the operational
+rows in the [finite coverage table](zooglass/releases/coverage.md) when accepted. Live publication adapters and manuals admission remain separate.
 Public release, website documentation and latest promotion remain pending; no
 combined release is available yet.

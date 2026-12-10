@@ -101,7 +101,7 @@ jobs:
           if-no-files-found: warn
 
   ha-faults:
-    if: fromJSON(inputs.plan).core
+    if: fromJSON(inputs.plan).core && !fromJSON(inputs.plan).java
     timeout-minutes: 20
     runs-on: ubuntu-latest
     defaults:
@@ -321,4 +321,4 @@ jobs:
         env:
           PLAN: ${{ inputs.plan }}
           RESULTS: ${{ toJSON(needs) }}
-          GROUPS: '{"test-and-build":["static","core","demo","reconnect"],"ha-faults":["core"],"timeline":["core"],"browser-host":["browser"],"native-lifecycle":["native","reconnect"],"browser-engines":["engines"]}'
+          GROUPS: '{"test-and-build":["static","core","demo","reconnect"],"ha-faults":{"any":["core"],"unless":["java"]},"timeline":["core"],"browser-host":["browser"],"native-lifecycle":["native","reconnect"],"browser-engines":["engines"]}'

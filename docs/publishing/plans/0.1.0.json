@@ -1,0 +1,77 @@
+{
+  "format": 1,
+  "version": "0.1.0",
+  "guideSourceCommit": "93549db16360d562b00ca0c51f73920f55b9bacb",
+  "documentationRevision": 1,
+  "retrospective": true,
+  "status": "preview",
+  "topics": [
+    {
+      "id": "getting-started",
+      "profile": "embedded",
+      "title": "Use ZooGlass embedded 0.1.0",
+      "source": "docs/publishing/historical/0.1.0/getting-started.md"
+    },
+    {
+      "id": "tutorial",
+      "profile": "embedded",
+      "title": "Run an order summary",
+      "source": "docs/publishing/historical/common/tutorial.md"
+    },
+    {
+      "id": "lifecycle",
+      "profile": "embedded",
+      "title": "Runtime ownership and receipt decisions",
+      "source": "docs/publishing/historical/common/lifecycle.md"
+    },
+    {
+      "id": "subscriptions",
+      "profile": "embedded",
+      "title": "Read snapshots and consume updates",
+      "source": "docs/publishing/historical/common/subscriptions.md"
+    },
+    {
+      "id": "controls",
+      "profile": "embedded",
+      "title": "Progress and fact controls",
+      "source": "docs/publishing/historical/common/controls.md"
+    },
+    {
+      "id": "configuration-profiles",
+      "profile": "embedded",
+      "title": "Choose a configuration profile",
+      "source": "docs/publishing/historical/common/configuration-profiles.md"
+    },
+    {
+      "id": "configuration",
+      "profile": "embedded",
+      "title": "Configuration reference",
+      "source": "docs/publishing/historical/common/configuration.md"
+    },
+    {
+      "id": "publications",
+      "profile": "embedded",
+      "title": "Publication and receipt reference",
+      "source": "docs/publishing/historical/common/publications.md"
+    },
+    {
+      "id": "source-progress",
+      "profile": "embedded",
+      "title": "Progress, freshness and readiness",
+      "source": "docs/publishing/historical/common/source-progress.md"
+    },
+    {
+      "id": "fact-collections",
+      "profile": "embedded",
+      "title": "Facts, corrections and sums",
+      "source": "docs/publishing/historical/common/fact-collections.md"
+    },
+    {
+      "id": "sqlite-storage",
+      "profile": "embedded",
+      "title": "SQLite storage and recovery",
+      "source": "docs/publishing/historical/common/sqlite-storage.md"
+    }
+  ],
+  "assets": []
+}

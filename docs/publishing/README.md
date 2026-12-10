@@ -6,8 +6,9 @@ of their documentation. All editions currently remain incomplete, and
 `latestComplete` is deliberately unset.
 
 The 0.1.4 service walkthrough and operations chapters use the packaged Orders and
-Sales examples. The remaining integration chapters and configuration applicability
-audit are still pending.
+Sales examples. Producer and browser chapters explain receipt policy, broker adapter ownership
+and a runnable local live-view page. The configuration applicability audit and
+embedded manual are still pending.
 
 The preview plans use real 0.1.3 embedded guides and a pinned, unpublished
 0.1.4 combined candidate. They are seed content for the manuals, not a claim that

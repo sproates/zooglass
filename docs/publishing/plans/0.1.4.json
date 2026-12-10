@@ -1,8 +1,8 @@
 {
   "format": 1,
   "version": "0.1.4",
-  "guideSourceCommit": "c0b535b111bd8a3215dcf31522d1d9b2e3cf4903",
-  "documentationRevision": 2,
+  "guideSourceCommit": "313823e5dc531a339661226b92a399325a7c25e0",
+  "documentationRevision": 5,
   "retrospective": true,
   "status": "preview",
   "topics": [
@@ -10,7 +10,37 @@
       "id": "getting-started",
       "profile": "embedded",
       "title": "Embed ZooGlass in Java",
-      "source": "zooglass/embedded/integration-guide.md"
+      "source": "zooglass/docs/embedded/getting-started.md"
+    },
+    {
+      "id": "lifecycle",
+      "profile": "embedded",
+      "title": "Runtime ownership and receipt decisions",
+      "source": "zooglass/docs/embedded/lifecycle.md"
+    },
+    {
+      "id": "subscriptions",
+      "profile": "embedded",
+      "title": "Read snapshots and consume updates",
+      "source": "zooglass/docs/embedded/subscriptions.md"
+    },
+    {
+      "id": "controls",
+      "profile": "embedded",
+      "title": "Progress, facts and view registration",
+      "source": "zooglass/docs/embedded/controls.md"
+    },
+    {
+      "id": "web-application",
+      "profile": "embedded",
+      "title": "Expose a view from your application",
+      "source": "zooglass/docs/embedded/web-application.md"
+    },
+    {
+      "id": "configuration-profiles",
+      "profile": "embedded",
+      "title": "Choose a configuration profile",
+      "source": "zooglass/docs/configuration-profiles.md"
     },
     {
       "id": "configuration",
@@ -29,6 +59,24 @@
       "profile": "service",
       "title": "Run, monitor and recover",
       "source": "zooglass/docs/service/operations.md"
+    },
+    {
+      "id": "sources",
+      "profile": "service",
+      "title": "Connect event sources",
+      "source": "zooglass/docs/service/sources.md"
+    },
+    {
+      "id": "browser",
+      "profile": "service",
+      "title": "Show a live browser view",
+      "source": "zooglass/docs/service/browser.md"
+    },
+    {
+      "id": "configuration-profiles",
+      "profile": "service",
+      "title": "Choose a configuration profile",
+      "source": "zooglass/docs/configuration-profiles.md"
     },
     {
       "id": "configuration",

@@ -11,7 +11,9 @@ flowchart TD
   plans["plans/version.json"] -->|topic IDs, profiles and exact guide revision| export["export.py"]
   export -->|offline revalidation| prepare
   export -->|read only listed committed blobs| git["pinned Git source"]
-  manuals["zooglass/docs/service/*.md"] -->|service walkthrough and operations| git
+  manuals["zooglass/docs/service/*.md"] -->|service walkthrough, operations and integrations| git
+  profiles["zooglass/docs/configuration-profiles.md"] -->|profile applicability and shared strategy inventory| git
+  embedded["zooglass/docs/embedded/*.md"] -->|Java quick start, HTTP example, ownership and controls| git
   export -->|deterministic preview content and file inventory| bundle["content.zip + retained SHA-256"]
   bundle -->|offline import| website["website renderer and version navigation"]
 ```

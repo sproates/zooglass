@@ -137,3 +137,6 @@ publication identities.
 For state that survives a restart, continue with [running and recovering the service](operations.md).
 The [configuration reference](../configuration.md) explains the choices behind
 these examples, including limits, ordering, required contributions and freshness.
+
+To connect your application, continue with [event sources](sources.md) and
+[showing a live view in a browser](browser.md).

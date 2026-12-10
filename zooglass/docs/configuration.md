@@ -2,10 +2,13 @@
 
 Start with the result your application needs: which sources contribute, how their
 keys identify the same entity, and what each field should do with a new report.
-A runtime JSON file defines those choices. Separate startup properties select the
-file, database path, network listeners and access policy.
+A runtime JSON document defines those choices for the service and embedded library.
+Service startup properties select files, network listeners and access policy; embedded
+applications supply the JSON and matching `EmbeddedOptions` through Java.
 
-This guide covers the service. Workbench's [deterministic timeline](../../workbench/docs/timeline-guide.md)
+Start with [runtime profiles](configuration-profiles.md) for the service/embedded
+applicability matrix and the separate bounded HA profile. The runtime schema below
+is shared; service commands and startup properties are labelled separately. Workbench's [deterministic timeline](../../workbench/docs/timeline-guide.md)
 admits a documented subset of these configurations; service support does not imply
 timeline support. Configuration `contractVersion: 2` is a data-format version, not
 an API prefix or a timeline document version.
@@ -15,9 +18,13 @@ a file, explain its effective policies or expand optional local templates before
 starting the service. [Adopting local templates](configuration-authoring.md) explains
 when reuse helps and how to keep deployment choices explicit.
 
-## Choose an example
+## Service examples
 
-Both examples below are complete files, not fragments. Run from the repository
+For an embedded application, use the [Java quick start](embedded/getting-started.md).
+The Orders file below selects service coalescing; embedding requires
+`disconnectOnOverflow` instead.
+
+Both service examples below are complete files, not fragments. Run from the repository
 root with JDK 25 and Node 26. Prepare `zooglass/target/zooglass.jar` using the
 [runtime build instructions](../README.md#run-locally) if it is absent. Example
 commands and verification tests never build Java automatically.
@@ -196,7 +203,9 @@ zeros are removed; invalid or out-of-range contributions reject the publication.
 
 ### Delivery settings
 
-These configure viewer connections, not how source publications are reconciled.
+These configure delivery queues, not how source publications are reconciled. The
+table gives service limits; embedded applications accept only `disconnectOnOverflow`,
+at most 65536 queued messages and 67108864 bytes. Their defaults are the same.
 
 | `delivery` property | Default | Constraints |
 | --- | --- | --- |
@@ -205,11 +214,11 @@ These configure viewer connections, not how source publications are reconciled.
 | `maxQueuedMessages` | `128` | Integer from 2 through 2147483647. |
 | `maxQueuedBytes` | `1048576` | Positive signed 64-bit integer; UTF-8 payload budget per connection. |
 
-FIFO or coalescing overflow requests close code 1013. A single oversized message
+For service sockets, FIFO or coalescing overflow requests close code 1013. A single oversized message
 or opening acknowledgement/baseline pair requests 1009. These limits are not
 replay retention. See [live delivery](../README.md#live-subscriptions).
 
-## Startup and deployment reference
+## Service startup and deployment reference
 
 | Property | Default / requirement |
 | --- | --- |
@@ -243,6 +252,10 @@ keys, trailing JSON, unsupported strategies, invalid references and numeric/stri
 coercion fail validation. Integers must be integers, not numeric strings or fractional
 values. Prefer omitting optional settings; explicit `null` is not a universal synonym
 for the default (for example, `delivery`, `publication` and `facts` reject it).
+
+Embedded subscriptions terminate with a reason rather than a WebSocket close code;
+see [pull subscription recovery](embedded/subscriptions.md). Embedded view additions
+use `registerView`, with application-owned catalogue recovery.
 
 Editing the file does **not** hot-reload the running service. Restart to apply startup
 changes. Memory restarts start empty. SQLite restarts verify compatibility:

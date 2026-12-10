@@ -32,7 +32,7 @@ test("ambiguous creation remains owned and cleanup never removes another resourc
   await assert.rejects(owned.create("container", "ours", ["image"]));
   await owned.close();
   assert.deepEqual(calls, [
-    ["create", "--name", "ours", "image"],
+    ["create", "--pull=never", "--name", "ours", "image"],
     ["rm", "-f", "--volumes", "ours"],
   ]);
 });

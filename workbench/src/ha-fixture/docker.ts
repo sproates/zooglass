@@ -53,7 +53,7 @@ export class OwnedDocker {
     await this.run(
       kind === "network"
         ? ["network", "create", ...args, name]
-        : ["create", "--name", name, ...args],
+        : ["create", "--pull=never", "--name", name, ...args],
       undefined,
       signal,
     );

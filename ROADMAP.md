@@ -238,6 +238,9 @@ release qualification work. Local qualification binds service example/startup ch
 to compatibility with published embedded 0.1.3; other release gates remain explicit.
 A combined signed package preserves both distributions and their local evidence;
 fixture-only recovery coordination checks interruption and latest-pointer ordering.
-Live publication adapters and operational/manuals admission remain separate.
+Selected operational qualification is under review: protected access, PostgreSQL
+client interoperability and orderly HA handover against the extracted release JAR.
+Remaining operational coverage, live publication adapters and manuals admission
+remain separate.
 Public release, website documentation and latest promotion remain pending; no
 combined release is available yet.

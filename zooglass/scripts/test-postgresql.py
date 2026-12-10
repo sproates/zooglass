@@ -2,6 +2,8 @@
 """Run the required PostgreSQL tests against an owned fixture; never build Java."""
 
 import argparse
+from hashlib import file_digest
+import re
 import os
 from pathlib import Path
 import secrets
@@ -48,14 +50,31 @@ def interrupted(signum, _frame):
     raise InterruptedError(f"PostgreSQL fixture interrupted by signal {signum}")
 
 
+def verify_service_jar(path, expected=None):
+    if not path.is_absolute() or not path.is_file():
+        raise RuntimeError("Prepared service JAR must be an existing absolute file")
+    if expected is not None and (not isinstance(expected, str) or not re.fullmatch('[a-f0-9]{64}', expected)):
+        raise RuntimeError("Service SHA-256 must be 64 lowercase hexadecimal characters")
+    with path.open('rb') as source:
+        actual = file_digest(source, 'sha256').hexdigest()
+    if expected is not None and actual != expected:
+        raise RuntimeError("Prepared service JAR differs from the pinned SHA-256")
+    return actual
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--ha-controls", action="store_true", help="Verify prepared non-serving capture controls against real PostgreSQL")
     mode.add_argument("--node-client", action="store_true", help="Run Node client interoperability against the prepared service JAR")
+    parser.add_argument("--service-jar", type=Path, help="Absolute prepared candidate JAR; only with --node-client")
+    parser.add_argument("--service-sha256", help="Independently retained SHA-256 for --service-jar")
     args = parser.parse_args()
-    if args.node_client and not (SERVICE / "target/zooglass.jar").is_file():
-        raise RuntimeError("Prepared service JAR missing; prepare it explicitly first")
+    override = args.service_jar is not None or args.service_sha256 is not None
+    if override and (not args.node_client or args.service_jar is None or args.service_sha256 is None):
+        parser.error("--service-jar and --service-sha256 must be supplied together with --node-client")
+    service_jar = args.service_jar if override else SERVICE / "target/zooglass.jar"
+    service_sha = verify_service_jar(service_jar, args.service_sha256) if args.node_client else None
     tests = ("io.zooglass.runtime.PostgresFenceControlsIT",) if args.ha_controls else TEST_NAMES
     if args.ha_controls:
         command([sys.executable, str(SERVICE / "scripts/prepare-ha-controls.py"), "--verify"], capture=False)
@@ -65,8 +84,11 @@ def main():
     name = "zooglass-postgres-test-" + secrets.token_hex(8)
     password = secrets.token_urlsafe(24)
     environment = dict(os.environ, POSTGRES_PASSWORD=password)
+    # Explicit runner selection replaces any inherited artifact override.
+    if args.node_client:
+        environment.update(ZOOGLASS_SERVICE_JAR=str(service_jar), ZOOGLASS_SERVICE_SHA256=service_sha)
     try:
-        command(["docker", "create", "--name", name,
+        command(["docker", "create", *(["--pull=never"] if args.service_jar else []), "--name", name,
                  "--label", "io.zooglass.fixture=postgresql",
                  "-e", "POSTGRES_PASSWORD", "-e", "POSTGRES_USER=zooglass",
                  "-e", "POSTGRES_DB=zooglass", "-p", "127.0.0.1::5432", IMAGE],
@@ -110,6 +132,8 @@ def main():
                                  f"name=^/{name}$", "--format", "{{.Names}}"], check=False)
             if remaining.returncode != 0 or remaining.stdout.strip():
                 raise RuntimeError(f"Cleanup of owned fixture {name} is uncertain; inspect Docker before retrying")
+        if args.node_client:
+            verify_service_jar(service_jar, service_sha)
 
 
 if __name__ == "__main__":

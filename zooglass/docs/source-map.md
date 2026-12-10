@@ -128,6 +128,24 @@ flowchart TD
 The [qualification guide](../releases/README.md#qualify-against-a-published-predecessor)
 explains the pinned inputs, retained report and remaining release gates.
 
+## Selected operational release checks
+
+Operational preparation extracts the verified distribution JAR. The runner uses
+that exact artifact for protected access, PostgreSQL client interoperability and
+orderly HA handover, retaining a partial report with explicit remaining gates.
+It does not rebuild Java or publish fixture secrets.
+
+```mermaid
+flowchart TD
+  inputs["releases/operational_inputs.py"] -->|verify and extract executable| distribution["releases/distribution.py"]
+  runner["releases/operational.py"] -->|verify pins and harness identity| inputs
+  runner -->|TLS and policy access checks| protected["workbench/test/release/protected-service.test.ts"]
+  runner -->|owned PostgreSQL fixture and explicit JAR| postgres["scripts/test-postgresql.py"]
+  postgres -->|real client protocol| client["workbench/test/ha-service/client.test.ts"]
+  runner -->|case 2 and retained observations| ha["workbench/src/ha-cases/run.ts"]
+  ha -->|verify original and executed-copy hashes| prepared["workbench/src/ha-cases/prepared.ts"]
+```
+
 ## Signed combined package and recovery rehearsal
 
 The package freezer consumes verified preparation and an existing signed Maven

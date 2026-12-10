@@ -33,6 +33,8 @@ jobs:
           python3 releases/test_qualification.py
           python3 releases/test_signed_package.py
           python3 releases/test_coordination.py
+          python3 releases/test_operational.py
+          python3 scripts/test-postgresql-artifact.py
       - name: Prepare unsigned coordinated candidates from two clean builds
         run: python3 releases/prepare_candidate.py --version 0.1.4 --output embedded/target/release-candidate --seed "$GITHUB_WORKSPACE/.ci-maven/repository"
       - name: Restore pinned published compatibility baseline
@@ -46,6 +48,26 @@ jobs:
         run: |
           prepared_sha=$(python3 -c 'import json; print(json.load(open("target/published-compatibility-reference.json"))["preparedManifestSha256"])')
           python3 releases/qualification.py --candidate embedded/target/release-candidate --prepared target/published-compatibility --prepared-sha256 "$prepared_sha" --output target/local-release-qualification
+      - name: Prepare operational harness and extracted release executable
+        run: |
+          npm ci --prefix ../workbench
+          npm run prepare:client --prefix ../workbench
+          node --import ../workbench/node_modules/tsx/dist/loader.mjs --test ../workbench/test/ha-service/artifact-selection.test.ts ../workbench/test/ha-prepared.test.ts
+          python3 releases/operational_inputs.py --candidate embedded/target/release-candidate --output target/operational-inputs
+          export ZOOGLASS_RELEASE_JAR="$PWD/target/operational-inputs/service.jar"
+          export ZOOGLASS_RELEASE_JAR_SHA256=$(sha256sum "$ZOOGLASS_RELEASE_JAR" | cut -d ' ' -f 1)
+          npm run prepare:ha --prefix ../workbench
+          node --input-type=module <<'JS'
+          import { execFileSync } from 'node:child_process';
+          import { haImages } from '../workbench/dist/ha-fixture/images.js';
+          for (const image of Object.values(haImages)) {
+            execFileSync('docker', ['pull', image], { stdio: 'inherit', timeout: 180000 });
+          }
+          JS
+      - name: Verify release protected access, PostgreSQL client and orderly handover
+        run: |
+          prepared_sha=$(sha256sum target/operational-inputs/manifest.json | cut -d ' ' -f 1)
+          python3 releases/operational.py --candidate embedded/target/release-candidate --prepared target/operational-inputs --prepared-sha256 "$prepared_sha" --output target/operational-qualification
       - name: Verify unsigned embedded candidate and retained consumers
         env:
           ZOOGLASS_RELEASE_VERSION: 0.1.4
@@ -121,6 +143,8 @@ jobs:
             zooglass/embedded/target/release-candidate/distribution/zooglass-0.1.4-distribution.json
             zooglass/embedded/target/release-candidate/distribution/SHA256SUMS
             zooglass/target/published-compatibility-reference.json
+            zooglass/target/operational-qualification/
+            zooglass/target/operational-inputs/manifest.json
             zooglass/target/local-release-qualification/
             zooglass/target/combined-signing-rehearsal/reference.json
             zooglass/target/combined-signing-rehearsal/package/manifest.json

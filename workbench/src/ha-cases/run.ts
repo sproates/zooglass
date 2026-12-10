@@ -6,7 +6,13 @@ import { docker } from "../ha-fixture/docker.js";
 import { haImages } from "../ha-fixture/images.js";
 import type { CaseContext } from "./context.js";
 import { faultCases, validateManifest } from "./manifest.js";
-import { verifyPreparation, workbenchRoot, sha256 } from "./prepared.js";
+import {
+  verifyPreparation,
+  verifyServiceIdentity,
+  workbenchRoot,
+  sha256,
+  type PreparedIdentity,
+} from "./prepared.js";
 import {
   options,
   Observations,
@@ -110,6 +116,8 @@ async function main(): Promise<void> {
       "Fixture directories contain ephemeral credentials and keys; do not publish or upload them.",
     startedAt: new Date().toISOString(),
     identity,
+    identityAfter: null as PreparedIdentity | null,
+    identityFailure: null as ReturnType<typeof failure> | null,
     variation: args.extraPauses ? "extra-process-pauses" : "normal",
     pauseMillis: args.extraPauses ? 75 : 0,
     manifest: faultCases.filter((item) => args.cases.includes(item.id)),
@@ -137,6 +145,10 @@ async function main(): Promise<void> {
       const observations = new Observations(
         join(caseDirectory, "observations.jsonl"),
       );
+      const fixtureService = {
+        path: join(fixtureDirectory, "service.jar"),
+        sha256: identity.service.sha256,
+      };
       const result: Result = {
         id,
         name: item.name,
@@ -169,6 +181,7 @@ async function main(): Promise<void> {
             ? identity.faultAgent!.path
             : undefined,
         });
+        await verifyServiceIdentity(fixtureService);
         result.phase = "scenario";
         const active = cluster;
         const context: CaseContext = {
@@ -196,6 +209,8 @@ async function main(): Promise<void> {
           implementations[id - 1](context),
           cancelled(deadline),
         ]);
+        await verifyServiceIdentity(identity.service);
+        await verifyServiceIdentity(fixtureService);
         result.status = "passed";
       } catch (error) {
         result.failures.push({ phase: result.phase, ...failure(error) });
@@ -229,7 +244,20 @@ async function main(): Promise<void> {
   } finally {
     process.removeListener("SIGINT", stop);
     process.removeListener("SIGTERM", stop);
+    try {
+      report.identityAfter = await verifyPreparation(
+        args.cases.some((id) => [3, 7, 8].includes(id)),
+      );
+      if (JSON.stringify(report.identityAfter) !== JSON.stringify(identity))
+        report.identityFailure = failure(
+          new Error("HA preparation identity changed during the run"),
+        );
+    } catch (error) {
+      report.identityFailure = failure(error);
+    }
     report.status =
+      report.status !== "failed" &&
+      report.identityFailure === null &&
       report.results.length === args.cases.length &&
       report.results.every((item) => item.status === "passed")
         ? "passed"

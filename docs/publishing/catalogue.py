@@ -76,6 +76,8 @@ def check_record(record):
     names = embedded_names(version)
     published = record['status'] == 'published'
     if published:
+        require(version in ('0.1.0', '0.1.1', '0.1.2', '0.1.3'),
+                'Published catalogue currently admits only historical versions 0.1.0–0.1.3')
         require(record['profiles'] == ['embedded'], 'Published catalogue currently admits embedded-only releases')
         require(record['tag'] == 'embedded-v' + version, 'Mismatched published release tag')
         date = record['publishedAt']
@@ -83,6 +85,8 @@ def check_record(record):
         datetime.strptime(date, '%Y-%m-%dT%H:%M:%SZ')
         expected_evidence = {'candidate.json', 'public-consumer-report.json'}
     else:
+        require(tuple(int(part) for part in version.split('.')) >= (0, 1, 4),
+                'Combined candidates start at version 0.1.4')
         require(record['profiles'] == ['service', 'embedded'], 'Candidate requires both release profiles')
         require(record['tag'] is None and record['publishedAt'] is None, 'Candidate is not published')
         names = names | {'zooglass-' + version + '.jar'}

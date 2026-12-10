@@ -35,6 +35,23 @@ class CatalogueTests(unittest.TestCase):
         self.assertEqual(catalogue.edition(self.catalogue, '0.1.3')['profiles'], ['embedded'])
         with self.assertRaisesRegex(ValueError, 'Unknown'): catalogue.edition(self.catalogue, '../latest')
 
+    def test_historical_version_cannot_be_admitted_as_combined_candidate(self):
+        candidate = catalogue.edition(self.catalogue, '0.1.4')
+        # Rename all coordinates, filenames and paths together, leaving a
+        # structurally consistent record whose only defect is the release era.
+        changed = json.loads(json.dumps(candidate).replace('0.1.4', '0.1.3'))
+        with self.assertRaisesRegex(ValueError, '0.1.4'):
+            catalogue.check_record(changed)
+        for version in ('0.1.4', '0.1.10', '1.0.0'):
+            future = json.loads(json.dumps(candidate).replace('0.1.4', version))
+            self.assertEqual(catalogue.check_record(future), future)
+
+    def test_new_version_cannot_be_admitted_as_historical_embedded_release(self):
+        historical = catalogue.edition(self.catalogue, '0.1.3')
+        changed = json.loads(json.dumps(historical).replace('0.1.3', '0.1.4'))
+        with self.assertRaisesRegex(ValueError, 'historical'):
+            catalogue.check_record(changed)
+
     def test_release_identity_excludes_documentation_metadata_but_preserves_product_pins(self):
         record = deepcopy(catalogue.edition(self.catalogue, '0.1.3'))
         identity = catalogue.release_identity(record)

@@ -8,6 +8,9 @@ flowchart TD
   catalogue["catalogue.json"] -->|edition identities and explicit incomplete status| schema["catalogue.py"]
   prepare["prepare.py"] -->|validate selected edition| schema
   prepare -->|explicit download or pinned local candidate| inputs["prepared evidence and original Javadoc"]
+  handoff["handoff.py"] -->|pinned request and resumable edition exports| export
+  handoff -->|closed immutable preview handoff| transfer["handoff.json + edition bundles"]
+  transfer -->|explicit verified import| website
   plans["plans/version.json"] -->|topic IDs, profiles and exact guide revision| export["export.py"]
   export -->|offline revalidation| prepare
   export -->|read only listed committed blobs| git["pinned Git source"]

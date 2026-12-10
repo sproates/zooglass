@@ -133,6 +133,11 @@ They do not modify the service JAR, write path, renewal, readiness or handoff
 checks. Passing ordinary service cases alone does not demonstrate that these
 negative controls were detected.
 
+The runner owns a referenced deadline for each case, including periods where an
+injected fault leaves only pending promises and no live socket. The timer is
+released after cleanup and evidence recording. An unfinished CLI run cannot be
+reported as a successful process exit.
+
 ## Read the results
 
 The output contains `report.json`, per-case `observations.jsonl`, and owned fixture

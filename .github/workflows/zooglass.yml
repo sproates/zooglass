@@ -93,6 +93,7 @@ jobs:
         run: |
           python3 embedded/release.py embedded/target/release-candidate/first --compare embedded/target/release-candidate/second
           python3 embedded/verify.py --prepared embedded/target/release-candidate/first/proof --inputs embedded/target/release-candidate/first/inputs
+          python3 embedded/test_release_javadoc.py
           python3 embedded/test_release.py
       - name: Prepare disposable combined signing rehearsal from qualified artifacts
         run: |

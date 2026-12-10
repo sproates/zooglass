@@ -33,6 +33,14 @@ payloads byte for byte. A mismatched version, stale build or differing payload
 fails preparation. Preparing a candidate does not publish it or replace an existing
 Central version.
 
+Javadoc preparation substitutes the validated release version into the two explicit
+`@ZOOGLASS_RELEASE_VERSION@` slots in a temporary copy of `package-info.java`.
+The checkout and exact-source archive remain unchanged; historical API statements
+such as “since 0.1.3” are not substituted. Candidate verification independently
+checks the rendered setup version and Maven coordinates against the manifest,
+so recomputing archive hashes cannot admit stale setup instructions. Verification
+does not regenerate Javadoc; full documentation content is still reviewed separately.
+
 The seed supplies cached external Maven dependencies. Preparation may resolve
 missing dependencies; add `--offline` when the seed is complete and
 network access is unwanted. Tests and verification never invoke a build or fetch

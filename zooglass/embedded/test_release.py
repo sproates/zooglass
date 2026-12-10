@@ -254,6 +254,24 @@ class ReleaseVerificationTest(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     verify_candidate(candidate)
 
+    def test_rehashed_javadoc_cannot_claim_a_different_setup_version(self):
+        from release_javadoc import PACKAGE_PAGE
+        for old_version in ["0.0.1", "1.2.3"]:
+            with self.subTest(old_version=old_version), tempfile.TemporaryDirectory() as directory:
+                candidate = self.copy_candidate(directory)
+                jar = candidate / "payload" / (STEM + "-javadoc.jar")
+                with ZipFile(jar) as archive:
+                    entries = {name: archive.read(name) for name in archive.namelist()}
+                original = entries[PACKAGE_PAGE]
+                entries[PACKAGE_PAGE] = original.replace(
+                    ('id="release-version">' + VERSION + '</span>').encode(),
+                    ('id="release-version">' + old_version + '</span>').encode())
+                self.assertNotEqual(entries[PACKAGE_PAGE], original)
+                write_archive(jar, entries)
+                self.rehash(candidate, jar)
+                with self.assertRaisesRegex(ValueError, "Javadoc setup version"):
+                    verify_candidate(candidate)
+
     def test_wrong_coordinates_stale_source_or_input_identity_are_rejected(self):
         for mutation in ["snapshot", "coordinate", "source", "input"]:
             with self.subTest(mutation=mutation), tempfile.TemporaryDirectory() as directory:

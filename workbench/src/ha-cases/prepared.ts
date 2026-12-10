@@ -2,7 +2,7 @@ import { clientPackageRoot } from "../ha-fixture/client-package.js";
 import { createHash } from "node:crypto";
 import { execFile } from "node:child_process";
 import { access, readFile, readdir, writeFile } from "node:fs/promises";
-import { dirname, join, relative } from "node:path";
+import { dirname, isAbsolute, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { createRequire } from "node:module";
@@ -38,6 +38,38 @@ export interface PreparedIdentity {
   service: { path: string; sha256: string };
   faultAgent: null | { path: string; sha256: string; manifestSha256: string };
 }
+/** An explicit candidate is always pinned; malformed overrides never select the snapshot. */
+export async function serviceIdentity(
+  environment: NodeJS.ProcessEnv = process.env,
+): Promise<PreparedIdentity["service"]> {
+  const candidate = environment.ZOOGLASS_RELEASE_JAR;
+  const pin = environment.ZOOGLASS_RELEASE_JAR_SHA256;
+  if (candidate !== undefined || pin !== undefined) {
+    if (
+      !candidate ||
+      !isAbsolute(candidate) ||
+      !pin ||
+      !/^[a-f0-9]{64}$/.test(pin)
+    )
+      throw new Error(
+        "ZOOGLASS_RELEASE_JAR requires an absolute path and ZOOGLASS_RELEASE_JAR_SHA256 requires its lowercase SHA-256 pin",
+      );
+    const service = { path: candidate, sha256: pin };
+    await verifyServiceIdentity(service);
+    return service;
+  }
+  const path = join(workbenchRoot, "../zooglass/target/zooglass.jar");
+  return { path, sha256: await sha256(path) };
+}
+
+/** Re-read the actual artifact; retained preparation metadata alone is not evidence. */
+export async function verifyServiceIdentity(
+  service: PreparedIdentity["service"],
+): Promise<void> {
+  if ((await sha256(service.path)) !== service.sha256)
+    throw new Error("HA service JAR differs from its pinned SHA-256 identity");
+}
+
 async function identity(): Promise<PreparedIdentity> {
   if (process.versions.node.split(".")[0] !== "26")
     throw new Error("Node.js 26 is required");
@@ -78,8 +110,7 @@ async function identity(): Promise<PreparedIdentity> {
   ]) {
     hashes[path] = await sha256(join(workbenchRoot, path));
   }
-  const service = join(workbenchRoot, "../zooglass/target/zooglass.jar");
-  await access(service);
+  const service = await serviceIdentity();
   const agent = join(
     workbenchRoot,
     "../zooglass/target/ha-fault-agent/ha-fault-agent.jar",
@@ -119,15 +150,14 @@ async function identity(): Promise<PreparedIdentity> {
     head: git.stdout.trim(),
     images: haImages,
     files: hashes,
-    service: { path: service, sha256: await sha256(service) },
+    service,
     faultAgent,
   };
 }
-export async function recordPreparation(): Promise<void> {
-  await writeFile(
-    preparedPath,
-    JSON.stringify(await identity(), null, 2) + "\n",
-  );
+export async function recordPreparation(): Promise<PreparedIdentity> {
+  const prepared = await identity();
+  await writeFile(preparedPath, JSON.stringify(prepared, null, 2) + "\n");
+  return prepared;
 }
 export async function verifyPreparation(
   requireAgent = false,

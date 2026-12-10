@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { access, open, readFile, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { open, readFile, writeFile } from "node:fs/promises";
 import https from "node:https";
-import { join } from "node:path";
+import { isAbsolute, join } from "node:path";
 import { test } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
@@ -19,6 +20,34 @@ test(
   "HA client consumes real TLS baselines, updates, snapshots and durable duplicate receipts",
   { timeout: 45_000 },
   async (t) => {
+    const override = process.env.ZOOGLASS_SERVICE_JAR;
+    const suppliedHash = process.env.ZOOGLASS_SERVICE_SHA256;
+    assert.equal(
+      override !== undefined,
+      suppliedHash !== undefined,
+      "Service JAR override requires both path and SHA-256",
+    );
+    const jar =
+      override ??
+      fileURLToPath(
+        new URL("../../../zooglass/target/zooglass.jar", import.meta.url),
+      );
+    assert.ok(isAbsolute(jar), "Prepared service JAR path must be absolute");
+    if (suppliedHash !== undefined)
+      assert.ok(
+        suppliedHash.length === 64 && /^[a-f0-9]{64}$/.test(suppliedHash),
+        "Service SHA-256 must be 64 lowercase hexadecimal characters",
+      );
+    const hashJar = async () =>
+      createHash("sha256")
+        .update(await readFile(jar))
+        .digest("hex");
+    const expectedHash = suppliedHash ?? (await hashJar());
+    assert.equal(
+      await hashJar(),
+      expectedHash,
+      "Prepared service JAR differs from pinned SHA-256",
+    );
     for (const name of [
       "ZOOGLASS_POSTGRES_URL",
       "ZOOGLASS_POSTGRES_USER",
@@ -30,10 +59,6 @@ test(
       );
     }
     const tls = await haTls(t);
-    const jar = fileURLToPath(
-      new URL("../../../zooglass/target/zooglass.jar", import.meta.url),
-    );
-    await access(jar); // Preparation belongs to the caller, never this test.
     const config = join(tls.directory, "runtime.json");
     const portFile = join(tls.directory, "service.port");
     await writeFile(
@@ -102,11 +127,36 @@ test(
     });
     t.after(async () => {
       if (!exited) child.kill("SIGTERM");
+      let forced = false;
       const force = setTimeout(() => {
-        if (!exited) child.kill("SIGKILL");
+        if (!exited) {
+          forced = true;
+          child.kill("SIGKILL");
+        }
       }, 5000);
       try {
-        await closed;
+        await Promise.race([
+          closed,
+          delay(10000, undefined, { ref: false }).then(() => {
+            throw new Error("Owned service cleanup did not complete");
+          }),
+        ]);
+        assert.equal(
+          forced,
+          false,
+          "Owned service required forced termination",
+        );
+        assert.ok(
+          (child.signalCode === null &&
+            [0, 143].includes(child.exitCode ?? -1)) ||
+            (child.exitCode === null && child.signalCode === "SIGTERM"),
+          "Owned service exited unexpectedly during interoperability checks",
+        );
+        assert.equal(
+          await hashJar(),
+          expectedHash,
+          "Prepared service JAR changed during interoperability checks",
+        );
       } finally {
         clearTimeout(force);
         await log.close();

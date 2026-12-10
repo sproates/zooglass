@@ -1544,6 +1544,11 @@ flowchart TB
 
 ## Two-process HA fault harness
 
+Release qualification can select a prepared candidate with an absolute JAR path
+and SHA-256 pin. Preparation records that identity; the runner checks both the
+selected bytes and the copied executable and rechecks preparation after cleanup.
+Invalid explicit selection never falls back to the development artifact.
+
 [`ha-cases/run.ts`](../src/ha-cases/run.ts) is the `ha:run` command. It verifies
 prepared inputs, runs the fixed manifest and records observations and cleanup.
 It does not build Java or replace real service decisions with simulated results.

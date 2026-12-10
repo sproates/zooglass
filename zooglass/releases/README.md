@@ -224,3 +224,60 @@ use actual operational/manuals evidence and the existing embedded `Publication`
 controller for Central. Completing a rehearsal never clears the package's pending
 gates or authorises a release. CI prepares this fixture from its existing build
 pair; tests never generate keys, build Java or download artifacts.
+
+## Selected operational checks
+
+The operational runner checks the extracted release executable with protected TLS
+access, PostgreSQL client interoperability and an orderly handover between two HA
+owners. The handover verifies a higher-generation successor, retained state and a
+retry returning the original duplicate receipt. These are three explicit checks;
+they do not replace the broader HA fault campaign or qualify every deployment mode.
+
+Prepare the Node dependencies/client, then extract and pin a previously prepared
+candidate. No test builds Java or substitutes a development JAR:
+
+```sh
+npm ci --prefix workbench
+npm run prepare:client --prefix workbench
+python3 zooglass/releases/operational_inputs.py \
+  --candidate PATH_TO_CANDIDATE --output PATH_TO_OPERATIONAL_INPUTS
+
+export ZOOGLASS_RELEASE_JAR=/absolute/PATH_TO_OPERATIONAL_INPUTS/service.jar
+export ZOOGLASS_RELEASE_JAR_SHA256=RETAINED_SERVICE_SHA256
+npm run prepare:ha --prefix workbench
+
+node --input-type=module <<'JS'
+import { execFileSync } from 'node:child_process';
+import { haImages } from './workbench/dist/ha-fixture/images.js';
+for (const image of Object.values(haImages)) {
+  execFileSync('docker', ['pull', image], { stdio: 'inherit', timeout: 180000 });
+}
+JS
+
+python3 zooglass/releases/operational.py \
+  --candidate PATH_TO_CANDIDATE --prepared PATH_TO_OPERATIONAL_INPUTS \
+  --prepared-sha256 RETAINED_PREPARATION_SHA256 \
+  --output PATH_TO_NEW_REPORT
+```
+
+Use the executable hash in the preparation manifest and retain the printed manifest
+pin separately. Candidate verification requires its clean source checkout. Docker
+must be available for the owned, pinned PostgreSQL and two-owner HA fixtures. The
+preparation command pulls the four pinned images used by the fixture, including its
+Node sidecars and HAProxy. Execution requires those images to be present locally;
+it never prepares them or uses an existing database. Invalid explicit artifact selection fails
+before service startup; preparation does not fall back to the development artifact.
+
+The report binds the candidate, distribution, extracted executable, harness files,
+tool versions and retained evidence. Hashes are checked again after execution.
+A failed check or uncertain cleanup fails the run. After HA resources are confirmed
+absent, an owned helper using the prepared PostgreSQL image returns database-directory
+ownership and traversal permissions to the host before removal. It has no network access and cannot pull an
+image; cleanup is restricted to that run’s database directory. The retained HA evidence contains
+only the report, observations and cleanup record; fixture keys and credentials are
+not included. Keep the printed report SHA-256 independently.
+
+Success still has `releaseReady: false`. Remaining HA fault cases, browser rendering,
+Kafka/RabbitMQ examples, other operational profiles, public consumers and versioned
+documentation must be accounted for before publication. No signing or publication
+is performed by these checks.

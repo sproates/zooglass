@@ -209,6 +209,7 @@ export async function protectedAuthority(
   const origin = `https://localhost:${address.port}`;
 
   return {
+    certificate,
     store,
     password,
     trustStore,

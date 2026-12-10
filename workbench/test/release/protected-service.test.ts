@@ -75,6 +75,18 @@ test(
   "extracted release JAR enforces protected operator and TLS viewer access",
   { timeout: 90000 },
   async (t) => {
+    const previousSelector = process.env.ZOOGLASS_HA_FAULT_AGENT_DIRECTORY;
+    const fixtureSelector = join(tmpdir(), "release-fixture-agent-selector");
+    process.env.ZOOGLASS_HA_FAULT_AGENT_DIRECTORY = fixtureSelector;
+    t.after(() => {
+      assert.equal(
+        process.env.ZOOGLASS_HA_FAULT_AGENT_DIRECTORY,
+        fixtureSelector,
+      );
+      if (previousSelector === undefined)
+        delete process.env.ZOOGLASS_HA_FAULT_AGENT_DIRECTORY;
+      else process.env.ZOOGLASS_HA_FAULT_AGENT_DIRECTORY = previousSelector;
+    });
     const candidate = process.env.ZOOGLASS_RELEASE_JAR;
     const pin = process.env.ZOOGLASS_RELEASE_JAR_SHA256;
     assert.ok(

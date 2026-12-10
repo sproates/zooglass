@@ -5,10 +5,10 @@ lifecycle. It runs the same reconciliation and storage implementation as the ser
 inside your JVM. Your application supplies publications and reads snapshots or a
 bounded stream of updates.
 
-This manual describes the 0.1.4 candidate. Its Maven dependency becomes available
-with the coordinated release; during preview, use the prepared candidate. Existing
-published versions have their own documentation. Use Java 25 and the ordinary
-classpath.
+This manual describes ZooGlass 0.1.4. Use the matching Maven dependency for the
+published release; when reviewing an unpublished candidate, use its prepared
+library. Existing published versions have their own documentation. Use Java 25
+and the ordinary classpath.
 
 ## Add the dependency
 
@@ -110,7 +110,7 @@ status because payment has not arrived. After payment the snapshot is ready and
 contains:
 
 ```json
-{"order":{"total":19.95},"payment":{"paid":19.95}}
+{ "order": { "total": 19.95 }, "payment": { "paid": 19.95 } }
 ```
 
 The program prints the full snapshot with provenance and status, not just `data`.

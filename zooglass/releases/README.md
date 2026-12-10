@@ -370,6 +370,13 @@ publication remain separate gates; `releaseReady` remains false.
 
 ## Admit a coordinated candidate for private staging
 
+For one combined admission, finish client, browser, adapter and candidate-bound
+fault-agent preparation first, then run `prepare:ha` last. Run the operational,
+example and HA checks against that unchanged harness. Preparing the agent or
+recompiling the harness between checks changes its identity and prevents joining
+the retained reports; separate CI jobs are corroboration, not interchangeable local
+admission evidence.
+
 `admission.py` joins the signed package, operational checks, browser/adapter
 examples, fourteen HA cases and the documentation preview. All reports must refer
 to the same product source and bytes. Guide revisions retain their separate source

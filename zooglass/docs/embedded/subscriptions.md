@@ -71,6 +71,8 @@ its baseline even if a restarted or restored store has a lower version. Each upd
 is a complete snapshot: replace displayed state, rather than merging fields and
 accidentally keeping values that disappeared. This feed has no durable replay cursor.
 
+For a complete runnable HTTP integration, see [the embedded web application](web-application.md).
+
 ## Connect to an application endpoint
 
 To expose an embedded view over HTTP, your application's handler authenticates the

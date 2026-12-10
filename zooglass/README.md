@@ -5,6 +5,10 @@ coordinator owns reconciliation, atomic installation, snapshots and live deliver
 It supports memory or SQLite storage, retries, independent update strategies,
 source priorities, progress, freshness and retained fact revisions.
 
+For installation without a source build, follow the [service walkthrough](docs/service/getting-started.md)
+and [operations guide](docs/service/operations.md). These describe the prepared 0.1.4
+distribution; its public release is pending.
+
 ## Run locally
 
 Use JDK 25, then build and start from this directory:

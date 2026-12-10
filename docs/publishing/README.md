@@ -5,7 +5,11 @@ editions. The catalogue identifies published artifacts separately from the state
 of their documentation. All editions currently remain incomplete, and
 `latestComplete` is deliberately unset.
 
-The first preview plans use real 0.1.3 embedded guides and a pinned, unpublished
+The 0.1.4 service walkthrough and operations chapters use the packaged Orders and
+Sales examples. The remaining integration chapters and configuration applicability
+audit are still pending.
+
+The preview plans use real 0.1.3 embedded guides and a pinned, unpublished
 0.1.4 combined candidate. They are seed content for the manuals, not a claim that
 the manuals or historical configuration audits are finished. The website renderer,
 version navigation and publication integration follow separately. The shared

@@ -1,0 +1,35 @@
+{
+  "format": 1,
+  "version": "0.1.4",
+  "guideSourceCommit": "bfd6ec608fb86398fbca8e70b8a2b30ff2b3d53c",
+  "documentationRevision": 1,
+  "retrospective": false,
+  "status": "preview",
+  "topics": [
+    {
+      "id": "getting-started",
+      "profile": "embedded",
+      "title": "Embed ZooGlass in Java",
+      "source": "zooglass/embedded/integration-guide.md"
+    },
+    {
+      "id": "configuration",
+      "profile": "embedded",
+      "title": "Configuration reference",
+      "source": "zooglass/docs/configuration.md"
+    },
+    {
+      "id": "getting-started",
+      "profile": "service",
+      "title": "Run ZooGlass as a service",
+      "source": "zooglass/README.md"
+    },
+    {
+      "id": "configuration",
+      "profile": "service",
+      "title": "Configuration reference",
+      "source": "zooglass/docs/configuration.md"
+    }
+  ],
+  "assets": []
+}

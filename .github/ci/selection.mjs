@@ -54,6 +54,8 @@ export function selectChecks(paths, { forceFull = false } = {}) {
   };
   for (const path of paths) {
     if (isDocumentation(path) || isReleaseRecord(path)) continue;
+    // Executed offline by docs.mjs in the required selection job.
+    if (/^docs\/publishing\/.*\.(py|json)$/.test(path)) continue;
     if (/^adapters\/rabbitmq\/qualification\//.test(path)) {
       add(["rabbitmq"], path);
     } else if (/^adapters\/rabbitmq\//.test(path)) {

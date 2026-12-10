@@ -1,0 +1,241 @@
+{
+  "format": 1,
+  "latestComplete": null,
+  "editions": [
+    {
+      "version": "0.1.0",
+      "status": "published",
+      "profiles": [
+        "embedded"
+      ],
+      "tag": "embedded-v0.1.0",
+      "publishedAt": "2026-12-08T20:42:28Z",
+      "sourceCommit": "5ca59abfc7fcdf526a12cb38f3e52994c79b402c",
+      "coordinates": {
+        "artifactId": "zooglass-embedded",
+        "groupId": "io.zooglass",
+        "version": "0.1.0"
+      },
+      "artifacts": {
+        "zooglass-embedded-0.1.0-javadoc.jar": {
+          "url": "https://repo.maven.apache.org/maven2/io/zooglass/zooglass-embedded/0.1.0/zooglass-embedded-0.1.0-javadoc.jar",
+          "sha256": "f9d88205bd341a4c4cf8098bd7e1672967cfb9ddb3fee718182545c177f3f36a"
+        },
+        "zooglass-embedded-0.1.0-sources.jar": {
+          "url": "https://repo.maven.apache.org/maven2/io/zooglass/zooglass-embedded/0.1.0/zooglass-embedded-0.1.0-sources.jar",
+          "sha256": "f8c7675a54360ecc05c4aeefa37f225537d6532bcc9a50acf8079c9307651f85"
+        },
+        "zooglass-embedded-0.1.0.jar": {
+          "url": "https://repo.maven.apache.org/maven2/io/zooglass/zooglass-embedded/0.1.0/zooglass-embedded-0.1.0.jar",
+          "sha256": "d9879bc1b1bf272ead11d5a7ae1f0b49937bf3fb247e06222db3606d40d09201"
+        },
+        "zooglass-embedded-0.1.0.pom": {
+          "url": "https://repo.maven.apache.org/maven2/io/zooglass/zooglass-embedded/0.1.0/zooglass-embedded-0.1.0.pom",
+          "sha256": "5e50bbec01cf2a21721fcf5a855141cf9d7426ec6b1bc492bd98026458d73d8d"
+        }
+      },
+      "evidence": {
+        "candidate.json": {
+          "url": "https://github.com/sproates/zooglass/releases/download/embedded-v0.1.0/candidate.json",
+          "sha256": "ac7cca9c3cd6f276da882ae759fd39d679c7c4e1701fecd73608be2eda63bebc"
+        },
+        "public-consumer-report.json": {
+          "url": "https://github.com/sproates/zooglass/releases/download/embedded-v0.1.0/public-consumer-report.json",
+          "sha256": "e1affae2a7e067ae583d9a401d9629343b11bc5f9ae4d7fc7b27b252065c5460"
+        }
+      },
+      "documentation": {
+        "status": "unprepared"
+      }
+    },
+    {
+      "version": "0.1.1",
+      "status": "published",
+      "profiles": [
+        "embedded"
+      ],
+      "tag": "embedded-v0.1.1",
+      "publishedAt": "2026-12-09T09:34:56Z",
+      "sourceCommit": "48552c7f6f6f0c514adf4b0b6404ead8426d555f",
+      "coordinates": {
+        "artifactId": "zooglass-embedded",
+        "groupId": "io.zooglass",
+        "version": "0.1.1"
+      },
+      "artifacts": {
+        "zooglass-embedded-0.1.1-javadoc.jar": {
+          "url": "https://repo.maven.apache.org/maven2/io/zooglass/zooglass-embedded/0.1.1/zooglass-embedded-0.1.1-javadoc.jar",
+          "sha256": "8844a818600b6817b7d4ef0d979206e221cd6a84f982ad70bd06cbd2b54238f9"
+        },
+        "zooglass-embedded-0.1.1-sources.jar": {
+          "url": "https://repo.maven.apache.org/maven2/io/zooglass/zooglass-embedded/0.1.1/zooglass-embedded-0.1.1-sources.jar",
+          "sha256": "283aaee71334bbb550d534462026728a279ba7f7ddb75afb61229857a6340b16"
+        },
+        "zooglass-embedded-0.1.1.jar": {
+          "url": "https://repo.maven.apache.org/maven2/io/zooglass/zooglass-embedded/0.1.1/zooglass-embedded-0.1.1.jar",
+          "sha256": "422b2b30d380ac39c78d6f0bd96bfd4b687a4b0ec2ea585a28175dd49922d0df"
+        },
+        "zooglass-embedded-0.1.1.pom": {
+          "url": "https://repo.maven.apache.org/maven2/io/zooglass/zooglass-embedded/0.1.1/zooglass-embedded-0.1.1.pom",
+          "sha256": "ae53c384e356ae0022e62b3e95a7abce33a5352ad71c2013390f7ed531ddcc16"
+        }
+      },
+      "evidence": {
+        "candidate.json": {
+          "url": "https://github.com/sproates/zooglass/releases/download/embedded-v0.1.1/candidate.json",
+          "sha256": "30d29bfbc20ceaa2e37a2523c5318b4f2bc6704cb22f951c6bd4d4c27c244ed6"
+        },
+        "public-consumer-report.json": {
+          "url": "https://github.com/sproates/zooglass/releases/download/embedded-v0.1.1/public-consumer-report.json",
+          "sha256": "165b7ee45ffece29924df4144dbf976d050864c5c223f2df4344ec9438a34db5"
+        }
+      },
+      "documentation": {
+        "status": "unprepared"
+      }
+    },
+    {
+      "version": "0.1.2",
+      "status": "published",
+      "profiles": [
+        "embedded"
+      ],
+      "tag": "embedded-v0.1.2",
+      "publishedAt": "2026-12-09T10:30:32Z",
+      "sourceCommit": "101f223b2e93a73e93cff1bcddd71f031cc795cc",
+      "coordinates": {
+        "artifactId": "zooglass-embedded",
+        "groupId": "io.zooglass",
+        "version": "0.1.2"
+      },
+      "artifacts": {
+        "zooglass-embedded-0.1.2-javadoc.jar": {
+          "url": "https://repo.maven.apache.org/maven2/io/zooglass/zooglass-embedded/0.1.2/zooglass-embedded-0.1.2-javadoc.jar",
+          "sha256": "2b6d851b951064ac3988fc5d8c73f2068f29a41974c5ff89026215b610935e2d"
+        },
+        "zooglass-embedded-0.1.2-sources.jar": {
+          "url": "https://repo.maven.apache.org/maven2/io/zooglass/zooglass-embedded/0.1.2/zooglass-embedded-0.1.2-sources.jar",
+          "sha256": "fdd9a722387993fec8006a42067b2c8fe2a5c5c66bda79fd48a99ba4b656ab17"
+        },
+        "zooglass-embedded-0.1.2.jar": {
+          "url": "https://repo.maven.apache.org/maven2/io/zooglass/zooglass-embedded/0.1.2/zooglass-embedded-0.1.2.jar",
+          "sha256": "422b2b30d380ac39c78d6f0bd96bfd4b687a4b0ec2ea585a28175dd49922d0df"
+        },
+        "zooglass-embedded-0.1.2.pom": {
+          "url": "https://repo.maven.apache.org/maven2/io/zooglass/zooglass-embedded/0.1.2/zooglass-embedded-0.1.2.pom",
+          "sha256": "cb7e68b4b27d87385b2e0692f95f8c550a9ec38c418a7d98bfc7289da42b0870"
+        }
+      },
+      "evidence": {
+        "candidate.json": {
+          "url": "https://github.com/sproates/zooglass/releases/download/embedded-v0.1.2/candidate.json",
+          "sha256": "3eb785e33672fab6b0c0e80af28a51f7b816d8a60c329939c4ebfdd3a0262ce2"
+        },
+        "public-consumer-report.json": {
+          "url": "https://github.com/sproates/zooglass/releases/download/embedded-v0.1.2/public-consumer-report.json",
+          "sha256": "6202ee91fb623b2724bd629be37800324d704645bed11031855ed8090397e3fd"
+        }
+      },
+      "documentation": {
+        "status": "unprepared"
+      }
+    },
+    {
+      "version": "0.1.3",
+      "status": "published",
+      "profiles": [
+        "embedded"
+      ],
+      "tag": "embedded-v0.1.3",
+      "publishedAt": "2026-12-09T19:01:59Z",
+      "sourceCommit": "44dfe50d859958da000d8db57f4e632764468f58",
+      "coordinates": {
+        "artifactId": "zooglass-embedded",
+        "groupId": "io.zooglass",
+        "version": "0.1.3"
+      },
+      "artifacts": {
+        "zooglass-embedded-0.1.3-javadoc.jar": {
+          "url": "https://repo.maven.apache.org/maven2/io/zooglass/zooglass-embedded/0.1.3/zooglass-embedded-0.1.3-javadoc.jar",
+          "sha256": "0931224626deaa99c3a1eedc75d0c162c51383ff96489d6a23a90b35de161823"
+        },
+        "zooglass-embedded-0.1.3-sources.jar": {
+          "url": "https://repo.maven.apache.org/maven2/io/zooglass/zooglass-embedded/0.1.3/zooglass-embedded-0.1.3-sources.jar",
+          "sha256": "089b0b2cc25b3e250b30da8355721585392bf09d2c9d32c6777f15aca694a52f"
+        },
+        "zooglass-embedded-0.1.3.jar": {
+          "url": "https://repo.maven.apache.org/maven2/io/zooglass/zooglass-embedded/0.1.3/zooglass-embedded-0.1.3.jar",
+          "sha256": "bca1405fc00214fb8634fbd61e6a276dce8bc3d7f15ca6d93096b8665ce02514"
+        },
+        "zooglass-embedded-0.1.3.pom": {
+          "url": "https://repo.maven.apache.org/maven2/io/zooglass/zooglass-embedded/0.1.3/zooglass-embedded-0.1.3.pom",
+          "sha256": "f46dde6233e9caa0eacfe219b1febdb28406dc9652d660931678e551e00e5d6a"
+        }
+      },
+      "evidence": {
+        "candidate.json": {
+          "url": "https://github.com/sproates/zooglass/releases/download/embedded-v0.1.3/candidate.json",
+          "sha256": "24e8078d6b0971adb920a1d3eac878d7cc5cf4cdc2998d17e8d44c26210978c3"
+        },
+        "public-consumer-report.json": {
+          "url": "https://github.com/sproates/zooglass/releases/download/embedded-v0.1.3/public-consumer-report.json",
+          "sha256": "1b64dbc53d59df4b0956203365b8b90392463aa3345664113528a42656099162"
+        }
+      },
+      "documentation": {
+        "status": "unprepared"
+      }
+    },
+    {
+      "version": "0.1.4",
+      "status": "candidate",
+      "profiles": [
+        "service",
+        "embedded"
+      ],
+      "tag": null,
+      "publishedAt": null,
+      "sourceCommit": "bfd6ec608fb86398fbca8e70b8a2b30ff2b3d53c",
+      "coordinates": {
+        "artifactId": "zooglass-embedded",
+        "groupId": "io.zooglass",
+        "version": "0.1.4"
+      },
+      "artifacts": {
+        "zooglass-embedded-0.1.4-javadoc.jar": {
+          "path": "first/payload/zooglass-embedded-0.1.4-javadoc.jar",
+          "sha256": "0931224626deaa99c3a1eedc75d0c162c51383ff96489d6a23a90b35de161823"
+        },
+        "zooglass-embedded-0.1.4-sources.jar": {
+          "path": "first/payload/zooglass-embedded-0.1.4-sources.jar",
+          "sha256": "089b0b2cc25b3e250b30da8355721585392bf09d2c9d32c6777f15aca694a52f"
+        },
+        "zooglass-embedded-0.1.4.jar": {
+          "path": "first/payload/zooglass-embedded-0.1.4.jar",
+          "sha256": "bca1405fc00214fb8634fbd61e6a276dce8bc3d7f15ca6d93096b8665ce02514"
+        },
+        "zooglass-embedded-0.1.4.pom": {
+          "path": "first/payload/zooglass-embedded-0.1.4.pom",
+          "sha256": "12e26062cf6ce7f7e4cb1292b78263548fe294fa2f8b895641e0efc315b6abae"
+        },
+        "zooglass-0.1.4.jar": {
+          "path": "combined/zooglass-0.1.4.jar",
+          "sha256": "bd3c5f4baf8b931ea2940b598ebed59d23e0800ed2b91f00d6c3dca5c8bb47b8"
+        }
+      },
+      "evidence": {
+        "candidate.json": {
+          "path": "first/manifest.json",
+          "sha256": "a6055903dd52408e12692fe2cfddce6c636871123f05a119a66678bd87dd2aa7"
+        },
+        "combined.json": {
+          "path": "combined/manifest.json",
+          "sha256": "14ecb1d5120e1ee2eac4524a499d1080dad62f15effdc1487a62881e63b49fee"
+        }
+      },
+      "documentation": {
+        "status": "unprepared"
+      }
+    }
+  ]
+}

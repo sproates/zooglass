@@ -4,6 +4,10 @@ from io import BytesIO
 import json
 from pathlib import Path
 import tempfile
+import re
+from zipfile import ZipFile
+
+from notices import checked_entries
 
 from admission import decode, pinned, read, require
 from archives import write_archive
@@ -20,6 +24,37 @@ def encoded(value):
 
 def pin(raw):
     return sha256(raw).hexdigest()
+
+
+def handoff_archive(root, manifest, manifest_pin):
+    """Preserve every admitted edition and its original sidecars for future site builds."""
+    entries = manifest['editions']
+    require(isinstance(entries, list) and 1 <= len(entries) <= 32, 'Invalid handoff editions')
+    files = {'handoff.json': pinned(root / 'handoff.json', manifest_pin)}
+    versions = []
+    for entry in entries:
+        version = entry['version']
+        require(isinstance(version, str) and re.fullmatch(r'(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)', version),
+                'Invalid handoff version')
+        versions.append(tuple(map(int, version.split('.'))))
+        prefix = 'editions/' + version + '/'
+        require(entry['bundle'] == prefix + 'content.zip', 'Unexpected handoff bundle path')
+        raw = read(root / entry['bundle'], MAX_ASSET)
+        require(pin(raw) == entry['sha256'], 'Handoff bundle changed')
+        with ZipFile(BytesIO(raw)) as bundle:
+            checked_entries(bundle)
+            sidecar = bundle.read('manifest.json')
+        require(read(root / prefix / 'manifest.json') == sidecar, 'Handoff manifest sidecar changed')
+        checksums = (entry['sha256'] + '  content.zip\n').encode()
+        require(read(root / prefix / 'SHA256SUMS') == checksums, 'Handoff checksum sidecar changed')
+        files.update({prefix + 'content.zip': raw, prefix + 'manifest.json': sidecar,
+                      prefix + 'SHA256SUMS': checksums})
+    require(versions == sorted(set(versions)), 'Handoff editions must be ordered and unique')
+    require(inventory(root) == {name: pin(raw) for name, raw in files.items()}, 'Handoff inventory changed')
+    output = BytesIO()
+    write_archive(output, files)
+    require(output.tell() <= MAX_ASSET, 'Handoff archive exceeds size bound')
+    return output.getvalue()
 
 
 def material(admitted, handoff):
@@ -46,6 +81,8 @@ def material(admitted, handoff):
     files = {name.removeprefix('service/'): raw for name, raw in package_bytes.items() if name.startswith('service/')}
     files[f'zooglass-{version}-release-package.zip'] = archive.getvalue()
     files[f'zooglass-{version}-documentation.zip'] = documentation
+    handoff_name = f'zooglass-{version}-documentation-handoff.zip'
+    files[handoff_name] = handoff_archive(handoff, manifest, docs['handoffSha256'])
     files['release-notes.md'] = package_bytes['embedded/evidence/release-notes.md']
     files['release-signing-key.asc'] = package_bytes['embedded/evidence/public-key.asc']
     require(pin(files['release-notes.md']) == admitted.summary['releaseNotesSha256'], 'Release notes changed')
@@ -55,7 +92,8 @@ def material(admitted, handoff):
              'sourceCommit': signed['sourceCommit'], 'packageSha256': admitted.package_sha256,
              'embedded': {'coordinates': embedded['coordinates'], 'bundleSha256': embedded['bundleSha256']},
              'documentation': {key: edition[key] for key in
-                               ('guideSourceCommit', 'documentationRevision')} | {'bundleSha256': edition['sha256']},
+                               ('guideSourceCommit', 'documentationRevision')} | {'bundleSha256': edition['sha256'],
+                               'handoffSha256': docs['handoffSha256'], 'handoffAsset': handoff_name},
              'releaseNotesSha256': admitted.summary['releaseNotesSha256'],
              'assets': {name: {'sha256': pin(raw), 'size': len(raw), 'url': base + name} for name, raw in files.items()}}
     files['release-index.json'] = encoded(index)

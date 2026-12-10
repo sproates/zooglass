@@ -1087,5 +1087,32 @@ flowchart TD
 Public service evidence keeps `releaseReady: false`. Numbered documentation
 activation/public verification, website-latest then GitHub-latest promotion and
 closeout remain separate gates. The documentation ZIP's original candidate/preview
-metadata stays unchanged; a future verified activation record supplies publication
-state without replacing the content asset.
+metadata stays unchanged; a verified activation overlay supplies publication state
+without replacing the content asset. All retained combined editions keep their
+original publication authority and exact bundle entries.
+
+```mermaid
+flowchart TD
+  cli["releases/documentation_publication.py"] --> activation["releases/activation.py"]
+  activation --> retained["releases/public_service_evidence.py"]
+  activation --> admission["releases/coordinated_publication.py"]
+  activation --> handoff["original full handoff + pinned reader review"]
+  cli --> site["releases/site_evidence.py"]
+  site --> website["website rendered inventory + public bytes"]
+  cli --> hosting["releases/hosting_qualification.py"]
+  hosting --> isolated["isolated actual Pages activation and rollback evidence"]
+  cli --> closeout["releases/documentation_closeout.py"]
+  closeout --> site
+  closeout --> pages["releases/pages_evidence.py"]
+  closeout --> hosting
+  pages --> runs["actual Pages workflow and deployment IDs"]
+  pages -->|verify uploaded site bytes| recovery["releases/actions_recovery.py"]
+  hosting -->|verify qualification artifacts| recovery
+  recovery -->|bounded authenticated download| github
+  closeout --> github["releases/github_client.py"]
+```
+
+Pages deployment is a separate website workflow. The CLI verifies numbered public
+bytes before latest approval, verifies the latest deployment before GitHub latest,
+and requires an explicit activation hash for that mutation. The final closeout
+rechecks both pointers. Offline tests do not establish actual hosting qualification.

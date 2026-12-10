@@ -37,6 +37,32 @@ def smoke(package, admitted, logs):
     return checks
 
 
+def public_identity(github, manifest, notes):
+    tag = 'v' + manifest['version']
+    release = github.get_public_release(tag)
+    require(isinstance(release, dict) and release.get('draft') is False
+            and release.get('prerelease') is False and release.get('tag_name') == tag
+            and type(release.get('id')) is int and 0 < release['id'] < 2**63
+            and release.get('name') == 'ZooGlass ' + manifest['version']
+            and release.get('body') == notes, 'Public GitHub release identity differs')
+    require(github.get_public_tag(tag) == manifest['sourceCommit'], 'Public release tag source differs')
+    rows = github.list_public_assets(release['id'])
+    require(isinstance(rows, list) and len(rows) == len(manifest['files']),
+            'Public GitHub asset inventory differs')
+    observed, identifiers = {}, set()
+    for row in rows:
+        require(isinstance(row, dict), 'Public GitHub asset entry is invalid')
+        name, identifier = row.get('name'), row.get('id')
+        require(isinstance(name, str) and name in manifest['files'] and name not in observed
+                and type(identifier) is int and 0 < identifier < 2**63 and identifier not in identifiers,
+                'Public GitHub asset name or ID differs')
+        require(row.get('state') == 'uploaded' and type(row.get('size')) is int
+                and row['size'] == manifest['files'][name]['size'], 'Public GitHub asset state or size differs')
+        observed[name] = {'id': identifier, 'size': row['size']}
+        identifiers.add(identifier)
+    return {'releaseId': release['id'], 'assets': observed}
+
+
 def verify_public_service(admitted, handoff, assets, assets_sha256, output, *, github=None):
     if github is None:
         from github_client import GitHubClient
@@ -49,30 +75,6 @@ def verify_public_service(admitted, handoff, assets, assets_sha256, output, *, g
     tag = 'v' + manifest['version']
     notes = (assets / 'release-notes.md').read_text()
 
-    def public_identity():
-        release = github.get_public_release(tag)
-        require(isinstance(release, dict) and release.get('draft') is False
-                and release.get('prerelease') is False and release.get('tag_name') == tag
-                and type(release.get('id')) is int and 0 < release['id'] < 2**63
-                and release.get('name') == 'ZooGlass ' + manifest['version']
-                and release.get('body') == notes, 'Public GitHub release identity differs')
-        require(github.get_public_tag(tag) == manifest['sourceCommit'], 'Public release tag source differs')
-        rows = github.list_public_assets(release['id'])
-        require(isinstance(rows, list) and len(rows) == len(manifest['files']),
-                'Public GitHub asset inventory differs')
-        observed, identifiers = {}, set()
-        for row in rows:
-            require(isinstance(row, dict), 'Public GitHub asset entry is invalid')
-            name, identifier = row.get('name'), row.get('id')
-            require(isinstance(name, str) and name in manifest['files'] and name not in observed
-                    and type(identifier) is int and 0 < identifier < 2**63 and identifier not in identifiers,
-                    'Public GitHub asset name or ID differs')
-            require(row.get('state') == 'uploaded' and type(row.get('size')) is int
-                    and row['size'] == manifest['files'][name]['size'], 'Public GitHub asset state or size differs')
-            observed[name] = {'id': identifier, 'size': row['size']}
-            identifiers.add(identifier)
-        return {'releaseId': release['id'], 'assets': observed}
-
     output.mkdir(parents=True, exist_ok=False)
     report = {'format': 1, 'status': 'failed', 'releaseReady': False,
               'scope': 'public-github-service-download', 'version': manifest['version'],
@@ -82,7 +84,7 @@ def verify_public_service(admitted, handoff, assets, assets_sha256, output, *, g
                           'website-latest', 'github-latest', 'closeout']}
     phase = 'public-identity'
     try:
-        identity = public_identity()
+        identity = public_identity(github, manifest, notes)
         report.update(identity)
         downloads = output / 'downloads'
         downloads.mkdir()
@@ -99,7 +101,7 @@ def verify_public_service(admitted, handoff, assets, assets_sha256, output, *, g
             archive.extractall(package)
         report['checks'] = smoke(package, admitted, output / 'logs')
         phase = 'final-public-identity'
-        require(public_identity() == identity, 'Public release changed during verification')
+        require(public_identity(github, manifest, notes) == identity, 'Public release changed during verification')
         verify_assets(admitted, handoff, assets, assets_sha256)
         report['status'] = 'passed'
     except Exception as error:

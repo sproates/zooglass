@@ -1,8 +1,8 @@
 {
   "format": 1,
   "version": "0.1.4",
-  "guideSourceCommit": "b74be14f80558cadb9f804dbd752908c63ef7c65",
-  "documentationRevision": 4,
+  "guideSourceCommit": "313823e5dc531a339661226b92a399325a7c25e0",
+  "documentationRevision": 5,
   "retrospective": true,
   "status": "preview",
   "topics": [
@@ -29,6 +29,18 @@
       "profile": "embedded",
       "title": "Progress, facts and view registration",
       "source": "zooglass/docs/embedded/controls.md"
+    },
+    {
+      "id": "web-application",
+      "profile": "embedded",
+      "title": "Expose a view from your application",
+      "source": "zooglass/docs/embedded/web-application.md"
+    },
+    {
+      "id": "configuration-profiles",
+      "profile": "embedded",
+      "title": "Choose a configuration profile",
+      "source": "zooglass/docs/configuration-profiles.md"
     },
     {
       "id": "configuration",
@@ -59,6 +71,12 @@
       "profile": "service",
       "title": "Show a live browser view",
       "source": "zooglass/docs/service/browser.md"
+    },
+    {
+      "id": "configuration-profiles",
+      "profile": "service",
+      "title": "Choose a configuration profile",
+      "source": "zooglass/docs/configuration-profiles.md"
     },
     {
       "id": "configuration",

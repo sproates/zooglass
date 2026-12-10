@@ -122,6 +122,15 @@ jobs:
           npm run prepare:service
           python3 ../zooglass/scripts/prepare-ha-fault-agent.py
           npm run prepare:ha
+      - name: Prepare pinned HA fixture images
+        run: |
+          node --input-type=module <<'JS'
+          import { execFileSync } from 'node:child_process';
+          import { haImages } from './dist/ha-fixture/images.js';
+          for (const image of Object.values(haImages)) {
+            execFileSync('docker', ['pull', image], { stdio: 'inherit', timeout: 180000 });
+          }
+          JS
       - name: Verify fourteen real-process fault cases once
         run: npm run ha:run -- --output "$RUNNER_TEMP/ha-faults"
       - name: Stage public HA evidence without traversing private fixture files

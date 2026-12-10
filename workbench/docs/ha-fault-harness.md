@@ -28,12 +28,20 @@ separate, non-serving Java test inputs. From `workbench/`:
 
 ```sh
 npm run prepare:ha
+node --input-type=module <<'JS'
+import { execFileSync } from 'node:child_process';
+import { haImages } from './dist/ha-fixture/images.js';
+for (const image of Object.values(haImages)) {
+  execFileSync('docker', ['pull', image], { stdio: 'inherit', timeout: 180000 });
+}
+JS
 npm run ha:verify
 npm run ha:run -- --output /tmp/zooglass-ha-acceptance
 ```
 
-Choose a new output directory for each invocation. `prepare:ha` compiles Node
-modules and records their identities with the existing service JAR and fault
+Fixture execution requires the pinned images to be prepared locally; container
+creation never downloads a missing image. Choose a new output directory for each
+invocation. `prepare:ha` compiles Node modules and records their identities with the existing service JAR and fault
 agent in `dist/ha-prepared.json`. Verification and execution refuse changed or
 missing prepared inputs; they never build Java. Re-run explicit preparation after
 changing those inputs.

@@ -114,3 +114,23 @@ export function failure(error: unknown): { name: string; message: string } {
     ? { name: error.name, message: error.message.slice(0, 4096) }
     : { name: "Error", message: String(error).slice(0, 4096) };
 }
+
+/** The fault runner owns its deadline even when a deliberate transport fault removes every socket. */
+export function caseDeadline(parent: AbortSignal, milliseconds: number) {
+  if (
+    !Number.isSafeInteger(milliseconds) ||
+    milliseconds < 1 ||
+    milliseconds > 180000
+  )
+    throw new Error("Case deadline must be between 1 and 180000 ms");
+  const timeout = new AbortController();
+  const timer = setTimeout(() => {
+    timeout.abort(new DOMException("HA case deadline expired", "TimeoutError"));
+  }, milliseconds);
+  return {
+    signal: AbortSignal.any([parent, timeout.signal]),
+    close() {
+      clearTimeout(timer);
+    },
+  };
+}

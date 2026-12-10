@@ -15,6 +15,7 @@ import {
 } from "./prepared.js";
 import {
   options,
+  caseDeadline,
   Observations,
   verifyCleanup,
   failure,
@@ -162,10 +163,8 @@ async function main(): Promise<void> {
         failures: [],
       };
       const lifetime = new AbortController(),
-        deadline = AbortSignal.any([
-          interrupted.signal,
-          AbortSignal.timeout(item.timeoutMillis),
-        ]),
+        ownedDeadline = caseDeadline(interrupted.signal, item.timeoutMillis),
+        deadline = ownedDeadline.signal,
         signal = AbortSignal.any([deadline, lifetime.signal]);
       let cluster: HaCluster | undefined;
       try {
@@ -215,22 +214,26 @@ async function main(): Promise<void> {
       } catch (error) {
         result.failures.push({ phase: result.phase, ...failure(error) });
       } finally {
-        lifetime.abort(new Error("Case completed"));
         try {
-          await cluster?.close();
-          result.cleanup = await verifyCleanup(fixtureDirectory);
-        } catch (error) {
-          result.status = "failed";
-          if (!result.failures.length) result.phase = "cleanup";
-          result.failures.push({ phase: "cleanup", ...failure(error) });
-          result.cleanup = "failed";
+          lifetime.abort(new Error("Case completed"));
+          try {
+            await cluster?.close();
+            result.cleanup = await verifyCleanup(fixtureDirectory);
+          } catch (error) {
+            result.status = "failed";
+            if (!result.failures.length) result.phase = "cleanup";
+            result.failures.push({ phase: "cleanup", ...failure(error) });
+            result.cleanup = "failed";
+          }
+          result.observations = observations.close();
+          result.observationsSha256 = await sha256(observations.path);
+          result.durationMillis = Math.round(performance.now() - start);
+          result.phase = result.failures.length ? result.phase : "complete";
+          report.results.push(result);
+          await persist();
+        } finally {
+          ownedDeadline.close();
         }
-        result.observations = observations.close();
-        result.observationsSha256 = await sha256(observations.path);
-        result.durationMillis = Math.round(performance.now() - start);
-        result.phase = result.failures.length ? result.phase : "complete";
-        report.results.push(result);
-        await persist();
       }
       console.log(`Case ${id}: ${result.status} (${result.durationMillis} ms)`);
       if (result.status === "failed") break;
@@ -266,7 +269,7 @@ async function main(): Promise<void> {
   }
   if (report.status !== "passed") process.exitCode = 1;
 }
-main().catch((error) => {
+await main().catch((error) => {
   console.error(error instanceof Error ? error.message : String(error));
   process.exitCode = 1;
 });

@@ -316,3 +316,54 @@ and credentials are not part of the report.
 These checks keep public consumers, documentation, publication and the remaining
 HA release-byte admission pending. They do not update an earlier report's scope or
 turn an ordinary CI browser/adapter result into candidate evidence.
+
+## Fourteen-case HA candidate check
+
+The release HA runner executes the existing fourteen authored fault cases once
+against the same extracted candidate. It includes acquisition, handover,
+interrupted writes and receipts, stale owners, authority boundaries, semantic
+interactions, access renewal and proxy behaviour. This is a finite candidate check,
+not a repetition of the historical 28-run qualification campaign.
+
+Use the operational inputs and pinned images prepared above. Prepare the launch-only
+fault agent explicitly against the candidate, in its own directory:
+
+```sh
+export ZOOGLASS_RELEASE_JAR=/absolute/PATH_TO_OPERATIONAL_INPUTS/service.jar
+export ZOOGLASS_RELEASE_JAR_SHA256=RETAINED_SERVICE_SHA256
+export ZOOGLASS_HA_FAULT_AGENT_DIRECTORY=/absolute/PATH_TO_NEW_AGENT
+python3 zooglass/scripts/prepare-ha-fault-agent.py \
+  --service-jar "$ZOOGLASS_RELEASE_JAR" \
+  --service-sha256 "$ZOOGLASS_RELEASE_JAR_SHA256" \
+  --output "$ZOOGLASS_HA_FAULT_AGENT_DIRECTORY"
+npm run prepare:ha --prefix workbench
+
+python3 zooglass/releases/ha_qualification.py \
+  --candidate PATH_TO_CANDIDATE --prepared PATH_TO_OPERATIONAL_INPUTS \
+  --prepared-sha256 RETAINED_PREPARATION_SHA256 \
+  --output PATH_TO_NEW_HA_REPORT
+```
+
+Preparation compiles the test agent, reference classes for provenance comparison,
+and Node harness. It verifies the reviewed fault sites against the candidate's
+actual classes without replacing or rebuilding the service. Execution checks the
+candidate and prepared agent again.
+An invalid explicit path or pin fails rather than selecting a development JAR.
+
+The retained report requires all fourteen cases, their observations and verified
+resource cleanup, together with matching input identities before and after the run.
+It retains only the public evidence allowlist; private fixture data, credentials
+and keys are removed after owned resources are confirmed absent. A failed scenario,
+changed input or uncertain cleanup fails qualification.
+
+CI transfers the candidate already built by the Java job to a separate HA job.
+That job verifies the transferred inputs and runs the fourteen cases without
+another service build. When candidate qualification is selected, it replaces the
+ordinary snapshot HA run. Workbench-only changes retain the snapshot check.
+The smaller operational report still includes case 2 so its original three-check
+contract remains stable.
+
+A passing HA report closes only the HA row of the finite coverage table.
+Compatibility, operational and example reports must refer to the same candidate
+when combined for admission. Public consumers, versioned documentation and
+publication remain separate gates; `releaseReady` remains false.

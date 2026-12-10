@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   options,
+  caseDeadline,
   Observations,
   verifyCleanup,
 } from "../src/ha-cases/runner-support.js";
@@ -56,5 +57,46 @@ test("observation resource bounds fail before appending invalid evidence", async
     assert.equal(await verifyCleanup(directory), "no-resources-created");
   } finally {
     assert.equal(observations.close(), 0);
+  }
+});
+
+for (const mode of ["receipt-step", "case-expiry"]) {
+  test(`owned case deadline handles idle ${mode} and releases its timer after cleanup`, async () => {
+    const { spawnSync } = await import("node:child_process");
+    const env = { ...process.env };
+    delete env.NODE_TEST_CONTEXT;
+    const result = spawnSync(
+      process.execPath,
+      ["--import", "tsx", "test/fixtures/ha/idle-deadline.ts", mode],
+      {
+        cwd: new URL("..", import.meta.url),
+        env,
+        encoding: "utf8",
+        timeout: 5000,
+      },
+    );
+    assert.equal(result.error, undefined);
+    assert.equal(result.status, 0, result.stderr);
+    const expired =
+      mode === "case-expiry" ? "case-deadline-expired" : "receipt-step-expired";
+    assert.equal(
+      result.stdout,
+      `receipt-withheld\n${expired}\ncleanup-and-report-complete\n`,
+    );
+  });
+}
+
+test("case deadline preserves cancellation and rejects unbounded durations", () => {
+  const parent = new AbortController();
+  for (const invalid of [0, -1, Infinity, 1.5, 180001])
+    assert.throws(() => caseDeadline(parent.signal, invalid));
+  const owned = caseDeadline(parent.signal, 30000);
+  try {
+    const reason = new Error("Interrupted by owner");
+    parent.abort(reason);
+    assert.equal(owned.signal.reason, reason);
+  } finally {
+    owned.close();
+    owned.close();
   }
 });

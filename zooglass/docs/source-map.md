@@ -162,6 +162,22 @@ flowchart TD
   examples -->|real page baseline and live updates| browser["workbench/test/release/order-browser.test.ts"]
 ```
 
+## HA candidate admission
+
+The candidate HA runner reuses the fourteen authored scenarios and checks their
+complete retained evidence. Candidate-specific agent preparation instruments the
+reviewed classes from that same executable; the scenario runner never builds Java.
+
+```mermaid
+flowchart TD
+  runner["releases/ha_qualification.py"] -->|verify extracted candidate| inputs["releases/operational_inputs.py"]
+  runner -->|fourteen unchanged scenarios| ha["workbench/src/ha-cases/run.ts"]
+  runner -->|validate manifest, observations and cleanup records| evidence["releases/ha_evidence.py"]
+  runner -->|remove only owned fixture data| cleanup["releases/operational_cleanup.py"]
+  ha -->|verify candidate and prepared agent| prepared["workbench/src/ha-cases/prepared.ts"]
+  prepared -->|verification only| agent["scripts/prepare-ha-fault-agent.py"]
+```
+
 ## Signed combined package and recovery rehearsal
 
 The package freezer consumes verified preparation and an existing signed Maven

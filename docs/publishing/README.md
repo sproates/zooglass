@@ -5,26 +5,17 @@ editions. The catalogue identifies published artifacts separately from the state
 of their documentation. All editions currently remain incomplete, and
 `latestComplete` is deliberately unset.
 
-The 0.1.4 service walkthrough and operations chapters use the packaged Orders and
-Sales examples. Producer and browser chapters explain receipt policy, broker adapter ownership
-and a runnable local live-view page. The embedded manual now has a complete Java quick start, receipt/lifecycle guidance,
-pull subscriptions and progress/fact/registration controls. The edition also includes protocol, configuration tooling, SQLite, access, logging
-and bounded HA references. Shared references label their service and embedded
-entry points; contributor designs and qualification evidence remain pinned source
-links. The embedded HTTP snapshot example is runnable against the library. A shared profile
-guide distinguishes runtime strategies, delivery limits and HA admission; final
-fresh-reader and full-edition qualification remain pending.
+The 0.1.4 edition contains service and embedded tutorials, runnable browser/Java
+examples, configuration-profile guidance and detailed runtime references. Its
+[current-edition qualification record](qualification.md) covers reader paths,
+prepared-example execution and independent technical review. Contributor designs
+and qualification evidence remain pinned source links.
 
-The preview plans use real 0.1.3 embedded guides and a pinned, unpublished
-0.1.4 combined candidate. They are seed content for the manuals, not a claim that
-the manuals or historical configuration audits are finished. The website renderer,
-version navigation and publication integration follow separately. The shared
-configuration reference includes service-only choices; its embedded applicability
-must be audited and explained before these seeds become reader-facing manuals.
-
-The [current-edition qualification record](qualification.md) records the checked
-reader paths, prepared-example evidence and remaining release gates. In particular,
-the candidate Javadoc version prose must be reconciled before publication.
+The preview uses an unpublished 0.1.4 combined candidate. The candidate Javadoc
+version prose must be reconciled before release, and public delivery and activation
+still need qualification. The 0.1.3 historical seed retains older setup guidance;
+its content and embedded configuration applicability still need a historical audit.
+Neither that seed nor the current preview constitutes a completed public edition.
 
 ## Provenance
 

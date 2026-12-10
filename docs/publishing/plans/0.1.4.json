@@ -1,8 +1,8 @@
 {
   "format": 1,
   "version": "0.1.4",
-  "guideSourceCommit": "c0b535b111bd8a3215dcf31522d1d9b2e3cf4903",
-  "documentationRevision": 2,
+  "guideSourceCommit": "66b428efa6427e19eec8bf5b27ef9c1e1779b417",
+  "documentationRevision": 3,
   "retrospective": true,
   "status": "preview",
   "topics": [
@@ -29,6 +29,18 @@
       "profile": "service",
       "title": "Run, monitor and recover",
       "source": "zooglass/docs/service/operations.md"
+    },
+    {
+      "id": "sources",
+      "profile": "service",
+      "title": "Connect event sources",
+      "source": "zooglass/docs/service/sources.md"
+    },
+    {
+      "id": "browser",
+      "profile": "service",
+      "title": "Show a live browser view",
+      "source": "zooglass/docs/service/browser.md"
     },
     {
       "id": "configuration",

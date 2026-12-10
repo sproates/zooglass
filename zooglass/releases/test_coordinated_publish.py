@@ -1,6 +1,8 @@
 """Admission gates and real publisher recovery with a fake Central client; no network."""
 from hashlib import sha256
 import json
+import os
+import subprocess
 from pathlib import Path
 from types import SimpleNamespace
 import tempfile
@@ -8,6 +10,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 import central_publication as coordinated
+import release_bundle
 from central import CentralError
 
 DEPLOYMENT = '28570f16-da32-4c14-bd2e-c1acc0782365'
@@ -32,6 +35,7 @@ class CoordinatedPublicationTests(unittest.TestCase):
         self.gate = self.enterContext(patch.object(coordinated, 'inspect_admission', return_value=self.admitted))
         manifest = {'bundleSha256': BUNDLE_PIN,
                     'coordinates': {'groupId': 'io.zooglass', 'artifactId': 'zooglass-embedded', 'version': '0.1.4'}}
+        self.bundle_manifest = manifest
         self.enterContext(patch('publish.verify_bundle', return_value=manifest))
         self.client = Mock()
         self.client.upload.return_value = DEPLOYMENT
@@ -97,6 +101,20 @@ class CoordinatedPublicationTests(unittest.TestCase):
             coordinated.status(self.request, REQUEST_PIN, self.journal, client=self.client)
         self.client.status.assert_not_called()
         self.assertFalse((self.journal / 'central/stage.result.json').exists())
+
+    def test_second_signature_verification_keeps_publisher_token_out_of_gpg(self):
+        def verify(*args):
+            release_bundle.gpg(self.root, '--version')
+            return self.bundle_manifest
+        with patch('publish.verify_bundle', side_effect=verify), \
+                patch.dict(os.environ, {'ZOOGLASS_CENTRAL_TOKEN': 'fixture-not-a-secret'}), \
+                patch.object(release_bundle.subprocess, 'run',
+                    return_value=subprocess.CompletedProcess([], 0, stdout=b'gpg')) as run:
+            self.stage()
+            self.assertFalse('ZOOGLASS_CENTRAL_TOKEN' in run.call_args.kwargs.get('env', os.environ),
+                             'GPG must not inherit the publisher token')
+            self.assertEqual(os.environ['ZOOGLASS_CENTRAL_TOKEN'], 'fixture-not-a-secret')
+        self.client.upload.assert_called_once()
 
     def test_journal_cannot_modify_signed_input(self):
         self.journal = self.package / 'journal'

@@ -7,8 +7,9 @@ of their documentation. All editions currently remain incomplete, and
 
 The 0.1.4 service walkthrough and operations chapters use the packaged Orders and
 Sales examples. Producer and browser chapters explain receipt policy, broker adapter ownership
-and a runnable local live-view page. The configuration applicability audit and
-embedded manual are still pending.
+and a runnable local live-view page. The embedded manual now has a complete Java quick start, receipt/lifecycle guidance,
+pull subscriptions and progress/fact/registration controls. Configuration applicability,
+the application bridge example and final reader qualification are still pending.
 
 The preview plans use real 0.1.3 embedded guides and a pinned, unpublished
 0.1.4 combined candidate. They are seed content for the manuals, not a claim that

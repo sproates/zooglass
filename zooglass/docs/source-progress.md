@@ -96,9 +96,11 @@ required field receives a value, ZooGlass exposes all selected fields together,
 including any optional fields already present. An empty JSON payload counts.
 Source progress, watermarks and business approval do not determine field presence.
 
-Capacity counts entities with held candidates in this view. A status-only entity
-uses no slot. An event that would exceed capacity returns `pendingViewLimit` and
-changes nothing in any view or source stream. Once a waiting entity receives its
+Capacity counts waiting entities with retained candidates or fact state in this
+view. A fact-retirement floor can reserve a pending slot before any create, even
+while data is empty. Ordinary progress-only status without candidates or fact state
+uses no slot. An operation that would exceed capacity returns `pendingViewLimit`
+and changes nothing in any view or source stream. Once a waiting entity receives its
 last required field, another entity can use its slot.
 
 ## Declare progress

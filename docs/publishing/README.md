@@ -11,11 +11,18 @@ examples, configuration-profile guidance and detailed runtime references. Its
 prepared-example execution and independent technical review. Contributor designs
 and qualification evidence remain pinned source links.
 
-The preview uses an unpublished 0.1.4 combined candidate. The candidate Javadoc
-version prose must be reconciled before release, and public delivery and activation
-still need qualification. The 0.1.3 historical seed retains older setup guidance;
-its content and embedded configuration applicability still need a historical audit.
-Neither that seed nor the current preview constitutes a completed public edition.
+The preview uses an unpublished 0.1.4 combined candidate. Its Javadoc now receives
+and verifies the release version during preparation. The downloaded CI candidate
+passed the complete release and fourteen-case HA checks in
+[validation run 48579791954](https://github.com/sproates/zooglass/actions/runs/48579791954).
+Its CI merge source has the same Git tree as reviewed implementation `f47f876`;
+it remains a preview candidate, not a public release.
+
+Published 0.1.0–0.1.3 now have retrospective embedded-only guides, with exact setup
+coordinates, shared historical references and a separate 0.1.3 registration chapter.
+The [historical audit](historical/qualification.md) records source comparisons,
+example execution and known original-Javadoc inconsistencies. Public delivery,
+activation and final preview approval remain open; no edition is marked complete.
 
 ## Provenance
 
@@ -36,7 +43,7 @@ those hashes. Javadoc contains both its index and the embedded package page.
 | 0.1.1 | `48552c7f6f6f0c514adf4b0b6404ead8426d555f` | Embedded |
 | 0.1.2 | `101f223b2e93a73e93cff1bcddd71f031cc795cc` | Embedded |
 | 0.1.3 | `44dfe50d859958da000d8db57f4e632764468f58` | Embedded |
-| 0.1.4 preview candidate | `bfd6ec608fb86398fbca8e70b8a2b30ff2b3d53c` | Service and embedded; unpublished |
+| 0.1.4 preview candidate | `4c37cc30563a71e771474c00905246740a358a37` | Service and embedded; unpublished |
 
 The original Javadoc JAR is copied without modification. Preparation checks its
 inventory, bounded size and paths before it can reach a renderer. The export plan

@@ -75,16 +75,24 @@ historical configuration warning while recognising the current profile guide.
 
 ## Gates still open
 
-- The original prepared 0.1.4 Javadoc package introduction names 0.1.3 in its setup
-  prose. Its archive SHA-256 is
-  `0931224626deaa99c3a1eedc75d0c162c51383ff96489d6a23a90b35de161823`.
-  Reconcile version-bearing documentation when preparing the final release, produce
-  and qualify a new artifact, then update the catalogue pins. Do not alter an already
-  recorded JAR in place or hide this mismatch with a website rewrite.
-- The 0.1.3 seed and earlier embedded editions need their own historical audit.
-  Their preview state is not a claim that backfilled manuals are complete.
 - Final public download/signature paths, Maven consumption and documentation
   activation must be checked against the actual coordinated release. Local candidate
   execution does not establish public availability.
 - Publication integration, failure/rollback qualification and final owner preview
   approval remain required. The catalogue keeps `latestComplete` unset.
+
+## Subsequent corrections and candidate refresh
+
+The historical audit clarified that a fact-retirement floor can reserve pending
+capacity even before a create; ordinary progress-only status does not. Both the
+current and historical references now state that distinction.
+
+The original preview Javadoc's stale setup version was corrected in the release
+generator. The catalogue now pins the freshly generated candidate from
+[validation run 48579791954](https://github.com/sproates/zooglass/actions/runs/48579791954),
+including a correct 0.1.4 API introduction. Both unsigned candidates were verified
+and compared again after download, and all 56 transferred file hashes matched.
+The embedded library is byte-identical to the library used for the tutorial checks
+above. The earlier artifact and content hashes remain the evidence for those checks;
+the catalogue and export manifest identify the refreshed preview. Final release
+publication and activation are still separate gates.

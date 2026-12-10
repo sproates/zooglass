@@ -15,6 +15,7 @@ flowchart TD
   references["zooglass/docs/{protocol,storage,access,HA} guides"] -->|versioned detailed references and applicability| git
   profiles["zooglass/docs/configuration-profiles.md"] -->|profile applicability and shared strategy inventory| git
   embedded["zooglass/docs/embedded/*.md"] -->|Java quick start, HTTP example, ownership and controls| git
+  history["historical/{version,common}/*.md"] -->|audited retrospective guides; registration only where released| git
   export -->|deterministic preview content and file inventory| bundle["content.zip + retained SHA-256"]
   bundle -->|offline import| website["website renderer and version navigation"]
 ```

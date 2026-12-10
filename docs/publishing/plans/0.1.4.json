@@ -1,8 +1,8 @@
 {
   "format": 1,
   "version": "0.1.4",
-  "guideSourceCommit": "66b428efa6427e19eec8bf5b27ef9c1e1779b417",
-  "documentationRevision": 3,
+  "guideSourceCommit": "b74be14f80558cadb9f804dbd752908c63ef7c65",
+  "documentationRevision": 4,
   "retrospective": true,
   "status": "preview",
   "topics": [
@@ -10,7 +10,25 @@
       "id": "getting-started",
       "profile": "embedded",
       "title": "Embed ZooGlass in Java",
-      "source": "zooglass/embedded/integration-guide.md"
+      "source": "zooglass/docs/embedded/getting-started.md"
+    },
+    {
+      "id": "lifecycle",
+      "profile": "embedded",
+      "title": "Runtime ownership and receipt decisions",
+      "source": "zooglass/docs/embedded/lifecycle.md"
+    },
+    {
+      "id": "subscriptions",
+      "profile": "embedded",
+      "title": "Read snapshots and consume updates",
+      "source": "zooglass/docs/embedded/subscriptions.md"
+    },
+    {
+      "id": "controls",
+      "profile": "embedded",
+      "title": "Progress, facts and view registration",
+      "source": "zooglass/docs/embedded/controls.md"
     },
     {
       "id": "configuration",

@@ -67,4 +67,3 @@ and retry the same control, accepting the current-state `unchanged` result if it
 already took effect. A later retirement can make an older control backwards. The
 [facts walkthrough](../../../../examples/embedded-facts/README.md) demonstrates revisions,
 retirement, reclaimed capacity and separate-process recovery.
-

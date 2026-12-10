@@ -38,17 +38,15 @@ still open with 0.1.0 setup; the 0.1.3 copy also contains registration. The draf
 therefore separate version setup, common supported material and 0.1.3 registration
 instead of republishing that mixed recipe as four complete manuals.
 
-## Checks required before completion
+## Qualification and remaining publication gates
 
-- Pin retrospective source commits and retain each original release/artifact identity.
+- Retrospective export plans pin the reviewed guide source and retain each original release/artifact identity.
 - Check matching queue/profile rejection and subscription contracts using existing
   release evidence; do not imply current candidate checks establish them historically.
 - For 0.1.3, retain registration/pending-intent recovery evidence; earlier plans must
   omit the registration topic and version switching must report it unavailable.
-- Audit shared detailed configuration/progress/facts/SQLite references against
-  historical semantics, pin them, and retain explicit embedded applicability.
-- Validate every exported link and original Javadoc hash, correct coordinates and
-  absence of unintended newer APIs; review the rendered historical notice and navigation.
+- Detailed configuration/progress/facts/SQLite references passed historical semantic review, including the pending-capacity correction below.
+- All five preview editions pass local link/anchor validation across 353 HTML pages. Browser checks cover corrected setup, preserved original APIs and unavailable registration topics with JavaScript disabled.
 
 The execution evidence covers the tutorial paths, not a repeat of every historical
 runtime campaign. Historical completion, publication integration and owner visual

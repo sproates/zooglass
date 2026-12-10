@@ -183,8 +183,8 @@ flowchart TD
 The package freezer consumes verified preparation and an existing signed Maven
 bundle. Offline verification preserves the distinction between local qualification
 and release readiness. Recovery coordination currently uses synthetic external
-observations; live publication adapters and actual operational/manuals admission
-remain separate work. Paths are relative to `zooglass/`.
+observations. The admission/private-staging layer below uses actual evidence;
+public publication and deployment adapters remain separate work. Paths are relative to `zooglass/`.
 
 ```mermaid
 flowchart TD
@@ -901,7 +901,6 @@ The static profile returns both internal and production public snapshots. The
 separate `publicSnapshots:1` capability prevents an admission-only host from being
 mistaken for a V3 execution host. Existing profiles retain their raw response shape.
 
-
 ## Optional publication decision results
 
 `applyExplained` shares ordinary publication processing and checks production
@@ -927,7 +926,6 @@ flowchart TB
   collector -->|immutable current attempt| decision["runtime/PublicationDecision.java"]
   collector -->|pairs with ordinary outcome| result["runtime/ExplainedPublication.java"]
 ```
-
 
 ## Internal PostgreSQL ownership
 
@@ -956,7 +954,6 @@ Handoff callbacks run after runtime and database locks are released. Immutable
 content stays opaque until its single-use authority check succeeds. See the
 [storage and ownership guide](postgresql-storage.md) for boundaries and tests.
 
-
 ## HA service transport
 
 The conditional HA components replace the standalone coordinator and routes.
@@ -977,7 +974,6 @@ flowchart TB
   endpoints -->|recheck each HTTP chunk| http["delivery/HttpSnapshotDelivery.java"]
   commands["runtime/HaCommand.java"] -->|validate exact command shape| peer
 ```
-
 
 ## HA test tooling
 
@@ -1012,7 +1008,6 @@ external JAR: none of these classes ships in the service, and no production
 measurement hooks are added. The [Workbench runner](../../workbench/docs/source-map.md#matched-projection-cost-comparison)
 owns artifact verification, process limits and the paired assessment.
 
-
 ## Embedded fact recovery qualification
 
 These files live under `src/test/java/io/zooglass/` and do not enter the service or
@@ -1028,7 +1023,6 @@ flowchart LR
   driver -->|pause before or after real commit| sqlite["SQLite JDBC"]
   test -->|reopen / inspect / retry after death| api
 ```
-
 
 ## Embedded publication procedure
 
@@ -1054,4 +1048,21 @@ flowchart TB
   fixture -->|mark fixture-only provenance| prepare["prepare_remote_consumer.py"]
   prepare -->|fresh Maven resolution| gateway["remote_repository.py"]
   gateway -->|fixed-host authenticated fetch| central["central.py"]
+```
+
+## Coordinated admission and private staging
+
+The admission layer verifies actual retained evidence before using the existing
+Central publisher. It does not replace report verification or release recovery
+with a generic coordinator.
+
+```mermaid
+flowchart TD
+  cli["releases/central_publication.py"] -->|revalidate pinned request| admission["releases/admission.py"]
+  admission -->|verify signed combined bytes and local qualification| package["releases/signed_package.py"]
+  admission -->|verify complete candidate reports| reports["releases/operational.py + example_qualification.py + ha_qualification.py"]
+  admission -->|verify pinned documentation and receipt| website["website documentation/import_handoff.py"]
+  admission -->|bind notes and reader review to this edition| review["pinned qualification record"]
+  cli -->|private staging and ambiguous-upload recovery| publication["embedded/publish.py"]
+  publication -->|existing bounded API transport| central["embedded/central.py"]
 ```

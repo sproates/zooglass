@@ -35,6 +35,8 @@ jobs:
           python3 releases/test_qualification.py
           python3 releases/test_signed_package.py
           python3 releases/test_coordination.py
+          python3 releases/test_admission.py
+          python3 releases/test_coordinated_publish.py
           python3 releases/test_operational.py
           python3 releases/test_operational_java.py
           python3 releases/test_operational_cleanup.py

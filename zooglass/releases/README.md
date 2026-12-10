@@ -219,9 +219,9 @@ latest backwards. An abandoned lock requires inspection before manual removal.
 
 The prepared-package integration exercises genuine package signatures with these
 synthetic recovery transitions. This is not evidence of a live registry or website
-operation. There is no live coordinator CLI or network adapter. Live admission must
-use actual operational/manuals evidence and the existing embedded `Publication`
-controller for Central. Completing a rehearsal never clears the package's pending
+operation. The rehearsal has no live backend. The admission and private-staging commands
+below use actual operational/manuals evidence and the existing embedded
+`Publication` controller for Central; public promotion remains separate. Completing a rehearsal never clears the package's pending
 gates or authorises a release. CI prepares this fixture from its existing build
 pair; tests never generate keys, build Java or download artifacts.
 
@@ -367,3 +367,80 @@ A passing HA report closes only the HA row of the finite coverage table.
 Compatibility, operational and example reports must refer to the same candidate
 when combined for admission. Public consumers, versioned documentation and
 publication remain separate gates; `releaseReady` remains false.
+
+## Admit a coordinated candidate for private staging
+
+`admission.py` joins the signed package, operational checks, browser/adapter
+examples, fourteen HA cases and the documentation preview. All reports must refer
+to the same product source and bytes. Guide revisions retain their separate source
+identity. A pinned review record covers the release notes and version-specific
+reader qualification; it records a review decision rather than substituting for
+the automated artifact checks.
+
+The request has `format: 1` and the following fields. Paths are relative to the
+request file, including references inside the qualification record.
+
+| Field                   | Contents                                                                                                   |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `package`               | `path`, manifest `sha256`, trusted public `keyring` path and primary `fingerprint`                         |
+| `candidate`             | Directory containing the two prepared candidates and service distribution                                  |
+| `prepared`              | Operational input directory `path` and its manifest `sha256`                                               |
+| `reports`               | `operational`, `examples` and `ha`, each with report-directory `path` and report `sha256`                  |
+| `documentation.handoff` | Completed handoff directory `path` and manifest `sha256`                                                   |
+| `documentation.website` | Clean `checkout`, exact `commit`, completed `preview` directory and independently retained `receiptSha256` |
+| `releaseNotes`          | Reviewed Markdown `path` and `sha256`, matching the notes in the signed package                            |
+| `qualification`         | Review-record `path` and `sha256`                                                                          |
+
+The qualification JSON records `format: 1`, `status: "reviewed-for-staging"`,
+`releaseReady: false`, `version`, `sourceCommit`, documentation `bundleSha256`,
+`guideSourceCommit`, `documentationRevision`, `releaseNotesSha256`, and
+`readerQualification: {"path": "...", "sha256": "..."}`. The reader record describes
+what was checked for that exact edition. Do not manufacture a record from a green
+CI badge or copy an earlier edition's approval.
+
+Run admission in the exact clean candidate checkout with its already prepared
+harness and dependencies. The report verifiers deliberately reject a different
+checkout or environment. The website checkout must also be clean at its recorded
+commit, with a completed preview and separately retained receipt hash. Use Python
+with the website's pinned Markdown dependencies installed. Verification does not
+build, download or rerun the qualification campaigns.
+
+```sh
+python3 zooglass/releases/central_publication.py \
+  --request /path/to/admission.json --request-sha256 RETAINED_REQUEST_HASH \
+  inspect-admission
+```
+
+A successful result is `admitted-for-staging`, with `releaseReady: false`. It does
+not authorise publication. The request and every evidence pin must be retained
+independently; hashes do not authenticate an untrusted review record.
+
+After explicit approval for the combined package and exact signed Maven bundle:
+
+```sh
+python3 zooglass/releases/central_publication.py \
+  --request /path/to/admission.json --request-sha256 RETAINED_REQUEST_HASH \
+  stage-central --journal /path/to/release-journal \
+  --approved-package-sha256 APPROVED_PACKAGE_HASH \
+  --approved-bundle-sha256 APPROVED_MAVEN_BUNDLE_HASH
+```
+
+The existing credential helper supplies the Central token through the environment.
+No token is recorded in the request or journal. Admission is rechecked before the
+adapter constructs the existing embedded `Publication` controller. The journal
+records the admitted evidence and delegates upload intents, response handling and
+locks to that controller. A repeated staging command never uploads again after an
+attempted mutation.
+
+Use `status --journal PATH` to inspect the recorded deployment. If an upload loses
+its response, identify the deployment in Central, then use
+`reconcile-central --journal PATH --deployment-id ID`; this inspects the deployment
+without another upload. These commands also revalidate admission. If evidence has
+become unavailable, recover using the existing embedded publisher against the
+same frozen embedded bundle and the journal's `central/` directory. Do not make a
+new journal to bypass an ambiguous upload.
+
+There is deliberately no coordinated promotion command yet. Staged consumer
+verification, exact GitHub draft/assets, both public distributions, deployed
+numbered documentation and ordered latest promotion remain required. The offline
+rehearsal does not clear those gates, and this command never updates `latest`.

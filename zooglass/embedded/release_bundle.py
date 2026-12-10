@@ -3,6 +3,7 @@
 import argparse
 from hashlib import new as hash_new
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -42,7 +43,9 @@ def valid_signature(status, expected):
 def gpg(home, *args):
     result = subprocess.run(['gpg', '--batch', '--no-tty', '--homedir', str(home),
                              '--no-auto-key-retrieve', '--no-auto-key-import', *map(str, args)],
-                            capture_output=True, timeout=60)
+                            capture_output=True, timeout=60,
+                            env={key: value for key, value in os.environ.items()
+                                 if key != 'ZOOGLASS_CENTRAL_TOKEN'})
     if result.returncode:
         raise ValueError('GPG operation failed (exit ' + str(result.returncode) + ')')
     return result.stdout

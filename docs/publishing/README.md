@@ -123,3 +123,64 @@ python3 -m unittest discover -s docs/publishing -p 'test_*.py'
 
 The required CI selection job runs these checks. Publisher-only changes do not
 select Java, browser or broker suites.
+
+## Hand off verified bundles to the website
+
+`handoff.py` exports prepared inputs into one immutable, preview-only handoff. It
+never downloads artifacts, builds Java, deploys a site or changes `latestComplete`.
+Prepare inputs with the existing procedure first. Keep the request file outside
+its output and adjacent state paths. Paths in this request are relative to the
+request file, including paths to prepared directories:
+
+```json
+{
+  "format": 1,
+  "catalogue": {"path": "catalogue.json", "sha256": "<catalogue-file-sha256>"},
+  "editions": [
+    {
+      "plan": {"path": "plans/0.1.3.json", "sha256": "<plan-file-sha256>"},
+      "prepared": "target/prepared-0.1.3",
+      "sourceReferences": ["docs/design/fact-revisions.md"]
+    }
+  ]
+}
+```
+
+Use actual lowercase SHA-256 values in place of the placeholders. List every
+approved contributor source reference explicitly; each must name an ordinary file
+at the plan's pinned guide commit. They are links for the website, not additional
+exported content or automatic permission to link any repository file.
+
+```sh
+python3 docs/publishing/handoff.py --request /path/to/request.json --output /path/to/handoff
+```
+
+The output's parent directory must exist. Success prints only the SHA-256 of
+`handoff.json`. Transfer that independently retained pin with the handoff directory.
+The result contains only `handoff.json` and
+`editions/<version>/{content.zip,manifest.json,SHA256SUMS}`. The manifest identifies
+product and guide commits, documentation revisions, original Javadoc hashes and
+explicit source references. It is not publication or completed-edition evidence.
+
+Requests accept 1–32 distinct editions and at most 200 references per edition.
+`requestSha256` hashes canonical UTF-8 JSON (`sort_keys=True`, two-space indentation,
+final newline) containing `catalogueSha256` and numerically ordered `editions`, each
+with `version`, `planSha256` and sorted `sourceReferences`. Filesystem locations do
+not enter this identity. Moving identical inputs does not require new content.
+
+On an interrupted command, rerun the same request/output. Completed editions are
+revalidated against prepared evidence and actual pinned Git blobs, then reused.
+An incomplete export in the owned work directory is discarded and retried only
+when its inventory contains allowed regular export files. Conflicts, symlinks,
+unexpected files and changed inputs fail closed. A completed result is verified
+without being overwritten or re-exported. The final directory becomes visible by
+one same-filesystem rename after verification and filesystem synchronization.
+
+State lives beside the result in `.<name>.pending`, `.<name>.pending.intent.json`
+and, during an export, `.<name>.pending.work`. A process crash can leave
+`.<name>.lock`; inspect the previous process and state before removing that lock.
+Malformed/torn intent or manifest records require inspection, not automatic repair.
+The small intent is retained after completion. Never treat partial state as a website
+input. This local handoff does not establish atomic remote hosting activation;
+website build, deployment verification, rollback and pointer promotion remain
+separate stages.

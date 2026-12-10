@@ -1,8 +1,8 @@
 {
   "format": 1,
   "version": "0.1.4",
-  "guideSourceCommit": "313823e5dc531a339661226b92a399325a7c25e0",
-  "documentationRevision": 5,
+  "guideSourceCommit": "47d52a71c9a4d6f730c0e4ac23ceecd014cd6805",
+  "documentationRevision": 6,
   "retrospective": true,
   "status": "preview",
   "topics": [
@@ -83,6 +83,114 @@
       "profile": "service",
       "title": "Configuration reference",
       "source": "zooglass/docs/configuration.md"
+    },
+    {
+      "id": "configuration-inspection",
+      "profile": "service",
+      "title": "Check and explain configuration",
+      "source": "zooglass/docs/configuration-inspection.md"
+    },
+    {
+      "id": "configuration-authoring",
+      "profile": "service",
+      "title": "Use configuration templates",
+      "source": "zooglass/docs/configuration-authoring.md"
+    },
+    {
+      "id": "publications",
+      "profile": "service",
+      "title": "Publication and receipt reference",
+      "source": "zooglass/docs/publications.md"
+    },
+    {
+      "id": "source-progress",
+      "profile": "service",
+      "title": "Progress, freshness and readiness",
+      "source": "zooglass/docs/source-progress.md"
+    },
+    {
+      "id": "fact-collections",
+      "profile": "service",
+      "title": "Facts, corrections and sums",
+      "source": "zooglass/docs/fact-collections.md"
+    },
+    {
+      "id": "sqlite-storage",
+      "profile": "service",
+      "title": "SQLite storage and recovery",
+      "source": "zooglass/docs/sqlite-storage.md"
+    },
+    {
+      "id": "protected-deployment",
+      "profile": "service",
+      "title": "Configure protected serving",
+      "source": "zooglass/docs/protected-deployment.md"
+    },
+    {
+      "id": "access-policy",
+      "profile": "service",
+      "title": "Application access policy",
+      "source": "zooglass/docs/access-policy.md"
+    },
+    {
+      "id": "operational-logging",
+      "profile": "service",
+      "title": "Operational logging",
+      "source": "zooglass/docs/operational-logging.md"
+    },
+    {
+      "id": "postgresql-storage",
+      "profile": "service",
+      "title": "PostgreSQL and ownership",
+      "source": "zooglass/docs/postgresql-storage.md"
+    },
+    {
+      "id": "ha-service",
+      "profile": "service",
+      "title": "Configure the HA service",
+      "source": "zooglass/docs/ha-service.md"
+    },
+    {
+      "id": "ha-operations",
+      "profile": "service",
+      "title": "Operate and recover HA",
+      "source": "zooglass/docs/ha-operations.md"
+    },
+    {
+      "id": "configuration-inspection",
+      "profile": "embedded",
+      "title": "Check and explain configuration",
+      "source": "zooglass/docs/configuration-inspection.md"
+    },
+    {
+      "id": "configuration-authoring",
+      "profile": "embedded",
+      "title": "Use configuration templates",
+      "source": "zooglass/docs/configuration-authoring.md"
+    },
+    {
+      "id": "publications",
+      "profile": "embedded",
+      "title": "Publication and receipt reference",
+      "source": "zooglass/docs/publications.md"
+    },
+    {
+      "id": "source-progress",
+      "profile": "embedded",
+      "title": "Progress, freshness and readiness",
+      "source": "zooglass/docs/source-progress.md"
+    },
+    {
+      "id": "fact-collections",
+      "profile": "embedded",
+      "title": "Facts, corrections and sums",
+      "source": "zooglass/docs/fact-collections.md"
+    },
+    {
+      "id": "sqlite-storage",
+      "profile": "embedded",
+      "title": "SQLite storage and recovery",
+      "source": "zooglass/docs/sqlite-storage.md"
     }
   ],
   "assets": []

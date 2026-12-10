@@ -236,5 +236,8 @@ third-party texts with pinned provenance. Its
 [preparation guide](zooglass/releases/README.md) identifies remaining signing and
 release qualification work. Local qualification binds service example/startup checks
 to compatibility with published embedded 0.1.3; other release gates remain explicit.
-Public release, website documentation and
-latest promotion remain pending; no combined release is available yet.
+A combined signed package preserves both distributions and their local evidence;
+fixture-only recovery coordination checks interruption and latest-pointer ordering.
+Live publication adapters and operational/manuals admission remain separate.
+Public release, website documentation and latest promotion remain pending; no
+combined release is available yet.

@@ -72,8 +72,9 @@ prepared development runtime with Maven `install-file` requires
 explicit `-Dversion=0.1.0-SNAPSHOT`: this goal reads the supplied POM without
 interpolating its `${revision}`. The existing CI projection-harness step supplies
 that coordinate and consumes the same prepared runtime. Existing embedded
-signing and public release-record validation keep their historical format. A combined
-publication index and resumable publication workflow follow in the next increment.
+signing and public release-record validation keep their historical format. The
+combined signed package below preserves that Maven bundle unchanged. The final
+publication index and live adapters still require operational and documentation evidence.
 
 ## Checksums, signing and notices
 
@@ -146,3 +147,80 @@ remaining operational qualification, signatures, staged/public consumers, websit
 documentation and publication are still pending gates. This is local qualification,
 not authority to publish. CI runs it once using the existing prepared build pair;
 its separate self-baseline signing rehearsal remains clearly labelled fixture evidence.
+
+## Freeze both signed distributions
+
+`releases/signed_package.py freeze` combines an already signed embedded bundle with
+the service distribution and verified local qualification. It signs the service's
+canonical `SHA256SUMS` and the outer `manifest.json`, using the same primary identity
+as the library. The package retains the unchanged Maven bundle, service assets,
+release notes, public key, combined candidate and qualification report/logs. It
+contains no private key or publisher token. The final release index will also need
+operational and documentation evidence, which is still pending.
+
+Both distributions must have the same version, source and candidate identity.
+Freezing revalidates the original inputs before and after signing, writes a new
+directory atomically and refuses an existing destination. The library bundle uses
+the existing [embedded signing procedure](../embedded/release.md). Run
+`python3 zooglass/releases/signed_package.py freeze --help` for its explicit input
+pins and paths. A signing operation is separate from publication.
+
+To verify a copied package offline, retain the manifest hash and signing identity
+independently, then run:
+
+```sh
+python3 zooglass/releases/signed_package.py verify \
+  --directory PATH_TO_PACKAGE \
+  --manifest-sha256 RETAINED_MANIFEST_HASH \
+  --public-keyring TRUSTED_PUBLIC_KEY.asc \
+  --primary-fingerprint FULL_PRIMARY_FINGERPRINT
+```
+
+Verification checks the outer signature, service checksum signature, every Maven
+payload signature, closed inventories and source/version relationships. It also
+validates the retained qualification's meaning and logs. It does not rerun the
+service or reconstruct the original compatibility preparation. The independently
+pinned, signed evidence records what was verified at freeze time. A successful
+package remains `signed-local-qualified`, with `releaseReady: false` and explicit
+pending release gates.
+
+## Rehearse signing and publication recovery
+
+The explicit preparation below creates a temporary disposable signing key, signs
+the already prepared artifacts, then destroys the private key and its agent. It
+uses no production signing identity or publisher credentials. Set the two pins
+from the retained preparation reference and qualification report:
+
+```sh
+python3 zooglass/releases/prepare_package_rehearsal.py \
+  --candidate zooglass/target/coordinated-candidate \
+  --prepared zooglass/target/published-compatibility \
+  --prepared-sha256 RETAINED_PREPARATION_HASH \
+  --qualification zooglass/target/local-release-qualification \
+  --qualification-sha256 RETAINED_REPORT_HASH \
+  --release-notes zooglass/releases/rehearsal-notes.md \
+  --output zooglass/target/combined-signing-rehearsal
+
+ZOOGLASS_PACKAGE_REHEARSAL=zooglass/target/combined-signing-rehearsal \
+  python3 zooglass/releases/test_signed_package.py
+ZOOGLASS_PACKAGE_REHEARSAL=zooglass/target/combined-signing-rehearsal \
+  python3 zooglass/releases/test_coordination.py
+```
+
+`coordination.py` provides a **rehearsal-only** coordinator with synthetic external
+observations. Its journal durably creates the directory ancestry and writes/syncs
+intent before each fixture action, then requires matching inspection to record
+success. Each later stage rechecks prerequisite intents and current observations. A lost response resumes by
+inspection; it never silently repeats an ambiguous upload. Separate stages cover
+Central, GitHub, public consumer/service verification, numbered docs and ordered
+latest promotion. GitHub draft/publication intents explicitly disable latest.
+A shared promotion lock and captured prior pointers prevent stale retries moving
+latest backwards. An abandoned lock requires inspection before manual removal.
+
+The prepared-package integration exercises genuine package signatures with these
+synthetic recovery transitions. This is not evidence of a live registry or website
+operation. There is no live coordinator CLI or network adapter. Live admission must
+use actual operational/manuals evidence and the existing embedded `Publication`
+controller for Central. Completing a rehearsal never clears the package's pending
+gates or authorises a release. CI prepares this fixture from its existing build
+pair; tests never generate keys, build Java or download artifacts.

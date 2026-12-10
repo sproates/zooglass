@@ -101,22 +101,27 @@ def qualify(root, prepared, prepared_sha256, output):
     return report
 
 
+def validate_report(report, bound, logs):
+    """Check report meaning against separately verified inputs and log inventory."""
+    if (not isinstance(report, dict) or report.get('format') != 1 or report.get('scope') != SCOPE
+            or report.get('status') != 'passed' or report.get('releaseReady') is not False
+            or report.get('pending') != PENDING
+            or report.get('checks') != [{'name': name, 'status': 'passed'} for name in CHECKS]
+            or report.get('inputs') != bound
+            or report.get('logs') != logs):
+        raise ValueError('Qualification report is incomplete or belongs to different inputs')
+    validate_embedded(report.get('embedded'), bound)
+    validate_node(report.get('node'))
+    return report
+
+
 def verify_report(directory, root, prepared, prepared_sha256, report_sha256):
     directory = Path(directory)
     if digest(directory / 'report.json') != report_sha256:
         raise ValueError('Qualification report differs from retained pin')
     report = json.loads((directory / 'report.json').read_text())
     bound = bindings(Path(root), Path(prepared), prepared_sha256)
-    if (not isinstance(report, dict) or report.get('format') != 1 or report.get('scope') != SCOPE
-            or report.get('status') != 'passed' or report.get('releaseReady') is not False
-            or report.get('pending') != PENDING
-            or report.get('checks') != [{'name': name, 'status': 'passed'} for name in CHECKS]
-            or report.get('inputs') != bound
-            or report.get('logs') != inventory(directory / 'logs')):
-        raise ValueError('Qualification report is incomplete or belongs to different inputs')
-    validate_embedded(report.get('embedded'), bound)
-    validate_node(report.get('node'))
-    return report
+    return validate_report(report, bound, inventory(directory / 'logs'))
 
 
 def main():

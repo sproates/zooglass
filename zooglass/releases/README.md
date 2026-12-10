@@ -281,3 +281,38 @@ Success still has `releaseReady: false`. Remaining HA fault cases, browser rende
 Kafka/RabbitMQ examples, other operational profiles, public consumers and versioned
 documentation must be accounted for before publication. No signing or publication
 is performed by these checks.
+
+## Browser and mixed adapter examples
+
+The [coverage table](coverage.md) separates release-byte checks from broader source
+CI. The example runner executes the existing mixed Kafka/RabbitMQ recovery example
+against protected SQLite, then checks the real Order page in Chromium. Both use the
+same pinned release JAR. It does not repeat every adapter or browser-engine test.
+
+After the operational input preparation above, prepare the additional dependencies:
+
+```sh
+npm run build:browser --prefix workbench
+workbench/node_modules/.bin/playwright install --with-deps chromium
+npm run prepare:kafka --prefix workbench
+npm run prepare:rabbitmq --prefix workbench
+docker pull apache/kafka@sha256:1213eb3943d551e5ed1fca7a4e109001cee35770b66a02a0c37a8964efe09b69
+docker pull rabbitmq@sha256:d74949457982b2e9d353f8c983f6b490b3b19b83c75209761c338df4c886fc52
+
+python3 zooglass/releases/example_qualification.py \
+  --candidate PATH_TO_CANDIDATE --prepared PATH_TO_OPERATIONAL_INPUTS \
+  --prepared-sha256 RETAINED_PREPARATION_SHA256 \
+  --output PATH_TO_NEW_EXAMPLE_REPORT
+```
+
+Preparation compiles the adapters and browser assets explicitly; tests never build
+Java or install browsers. Adapter preparation manifests and contents are checked
+before and after execution. The browser uses the explicitly recorded Chromium
+executable. Source and executed service copies must retain the candidate hash.
+The runner retains test logs and verifies that every required test actually
+ran and passed; a skipped test cannot qualify an example. Temporary fixture files
+and credentials are not part of the report.
+
+These checks keep public consumers, documentation, publication and the remaining
+HA release-byte admission pending. They do not update an earlier report's scope or
+turn an ordinary CI browser/adapter result into candidate evidence.

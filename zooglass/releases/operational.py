@@ -21,9 +21,9 @@ PENDING = ['remaining-ha-fault-cases', 'browser-rendering', 'kafka-rabbitmq-rele
 SCOPE = 'selected-release-operational-checks'
 
 
-def command(arguments, log, env, timeout):
+def command(arguments, log, env, timeout, *, cwd=ROOT):
     with log.open('wb') as stream:
-        with subprocess.Popen(arguments, cwd=ROOT, env=env, stdout=stream,
+        with subprocess.Popen(arguments, cwd=cwd, env=env, stdout=stream,
                               stderr=subprocess.STDOUT, start_new_session=True) as process:
             try:
                 code = process.wait(timeout=timeout)

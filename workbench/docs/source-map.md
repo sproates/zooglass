@@ -1653,3 +1653,15 @@ Java artifact preparation is explicit and separate. The runner executes prepared
 artifacts; it never builds Java. Runtime JARs differ between arms while the harness
 and dependency JARs are shared. Raw evidence belongs in Release assets, with its
 manifest and checksum retained in Git.
+
+
+## Release example checks
+
+`test/release/order-browser.test.ts` launches the real Order browser with an explicit
+prepared service directory and strict orderly shutdown. Its candidate helper checks
+the selected JAR and executed copy. `test/release/mixed-inputs.ts` binds the existing
+mixed Kafka/RabbitMQ example to the same candidate and prepared adapter manifests.
+These narrow admissions complement the wider browser/adapter suites; they do not
+claim to repeat every engine, recovery case or supported configuration.
+
+The [release coverage table](../../zooglass/releases/coverage.md) records the boundary.

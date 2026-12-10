@@ -8,7 +8,10 @@ of their documentation. All editions currently remain incomplete, and
 The 0.1.4 service walkthrough and operations chapters use the packaged Orders and
 Sales examples. Producer and browser chapters explain receipt policy, broker adapter ownership
 and a runnable local live-view page. The embedded manual now has a complete Java quick start, receipt/lifecycle guidance,
-pull subscriptions and progress/fact/registration controls. The embedded HTTP snapshot example is runnable against the library. A shared profile
+pull subscriptions and progress/fact/registration controls. The edition also includes protocol, configuration tooling, SQLite, access, logging
+and bounded HA references. Shared references label their service and embedded
+entry points; contributor designs and qualification evidence remain pinned source
+links. The embedded HTTP snapshot example is runnable against the library. A shared profile
 guide distinguishes runtime strategies, delivery limits and HA admission; final
 fresh-reader and full-edition qualification remain pending.
 

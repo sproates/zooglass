@@ -1,5 +1,9 @@
 # Check, explain and expand configuration
 
+These are offline commands supplied by the service JAR. Embedded applications can
+use the expanded runtime document, but still need embedded-profile validation at
+`open`; the inspector does not validate `EmbeddedOptions` or certify HA admission.
+
 Inspect ordinary runtime v2 JSON or explicitly authored configuration before starting ZooGlass. These commands
 use the production decoder and validator, including strategy compatibility checks.
 They do not start Spring, open SQLite, bind a port or contact an access-policy service.

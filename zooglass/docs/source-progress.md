@@ -1,5 +1,9 @@
 # Source progress and late events
 
+The configuration and status semantics apply to ordinary service and embedded
+profiles. Service control examples use `/progress`; embedded applications call
+`advanceProgress` with the same control JSON. See [embedded controls](embedded/controls.md).
+
 Use progress tracking only when a source promises contiguous publication sequences
 for each original source entity. If a feed-wide sequence interleaves different
 entities, leave progress `untracked`: a numerical jump alone does not prove a gap.

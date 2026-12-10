@@ -1,5 +1,9 @@
 # Adopt local configuration templates
 
+The authoring format produces ordinary runtime JSON for both service and embedded
+use. The run commands below demonstrate the service. Embedded applications pass the
+expanded contents to `open` with matching options and supported delivery settings.
+
 Use templates when several fields share the same input and policy settings.
 Keep ordinary runtime JSON when it is already clear. Templates reduce repeated
 settings; they do not remove the need to choose storage, source epochs, capacity

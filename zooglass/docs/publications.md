@@ -1,5 +1,10 @@
 # Publication ingestion
 
+This is the service wire reference. The embedded library uses the same publication
+identity and target/field semantics through `publish`; processing failures throw
+exceptions rather than returning a network failure receipt. See the
+[embedded ownership guide](embedded/lifecycle.md) for application decisions.
+
 The publication API gives each publication an identity. A source can retry after losing an
 acknowledgement without applying the same event twice. Reusing that identity for
 different content is rejected.
@@ -127,7 +132,8 @@ ZooGlass retains each source's latest candidate separately. Backup sequence 900
 wins while the primary is absent; primary sequence 2 then wins because it ranks
 first. A later backup update is retained without displacing it. Delayed input is
 compared only against that source's candidate. Silence never removes a candidate:
-there is no timeout, freshness fallback or withdrawal in this increment.
+ordinary replacement fields do not withdraw a candidate on timeout or fall back
+because it becomes stale.
 
 Hidden candidate updates advance the publication version and persist in SQLite.
 They leave target `changedFields` unchanged. Snapshot versions and `changedViews`
@@ -227,8 +233,8 @@ outcomes were not recorded. New receipts always contain an array. Targets retain
 
 Definitions are immutable. Use a new view ID for changed mappings; it starts
 empty. Retrying a retained identity cannot populate it. Publish the current fact
-under a new publication sequence instead. There is no mapping edit, buffering,
-backfill or view retirement API in this increment.
+under a new publication sequence instead. Mapping edits, deferred mapping buffers, automatic backfill and view retirement
+are not supported.
 
 ## Read the result
 
@@ -257,7 +263,7 @@ that source uses epoch `v1`. History fields identify their single source as well
 Empty fields have no provenance entry. A known view
 with no entity data returns an empty snapshot at version zero. An unknown view
 returns 404. Live subscriptions use the same snapshot representation; see the
-[service guide](../README.md#live-subscriptions) for admission and delivery rules.
+[browser subscription guide](service/browser.md) for admission and delivery rules.
 
 ## Bounds and restart behaviour
 

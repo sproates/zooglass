@@ -15,6 +15,7 @@ import {
   startRecoveryBroker,
 } from "./rabbitmq-fixture-process.js";
 import { startZooGlassSession } from "../../src/service/zooglass-session.js";
+import { releaseService } from "../release/mixed-inputs.js";
 import type { RuntimeConfiguration } from "../../src/service/runtime-contract.js";
 
 interface RabbitExample {
@@ -74,6 +75,8 @@ export async function startRabbitFixture(
   storage: "sqlite" | "memory",
   example?: RabbitExample,
 ) {
+  const selected = await releaseService();
+  if (selected) await cleanup.after(selected.verify);
   await execute("python3", [join(root, "artifacts.py"), "--check"], {
     timeout: 15000,
     signal: cleanup.signal,
@@ -93,7 +96,8 @@ export async function startRabbitFixture(
   const operatorPort = await port();
   const options = {
     signal: cleanup.signal,
-    serviceDirectory: process.env.ZOOGLASS_PREPARED_SERVICE,
+    serviceDirectory:
+      selected?.directory ?? process.env.ZOOGLASS_PREPARED_SERVICE,
     configuration: example?.configuration ?? {
       contractVersion: 2 as const,
       storage,
@@ -132,8 +136,9 @@ export async function startRabbitFixture(
     },
   };
   async function startService() {
+    await selected?.verify();
     const instance = await startZooGlassSession(options);
-    await cleanup.after(() => instance.close());
+    await cleanup.after(() => instance.close({ requireOrderly: !!selected }));
     cleanup.signal.throwIfAborted();
     return instance;
   }

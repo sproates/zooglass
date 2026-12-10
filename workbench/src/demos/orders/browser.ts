@@ -8,6 +8,9 @@ import { startOrderProducer, type OrderProducerOptions } from "./producer.js";
 
 interface OrderBrowserOptions extends OrderProducerOptions {
   bindAddress?: string;
+  /** Explicit prepared service location for release artifact qualification. */
+  serviceDirectory?: string;
+  requireOrderlyShutdown?: boolean;
 }
 
 /** Run-owned service and sources; viewer connections never own the simulation. */
@@ -27,6 +30,7 @@ export async function startOrderBrowser(options: OrderBrowserOptions = {}) {
   updateNotices();
   const service = await startZooGlassSession({
     configuration: orderConfiguration(),
+    serviceDirectory: options.serviceDirectory,
     signal,
   });
   const route = createBrowserDataRoute(service.baseUrl, service.signal);
@@ -45,7 +49,9 @@ export async function startOrderBrowser(options: OrderBrowserOptions = {}) {
           try {
             await host?.close();
           } finally {
-            await service.close();
+            await service.close({
+              requireOrderly: options.requireOrderlyShutdown,
+            });
           }
         }
       }

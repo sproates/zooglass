@@ -5,6 +5,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import type { TestContext } from "node:test";
+import { mixedAdapterInputs, releaseService } from "../release/mixed-inputs.js";
 import { startRabbitFixture } from "./rabbitmq-support.js";
 import { RabbitFixtureCleanup } from "./rabbitmq-fixture-process.js";
 import { receiptRelay } from "./kafka-orders-support.js";
@@ -20,6 +21,15 @@ import {
 export async function mixedExample(t: TestContext) {
   const cleanup = new RabbitFixtureCleanup(t);
   return cleanup.acquiring(async () => {
+    const selected = await releaseService();
+    if (selected) {
+      const verifyAdapters = await mixedAdapterInputs();
+      // Registered first: verify identities after every owned resource is closed.
+      cleanup.after(async () => {
+        await selected.verify();
+        await verifyAdapters();
+      }, 60000);
+    }
     await execute("python3", [join(root, "artifacts.py"), "--check"], {
       timeout: 15000,
       signal: cleanup.signal,

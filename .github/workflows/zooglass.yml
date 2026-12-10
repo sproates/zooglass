@@ -9,7 +9,7 @@ permissions:
 jobs:
   test-and-build:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: zooglass
@@ -36,6 +36,7 @@ jobs:
           python3 releases/test_operational.py
           python3 releases/test_operational_java.py
           python3 releases/test_operational_cleanup.py
+          python3 releases/test_example_qualification.py
           python3 scripts/test-postgresql-artifact.py
       - name: Prepare unsigned coordinated candidates from two clean builds
         run: python3 releases/prepare_candidate.py --version 0.1.4 --output embedded/target/release-candidate --seed "$GITHUB_WORKSPACE/.ci-maven/repository"
@@ -70,6 +71,19 @@ jobs:
         run: |
           prepared_sha=$(sha256sum target/operational-inputs/manifest.json | cut -d ' ' -f 1)
           python3 releases/operational.py --candidate embedded/target/release-candidate --prepared target/operational-inputs --prepared-sha256 "$prepared_sha" --output target/operational-qualification
+      - name: Prepare browser and mixed adapter examples explicitly
+        run: |
+          npm run build:browser --prefix ../workbench
+          ../workbench/node_modules/.bin/playwright install --with-deps chromium
+          npm run prepare:kafka --prefix ../workbench
+          npm run prepare:rabbitmq --prefix ../workbench
+          docker pull apache/kafka@sha256:1213eb3943d551e5ed1fca7a4e109001cee35770b66a02a0c37a8964efe09b69
+          docker pull rabbitmq@sha256:d74949457982b2e9d353f8c983f6b490b3b19b83c75209761c338df4c886fc52
+          node --import ../workbench/node_modules/tsx/dist/loader.mjs --test ../workbench/test/release/candidate-service.test.ts ../workbench/test/release/mixed-inputs.test.ts
+      - name: Qualify browser and mixed adapter examples against release bytes
+        run: |
+          prepared_sha=$(sha256sum target/operational-inputs/manifest.json | cut -d ' ' -f 1)
+          python3 releases/example_qualification.py --candidate embedded/target/release-candidate --prepared target/operational-inputs --prepared-sha256 "$prepared_sha" --output target/release-example-qualification
       - name: Verify unsigned embedded candidate and retained consumers
         env:
           ZOOGLASS_RELEASE_VERSION: 0.1.4
@@ -145,6 +159,7 @@ jobs:
             zooglass/embedded/target/release-candidate/distribution/zooglass-0.1.4-distribution.json
             zooglass/embedded/target/release-candidate/distribution/SHA256SUMS
             zooglass/target/published-compatibility-reference.json
+            zooglass/target/release-example-qualification/
             zooglass/target/operational-qualification/
             zooglass/target/operational-inputs/manifest.json
             zooglass/target/local-release-qualification/

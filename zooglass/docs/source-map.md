@@ -147,6 +147,21 @@ flowchart TD
   ha -->|verify original and executed-copy hashes| prepared["workbench/src/ha-cases/prepared.ts"]
 ```
 
+## Release example admission
+
+The two-example runner reuses extracted operational inputs and runs real browser
+and mixed adapter scenarios. Reports bind the prepared browser, adapter manifests,
+fixture scripts, candidate hashes and checked test outcomes.
+
+```mermaid
+flowchart TD
+  examples["releases/example_qualification.py"] -->|verify extracted candidate| inputs["releases/operational_inputs.py"]
+  examples -->|pin browser and prepared adapters| harness["releases/example_inputs.py"]
+  examples -->|bounded commands and retained logs| command["releases/operational.py"]
+  examples -->|protected SQLite and broker recovery| mixed["workbench/test/adapters/mixed-orders.test.ts"]
+  examples -->|real page baseline and live updates| browser["workbench/test/release/order-browser.test.ts"]
+```
+
 ## Signed combined package and recovery rehearsal
 
 The package freezer consumes verified preparation and an existing signed Maven

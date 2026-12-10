@@ -253,3 +253,26 @@ The remaining implementation decisions are the renderer, exact export schema and
 hosting activation mechanism. These need a small technical spike within the first
 increment. Shared release numbering is defined in the companion release design. Neither
 design promises maintenance support for every historical version.
+
+### Immutable handoff and publication activation
+
+The complete original documentation handoff is a versioned release asset. Its
+edition ZIPs retain preparation-time metadata. A separately pinned activation
+record joins those bytes to verified public Central and GitHub evidence, the
+reviewed renderer and a full-handoff reader qualification. Numbered deployment,
+latest deployment and final pointer verification are subsequent observations;
+their unknown future identifiers never enter the immutable content hashes.
+
+A later combined release retains prior combined editions through a pinned previous
+activation. The new record carries each prior edition's original publication
+identity and exact bundle entry; it does not relabel old content as the new release
+or recursively embed every old activation. Historical embedded-only editions keep
+their original product identity. All previous editions must remain present.
+
+The production Pages tooling must first be qualified against actual successful,
+failed and rollback deployments in an isolated repository. Mocked contract tests
+cannot satisfy that gate. The website workflow performs deployment; the core CLI
+verifies public bytes and observed deployment identities. Only after numbered
+verification and reviewed approval may website latest advance, followed by GitHub
+latest and final closeout. This implementation does not itself authorise a live
+publication or infer visual acceptance.

@@ -557,15 +557,91 @@ occupied port and unusable storage. The checks run the extracted downloaded serv
 not a development JAR. A failed check leaves a failed report and available diagnostics;
 it does not establish public service qualification.
 
-The documentation asset remains the exact admitted ZIP. Its `candidate` release
-metadata and `preview` plan describe how those immutable contents were prepared;
-they do not become false claims of completed publication. Activation will require a
-separate verified record joining the same bundle hash to public distributions and
-the numbered website deployment. Publication timestamps and mutable completion state
-belong there and in closeout, not in a rewritten documentation ZIP or release index.
-The current website importer remains preview-only.
+## Documentation activation and closeout
 
-Numbered documentation activation/public verification, owner website acceptance,
-website-latest then GitHub-latest promotion, and final closeout remain pending.
-There are no commands for those operations here. A successful public service report
-still has `releaseReady: false`; it does not silently complete the combined release.
+The original documentation ZIPs remain immutable, including their candidate/preview
+preparation metadata. The release also carries `zooglass-V-documentation-handoff.zip`:
+the original handoff and all its edition bundles and sidecars. This supports a complete
+catalogue without committing binary documentation into the website repository.
+An independently pinned activation record overlays verified publication state; it
+never rewrites a bundle. Historical 0.1.0–0.1.3 editions remain embedded-only.
+Subsequent combined releases retain each previous combined edition's exact bundle,
+guide revision and original publication authority through a pinned prior activation.
+A changed historical guide requires separate reviewed preparation, not a silent edit.
+
+`documentation_publication.py` provides the remaining gates. It never builds,
+deploys Pages, creates hosting credentials or assumes owner visual acceptance.
+Each operation reads a separately pinned JSON request with `format: 1` and `command`
+matching the command line. All evidence references are `{ "path": "relative/path",
+"sha256": "64-character hash" }`; paths resolve relative to that request, including
+output and journal paths. Directory references pin the corresponding manifest or
+report, not an unspecified directory digest. Keep requests outside output trees.
+
+```sh
+python3 zooglass/releases/documentation_publication.py prepare-activation \
+  --request /path/to/activation-request.json --request-sha256 REQUEST_HASH
+```
+
+Use the following request fields in addition to `format` and `command`:
+
+| Command                             | Request fields                                                                                                                                                                                                                                   |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `prepare-activation`                | References `admission`, `assets`, `publicCentralReport`, `publicService`, `handoffReview`, optional `previousActivation` (explicit null for the first combined release); paths `journal`, `output`; `rendererCommit`; `previous` pointer object. |
+| `qualify-hosting`                   | Reference `qualification`; exact production renderer/tooling commit `productionSource`; path `output`.                                                                                                                                           |
+| `verify-numbered`, `verify-latest`  | References `activation`, `site`; path `output`.                                                                                                                                                                                                  |
+| `prepare-latest`                    | Reference `activation`; deployment evidence `numbered`; reference `hostingReport`; path `output`.                                                                                                                                                |
+| `promote-github-latest`, `closeout` | References `activation`, `approval`, `assets`, `hostingReport`; deployment evidence `numbered`, `latest`; path `journal`.                                                                                                                        |
+
+A deployment evidence object contains references `site`, `report`, `receipt`, plus
+positive integer `runId` and `deploymentId`. `site` pins `site-deployment.json` in
+the retained rendered directory; `report` pins its public verification JSON;
+`receipt` pins the Pages workflow receipt. `publicService` pins `report.json` in
+the retained public-service evidence directory. `previous` contains `websiteLatest`
+(null or a retained version) and `githubLatest: { "id": 123, "tag": "observed-tag" }`.
+The latter is the actual observed pointer, including legacy tags.
+
+Deployment verification downloads the successful run's retained `site-recovery`
+artifact and checks its digest, receipt and complete site inventory. A locally
+supplied receipt from the same source commit is not sufficient. Retain recovery
+archives separately before the workflow's 90-day artifact retention expires.
+Complete the release gates while those Actions artifacts remain available. Saved
+copies support recovery and audit; they cannot replace the actual-run artifact
+check when approving or closing a release.
+
+The full-handoff review is separate from the original target-edition admission:
+`format: 1`, `status: "reviewed-for-activation"`, `handoffSha256`, `rendererCommit`,
+`editions` (each exact version, `bundleSha256`, `guideSourceCommit`,
+`documentationRevision`), and a pinned relative `readerQualification` reference.
+It records the actual reviewed manual scope for every retained edition. Do not
+create this record until that review has occurred.
+
+Run the sequence in this order:
+
+1. Prepare activation after real public Central and service verification. It
+   rechecks public release metadata, the complete asset inventory, signatures,
+   original handoff and full reader review.
+2. Qualify the actual production hosting tooling in an isolated repository using
+   the required successful, interrupted and failed deployment observations.
+   `qualify-hosting` validates retained evidence and live workflow/deployment state;
+   it does not perform the hosting exercise. No live hosting qualification is
+   claimed by the offline contract tests.
+3. Build and deploy the numbered site through the separate website workflow,
+   preserving the previous latest pointer. Run `verify-numbered` against public
+   bytes and retain the actual Pages deployment receipt.
+4. Run `prepare-latest` to recheck the numbered deployment, hosting qualification
+   and unchanged GitHub pointer. Review the resulting approval record and website.
+5. Build and deploy the latest overlay through the website workflow; run
+   `verify-latest`. No technical guide or Javadoc content changes between overlays.
+6. Run `promote-github-latest` with the same pinned request and explicit
+   `--approved-activation-sha256 APPROVED_ACTIVATION_HASH`. This is the only CLI
+   operation that can change GitHub latest. It revalidates both deployments,
+   approval and current pointers and records durable mutation intent.
+7. Run `closeout` to recheck the already completed promotion and both public
+   pointers. Only the completed closeout sets `releaseReady: true`.
+
+Authenticated GitHub evidence and promotion use `ZOOGLASS_GITHUB_TOKEN`;
+activation's Central status uses `ZOOGLASS_CENTRAL_TOKEN`. Neither belongs in a
+request, report or deployed file. Public site and asset verification remains
+unauthenticated. A failed or ambiguous operation must be reconciled against its
+recorded intent; do not delete journals to force another mutation. Later release
+activation rejects missing prior editions and stale pointer updates.

@@ -31,7 +31,10 @@ class AssetTests(unittest.TestCase):
             target.write_bytes(raw)
         doc = self.handoff / 'editions/0.1.4/content.zip'
         doc.parent.mkdir(parents=True)
-        doc.write_bytes(b'immutable documentation')
+        with ZipFile(doc, 'w') as bundle:
+            bundle.writestr('manifest.json', b'{"fixture":true}')
+        (doc.parent / 'manifest.json').write_bytes(b'{"fixture":true}')
+        (doc.parent / 'SHA256SUMS').write_text(assets.pin(doc.read_bytes()) + '  content.zip\n')
         entry = {'version': version, 'bundle': 'editions/0.1.4/content.zip', 'sha256': assets.pin(doc.read_bytes()),
                  'guideSourceCommit': 'f' * 40, 'documentationRevision': 9}
         handoff_raw = assets.encoded({'editions': [entry]})
@@ -61,7 +64,12 @@ class AssetTests(unittest.TestCase):
         self.assertEqual('a' * 40, index['sourceCommit'])
         for name, item in index['assets'].items():
             self.assertEqual(f'https://github.com/sproates/zooglass/releases/download/v0.1.4/{name}', item['url'])
-        self.assertEqual(b'immutable documentation', (self.output / 'zooglass-0.1.4-documentation.zip').read_bytes())
+        self.assertEqual((self.handoff / 'editions/0.1.4/content.zip').read_bytes(),
+                         (self.output / 'zooglass-0.1.4-documentation.zip').read_bytes())
+        with ZipFile(self.output / 'zooglass-0.1.4-documentation-handoff.zip') as bundle:
+            self.assertEqual(set(bundle.namelist()), set(assets.inventory(self.handoff)))
+            for name in bundle.namelist():
+                self.assertEqual(bundle.read(name), (self.handoff / name).read_bytes())
 
     def test_changed_and_extra_output_cannot_resume(self):
         self.prepare()

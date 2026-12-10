@@ -150,6 +150,14 @@ class GitHubClient:
         return self._json('GET', API + '/releases/tags/' + tag_name(tag),
                           expected=(200, 404), authenticated=False)
 
+    def get_latest(self):
+        return self._json('GET', API + '/releases/latest', expected=(200, 404), authenticated=False)
+
+    def promote_latest(self, release_id):
+        release_id = object_id(release_id)
+        self._writer()
+        return self._json('PATCH', API + '/releases/' + release_id, data={'make_latest': 'true'})
+
     def create_tag(self, tag, commit):
         tag, commit = tag_name(tag), commit_id(commit)
         self._writer()

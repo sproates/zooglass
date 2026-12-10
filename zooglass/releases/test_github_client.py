@@ -37,6 +37,15 @@ class ClientTests(unittest.TestCase):
         self.assertIs(json.loads(mutations[0][3])['draft'], True)
         self.assertIs(json.loads(mutations[1][3])['draft'], False)
 
+    def test_latest_is_read_publicly_and_promoted_only_by_explicit_command(self):
+        self.responses = [reply({'id': 1, 'tag_name': 'embedded-v0.1.3'}),
+                          reply({'login': 'sproates'}), reply({'id': 2})]
+        self.assertEqual(self.client.get_latest()['id'], 1)
+        self.assertNotIn('Authorization', self.calls[0][2])
+        self.client.promote_latest(2)
+        self.assertEqual(self.calls[-1][0:2], ('PATCH', API + '/releases/2'))
+        self.assertEqual(json.loads(self.calls[-1][3]), {'make_latest': 'true'})
+
     def test_wrong_account_is_refused_before_mutation(self):
         self.responses = [reply({'login': 'other'})]
         with self.assertRaisesRegex(GitHubError, 'sproates'):

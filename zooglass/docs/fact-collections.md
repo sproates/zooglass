@@ -1,5 +1,9 @@
 # Retained fact collections and sums
 
+Fact configuration, projection and retention semantics are shared by ordinary
+service and embedded profiles. Embedded applications submit publications through
+`publish` and retirement controls through `retireFacts`; see [embedded controls](embedded/controls.md).
+
 Use `activeFacts` when a source can correct or withdraw an earlier fact. ZooGlass
 keeps its revision state and returns the current active collection. A higher
 publication sequence alone is not a correction: each fact has a stable birth

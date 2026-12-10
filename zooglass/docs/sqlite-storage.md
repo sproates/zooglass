@@ -1,5 +1,10 @@
 # SQLite storage
 
+The storage/recovery rules apply to both service and embedded ownership. Service
+commands below use the executable JAR; embedded applications select the same
+configuration with `EmbeddedOptions.sqlite` and reopen through `EmbeddedRuntime.open`.
+The tenant-adoption section is service-only: embedded owners reject protected stores.
+
 SQLite lets ZooGlass retain views and publication identities across a service
 restart. A retried publication remains a duplicate after recovery, and delayed
 events use the restored ordering state.
@@ -24,8 +29,9 @@ file is absent. Use a local filesystem and one service instance per database.
 A second owner fails to start. Do not remove or copy the database's WAL files
 while the service is running.
 
-Memory mode remains the default. All interfaces use the configured store;
-Workbench starts isolated memory-mode sessions for its scenarios.
+Storage is explicit in the runtime JSON; the bundled example chooses memory.
+All runtime interfaces use the configured store. Workbench has separate bounded
+memory and SQLite timeline profiles; see its [capability guide](../../workbench/docs/timeline-guide.md).
 
 ## Tenant ownership
 

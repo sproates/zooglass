@@ -76,6 +76,21 @@ signing and public release-record validation keep their historical format. The
 combined signed package below preserves that Maven bundle unchanged. The coordinated publication commands below require the retained operational and
 documentation evidence before preparing the final asset index or invoking live adapters.
 
+## Service dependency security patch
+
+The service overrides Spring Boot 4.1.1's managed Tomcat version with 11.0.30,
+keeping `tomcat-embed-core`, `tomcat-embed-el` and `tomcat-embed-websocket` aligned.
+Review [Apache's security advisories](https://tomcat.apache.org/security-11.html)
+and [published versions](https://tomcat.apache.org/download-11.cgi) when updating
+Spring Boot. Retain this override until a reviewed Boot dependency update supplies
+an equal or newer appropriate Tomcat patch. Any container change requires a newly
+prepared candidate and its normal qualification before release.
+
+Tomcat belongs to the service HTTP/WebSocket container. The embedded library's
+explicit dependency inventory remains Jackson, SLF4J and SQLite; it does not package
+Tomcat. Retain the advisory review, resolved versions and artifact hashes with the
+release evidence.
+
 ## Checksums, signing and notices
 
 The signature contract is a detached OpenPGP signature over the exact canonical

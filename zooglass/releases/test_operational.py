@@ -155,6 +155,44 @@ class OperationalEvidenceTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'Incomplete'):
                     operational.verify_report(root, digest(root / 'report.json'), root, root, 'b' * 64)
 
+    def test_failed_handover_retains_only_available_allowlisted_diagnostics(self):
+        import subprocess
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            def run(arguments, log, env, timeout):
+                log.write_text('fixture command')
+                if '--case' not in arguments:
+                    return
+                source = Path(arguments[arguments.index('--output') + 1])
+                self.assertEqual(root.resolve(), source.parent.parent)
+                fixture = source / 'case-02-orderly-handover/fixture'
+                fixture.mkdir(parents=True)
+                write_json(source / 'report.json', {'status': 'failed', 'reason': 'setup failure'})
+                (fixture.parent / 'observations.jsonl').write_text('')
+                (fixture / 'private-key.pem').write_text('SECRET')
+                raise subprocess.CalledProcessError(1, arguments)
+            with patch.object(operational, 'verify', return_value={'serviceSha256': 'a' * 64}), \
+                    patch.object(operational, 'harness_identity', return_value={'haPreparation': {}}), \
+                    patch.object(operational, 'command', side_effect=run):
+                with self.assertRaises(subprocess.CalledProcessError):
+                    operational.qualify(root / 'candidate', root / 'prepared', 'b' * 64, root / 'output')
+            output = root / 'output'
+            report = json.loads((output / 'report.json').read_text())
+            self.assertEqual('failed', report['status'])
+            self.assertEqual(operational.CHECKS[:2], [item['name'] for item in report['checks']])
+            self.assertEqual('failed', json.loads((output / 'handover/report.json').read_text())['status'])
+            self.assertEqual({'report.json', 'observations.jsonl'}, {p.name for p in (output / 'handover').iterdir()})
+            self.assertFalse(any('SECRET' in p.read_text() for p in output.rglob('*') if p.is_file()))
+
+    def test_handover_diagnostics_do_not_follow_symlinks(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary); source = root / 'source'; source.mkdir()
+            secret = root / 'private-key'; secret.write_text('SECRET')
+            (source / 'report.json').symlink_to(secret)
+            with self.assertRaisesRegex(ValueError, 'Unsafe'):
+                operational.retain_handover(source, root / 'retained')
+            self.assertFalse((root / 'retained').exists())
+
     def test_failure_messages_do_not_embed_exception_secrets(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

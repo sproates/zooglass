@@ -78,14 +78,22 @@ def validate_handover(directory, service_sha, identity):
     return report
 
 
-def retain_handover(source, output, service_sha, identity):
-    # Copy only the runner's documented publication allowlist. Validate the copy
-    # before it can support a passed operational report; never copy fixture trees.
-    output.mkdir()
-    shutil.copyfile(source / 'report.json', output / 'report.json')
-    shutil.copyfile(source / 'case-02-orderly-handover/observations.jsonl', output / 'observations.jsonl')
-    shutil.copyfile(source / 'case-02-orderly-handover/fixture/cleanup-verified.txt', output / 'cleanup-verified.txt')
-    validate_handover(output, service_sha, identity)
+def retain_handover(source, output):
+    # Preserve available diagnostics even on setup/cleanup failure, but never copy
+    # a fixture tree or follow a symlink into private credential material.
+    files = {'report.json': 'report.json',
+             'case-02-orderly-handover/observations.jsonl': 'observations.jsonl',
+             'case-02-orderly-handover/fixture/cleanup-verified.txt': 'cleanup-verified.txt'}
+    for relative, name in files.items():
+        path = source / relative
+        if any(parent.is_symlink() for parent in (path, *path.parents) if parent == source or source in parent.parents):
+            raise ValueError('Unsafe handover evidence path')
+        if not path.exists():
+            continue
+        if not path.is_file() or path.stat().st_size > 16 * 1024 * 1024:
+            raise ValueError('Invalid or oversized handover evidence')
+        output.mkdir(exist_ok=True)
+        shutil.copyfile(path, output / name)
 
 
 def qualify(candidate, prepared, prepared_pin, output):
@@ -114,11 +122,16 @@ def qualify(candidate, prepared, prepared_pin, output):
                  '--service-sha256', bound['serviceSha256']], logs / (phase + '.log'), env, 420)
         report['checks'].append({'name': phase, 'status': 'passed'})
         phase = CHECKS[2]
-        with tempfile.TemporaryDirectory(prefix='zg-release-ha-') as temporary:
+        # Use an owned sibling on the caller's workspace volume: macOS private
+        # temp paths are not necessarily shared with the Docker Desktop daemon.
+        with tempfile.TemporaryDirectory(prefix='zg-release-ha-', dir=output.parent) as temporary:
             private = Path(temporary) / 'handover'
-            command(['node', str(WORKBENCH / 'dist/ha-cases/run.js'), '--case', '2',
-                     '--output', str(private)], logs / (phase + '.log'), env, 240)
-            retain_handover(private, output / 'handover', bound['serviceSha256'], harness['haPreparation'])
+            try:
+                command(['node', str(WORKBENCH / 'dist/ha-cases/run.js'), '--case', '2',
+                         '--output', str(private)], logs / (phase + '.log'), env, 240)
+            finally:
+                retain_handover(private, output / 'handover')
+            validate_handover(output / 'handover', bound['serviceSha256'], harness['haPreparation'])
         report['checks'].append({'name': phase, 'status': 'passed'})
         phase = 'input-recheck'
         if verify(prepared, prepared_pin, candidate) != bound or harness_identity() != harness:

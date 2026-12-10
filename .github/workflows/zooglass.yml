@@ -34,6 +34,7 @@ jobs:
           python3 releases/test_signed_package.py
           python3 releases/test_coordination.py
           python3 releases/test_operational.py
+          python3 releases/test_operational_java.py
           python3 scripts/test-postgresql-artifact.py
       - name: Prepare unsigned coordinated candidates from two clean builds
         run: python3 releases/prepare_candidate.py --version 0.1.4 --output embedded/target/release-candidate --seed "$GITHUB_WORKSPACE/.ci-maven/repository"

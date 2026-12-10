@@ -3,6 +3,7 @@ import argparse
 import json
 import os
 import re
+import shutil
 from pathlib import Path
 import subprocess
 from zipfile import ZipFile
@@ -78,6 +79,17 @@ def require_images(identity):
             raise ValueError('Required fixture image is not prepared; pull pinned images explicitly before qualification') from None
 
 
+def selected_java_identity():
+    # Match both host service launchers: JAVA_HOME wins over PATH. Record the
+    # actual selection rather than attributing another installed JDK's version.
+    home = os.environ.get('JAVA_HOME')
+    executable = str(Path(home) / 'bin/java') if home else shutil.which('java')
+    if not executable or not Path(executable).is_absolute():
+        raise ValueError('Host Java must resolve to an absolute executable')
+    return {'executable': str(Path(executable).resolve()),
+            'version': subprocess.check_output([executable, '--version'], text=True, timeout=10).strip()}
+
+
 def harness_identity():
     # Include sources for all imported helpers, the compiled HA tree, installed
     # runtime dependencies and the release check implementation itself.
@@ -103,7 +115,7 @@ def harness_identity():
     identity = json.loads((WORKBENCH / 'dist/ha-prepared.json').read_text())
     return {'files': hashes, 'haPreparation': identity,
             'node': subprocess.check_output(['node', '--version'], text=True, timeout=10).strip(),
-            'java': subprocess.check_output(['java', '--version'], text=True, timeout=10).strip()}
+            'java': selected_java_identity()}
 
 
 if __name__ == '__main__':

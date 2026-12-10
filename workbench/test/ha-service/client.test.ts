@@ -1,3 +1,4 @@
+import { javaServiceEnvironment } from "../../src/service/java-environment.js";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -92,7 +93,7 @@ test(
     const child = spawn(java, [`-DPORTFILE=${portFile}`, "-jar", jar], {
       stdio: ["ignore", log.fd, log.fd],
       env: {
-        ...process.env,
+        ...javaServiceEnvironment(),
         SPRING_APPLICATION_JSON: JSON.stringify({
           "server.address": "127.0.0.1",
           "server.port": 0,

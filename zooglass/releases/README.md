@@ -76,6 +76,21 @@ signing and public release-record validation keep their historical format. The
 combined signed package below preserves that Maven bundle unchanged. The coordinated publication commands below require the retained operational and
 documentation evidence before preparing the final asset index or invoking live adapters.
 
+## Service dependency security patch
+
+The service overrides Spring Boot 4.1.1's managed Tomcat version with 11.0.30,
+keeping `tomcat-embed-core`, `tomcat-embed-el` and `tomcat-embed-websocket` aligned.
+Review [Apache's security advisories](https://tomcat.apache.org/security-11.html)
+and [published versions](https://tomcat.apache.org/download-11.cgi) when updating
+Spring Boot. Retain this override until a reviewed Boot dependency update supplies
+an equal or newer appropriate Tomcat patch. Any container change requires a newly
+prepared candidate and its normal qualification before release.
+
+Tomcat belongs to the service HTTP/WebSocket container. The embedded library's
+explicit dependency inventory remains Jackson, SLF4J and SQLite; it does not package
+Tomcat. Retain the advisory review, resolved versions and artifact hashes with the
+release evidence.
+
 ## Checksums, signing and notices
 
 The signature contract is a detached OpenPGP signature over the exact canonical
@@ -369,6 +384,13 @@ when combined for admission. Public consumers, versioned documentation and
 publication remain separate gates; `releaseReady` remains false.
 
 ## Admit a coordinated candidate for private staging
+
+For one combined admission, finish client, browser, adapter and candidate-bound
+fault-agent preparation first, then run `prepare:ha` last. Run the operational,
+example and HA checks against that unchanged harness. Preparing the agent or
+recompiling the harness between checks changes its identity and prevents joining
+the retained reports; separate CI jobs are corroboration, not interchangeable local
+admission evidence.
 
 `admission.py` joins the signed package, operational checks, browser/adapter
 examples, fourteen HA cases and the documentation preview. All reports must refer

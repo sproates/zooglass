@@ -5,9 +5,9 @@ walkthrough an order, its payment and two couriers contribute to one order summa
 The configuration decides when that summary becomes visible and which courier to
 trust. Your application sends publications and reads the resulting view.
 
-These instructions describe the 0.1.4 service distribution. During the documentation
-preview, use the prepared candidate archive; the public download will accompany
-the release. You need Java 25, Node 26 for the example client, and `curl`. The service
+These instructions describe the 0.1.4 service distribution. Use that version's
+published archive; when reviewing an unpublished candidate, use its prepared
+archive. You need Java 25, Node 26 for the example client, and `curl`. The service
 itself needs only Java. Commands below use a POSIX shell; PowerShell alternatives
 are noted where paths differ.
 
@@ -42,10 +42,10 @@ source's sequence namespace; keep it stable when retrying a publication.
 
 The `order-summary` view has three fields:
 
-| Field | Input | Behaviour |
-| --- | --- | --- |
-| `order` | `orders`, event type `updated` | Keep the highest publication sequence. |
-| `payment` | `payments`, event type `updated` | Map `payment-9` to `order-42`, then keep the highest sequence. |
+| Field      | Input                              | Behaviour                                                                |
+| ---------- | ---------------------------------- | ------------------------------------------------------------------------ |
+| `order`    | `orders`, event type `updated`     | Keep the highest publication sequence.                                   |
+| `payment`  | `payments`, event type `updated`   | Map `payment-9` to `order-42`, then keep the highest sequence.           |
 | `delivery` | Both couriers, event type `status` | Prefer the primary courier; compare sequence numbers within each source. |
 
 The view requires contributions to both `order` and `payment` before exposing data.
@@ -114,9 +114,9 @@ Its `data` contains:
 
 ```json
 {
-  "order": {"state": "placed"},
-  "payment": {"state": "paid"},
-  "delivery": {"state": "delivered"}
+  "order": { "state": "placed" },
+  "payment": { "state": "paid" },
+  "delivery": { "state": "delivered" }
 }
 ```
 

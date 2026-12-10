@@ -22,6 +22,8 @@
         <zooglass.sourceCommit>development</zooglass.sourceCommit>
         <java.version>25</java.version>
         <jackson-bom.version>3.1.7</jackson-bom.version>
+        <!-- Keep the embedded servlet container on the reviewed security patch. -->
+        <tomcat.version>11.0.30</tomcat.version>
     </properties>
 
     <dependencies>

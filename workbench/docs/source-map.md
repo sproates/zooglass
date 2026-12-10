@@ -1258,6 +1258,8 @@ flowchart LR
 flowchart LR
   session["service/zooglass-session.ts"] -->|generate from scenario views and sources| generated["service/runtime-configuration.ts"]
   session -->|preserve protected startup settings| protected["service/protected-session.ts"]
+  session -->|exclude harness-only agent selector from Java| environment["service/java-environment.ts"]
+  client["test/ha-service/client.test.ts"] -->|use the same Java environment boundary| environment
   session -.->|accept complete typed configuration| contract["service/runtime-contract.ts"]
   parity["scripts/fleet-service-parity.ts<br/>scripts/order-service-parity.ts<br/>scripts/sports-service-parity.ts"] -->|use a session with exact file bytes and caller-owned database| session
 ```
@@ -1268,6 +1270,10 @@ without reserializing them. Session-owned temporary SQLite state is cleaned with
 session; an explicitly supplied database remains caller-owned on close or startup
 failure. Live demos and parity runners share process ownership without sharing
 configuration serialization policy.
+
+The Java environment boundary removes only the harness's fault-agent directory
+selector. The Node parent retains it for preparation verification; genuine HA
+settings remain unchanged for the service's deployment-profile validation.
 
 ## Static conversion and projected assertions
 

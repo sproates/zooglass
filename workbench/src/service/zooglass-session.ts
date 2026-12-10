@@ -1,3 +1,4 @@
+import { javaServiceEnvironment } from "./java-environment.js";
 import { spawn, execFile, type ChildProcess } from "node:child_process";
 import { access, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { join, isAbsolute } from "node:path";
@@ -292,7 +293,7 @@ export async function startZooGlassSession(
       shell: false,
       detached: process.platform !== "win32",
       env: {
-        ...process.env,
+        ...javaServiceEnvironment(),
         ...(protectedAccess
           ? {
               SPRING_APPLICATION_JSON: JSON.stringify(

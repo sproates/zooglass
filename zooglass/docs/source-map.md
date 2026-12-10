@@ -1040,6 +1040,8 @@ no build, upload or promotion runs implicitly.
 flowchart TB
   publish["publish.py"] -->|verify signed bundle| bundle["release_bundle.py"]
   bundle -->|qualify unsigned bytes| release["release.py / compatibility.py"]
+  release -->|stage current version and verify rendered coordinates| javadoc["release_javadoc.py"]
+  javadoc -->|two explicit release slots; historical versions unchanged| package["../src/main/java/io/zooglass/embedded/package-info.java"]
   publish -->|explicit manual mutations| central["central.py"]
   publish -->|require pinned staged report| verify["remote_consumer.py"]
   verify -->|run retained consumers offline| consumers["verify.py"]

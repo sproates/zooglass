@@ -9,6 +9,7 @@ import subprocess
 import tempfile
 from zipfile import ZipFile
 from archives import write_archive
+from release_javadoc import PACKAGE_PAGE, package_source, verify_package
 
 import artifact
 from artifact import ROOT, EXTERNAL, approved_entries, check_archive
@@ -66,11 +67,18 @@ def read_provenance(path):
     return value
 
 
-def javadoc_entries(proof):
+def javadoc_entries(proof, version):
     with tempfile.TemporaryDirectory() as temporary:
         destination = Path(temporary) / "api"
         source = ROOT.parent / "src/main/java/io/zooglass/embedded"
-        files = sorted(source.glob("*.java"))
+        staged = Path(temporary) / "source"
+        staged.mkdir()
+        for path in sorted(source.glob("*.java")):
+            text = path.read_text(encoding="utf-8")
+            if path.name == "package-info.java":
+                text = package_source(text, version)
+            (staged / path.name).write_text(text, encoding="utf-8")
+        files = sorted(staged.glob("*.java"))
         subprocess.run(["javadoc", "-quiet", "-notimestamp", "-Xdoclint:all,-missing", "-Werror",
                         "-encoding", "UTF-8", "-charset", "UTF-8", "-docencoding", "UTF-8",
                         "-d", str(destination), "-classpath", str(proof / "lib" / "*"),
@@ -82,6 +90,7 @@ def javadoc_entries(proof):
         for data in entries.values():
             if str(REPOSITORY).encode() in data or temporary.encode() in data:
                 raise ValueError("Javadoc contains an absolute build path")
+        verify_package(entries[PACKAGE_PAGE], version)
         entries["META-INF/LICENSE"] = (REPOSITORY / "LICENSE").read_bytes()
         return entries
 
@@ -106,7 +115,7 @@ def assemble(proof, output, provenance_path, version):
     shutil.copyfile(proof / artifact_name(version), payload / artifact_name(version))
     (payload / f"{NAME}-{version}.pom").write_bytes(render_pom(version))
     write_archive(payload / artifact_name(version, "sources"), source_entries())
-    write_archive(payload / artifact_name(version, "javadoc"), javadoc_entries(proof))
+    write_archive(payload / artifact_name(version, "javadoc"), javadoc_entries(proof, version))
     shutil.copytree(proof, output / "proof")
     manifest = {"format": 1, "coordinates": {"groupId": GROUP, "artifactId": NAME, "version": version},
                 "source": provenance["source"], "tools": provenance["tools"], "inputs": provenance["inputs"],
@@ -151,6 +160,9 @@ def verify_candidate(directory):
         names = docs.namelist()
         if len(names) != len(set(names)) or "index.html" not in names or "io/zooglass/embedded/EmbeddedRuntime.html" not in names:
             raise ValueError("Invalid API Javadoc inventory")
+        if PACKAGE_PAGE not in names:
+            raise ValueError("Missing API package documentation")
+        verify_package(docs.read(PACKAGE_PAGE), version)
         for name in names:
             if name.startswith("/") or ".." in Path(name).parts or "\\" in name:
                 raise ValueError("Unsafe Javadoc path")

@@ -24,12 +24,12 @@
  *
  * <h2>Get the library</h2>
  * <p>Use JDK 25 and the ordinary classpath.
- * The Maven coordinates for this 0.1.3 version are:</p>
- * <pre>{@code
+ * The Maven coordinates for this <span id="release-version">@ZOOGLASS_RELEASE_VERSION@</span> version are:</p>
+ * <pre id="release-dependency">{@code
  * <dependency>
  *   <groupId>io.zooglass</groupId>
  *   <artifactId>zooglass-embedded</artifactId>
- *   <version>0.1.3</version>
+ *   <version>@ZOOGLASS_RELEASE_VERSION@</version>
  * </dependency>
  * }</pre>
  * <p>Maven resolves the JSON, logging and SQLite driver dependencies. Contributors working

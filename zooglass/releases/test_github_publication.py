@@ -106,6 +106,52 @@ class PublicationTests(unittest.TestCase):
         self.assertEqual(self.client.calls, calls)
         self.assertGreater(self.client.downloads, len(self.files))
 
+    def test_new_draft_can_take_several_reads_to_appear(self):
+        find = self.client.find_release
+        reads = 0
+        def delayed(tag):
+            nonlocal reads
+            reads += 1
+            return None if reads <= 3 else find(tag)
+        with patch.object(self.client, 'find_release', side_effect=delayed), patch('time.sleep') as sleep:
+            self.assertEqual(self.publication().prepare_draft()['releaseId'], 42)
+        self.assertEqual(sleep.call_count, 2)
+        self.assertEqual(self.client.calls.count('draft'), 1)
+
+    def test_unobserved_successful_draft_stops_at_bound_and_preserves_intent(self):
+        with patch.object(self.client, 'find_release', return_value=None) as find, patch('time.sleep') as sleep:
+            with self.assertRaisesRegex(ValueError, 'not visible'):
+                self.publication().prepare_draft()
+            self.assertEqual(find.call_count, 6)  # Initial lookup, then five observations.
+            self.assertEqual(sleep.call_count, 4)
+            with self.assertRaisesRegex(ValueError, 'Ambiguous'):
+                self.publication().prepare_draft()
+        self.assertEqual(self.client.calls.count('draft'), 1)
+        self.assertTrue((self.journal / 'draft.intent.json').exists())
+        self.assertFalse((self.journal / 'draft.result.json').exists())
+        self.assertEqual(self.publication().prepare_draft()['releaseId'], 42)
+        self.assertEqual(self.client.calls.count('draft'), 1)
+
+    def test_new_draft_conflicting_metadata_is_not_polled_away(self):
+        wrong = {'id': 42, 'tag_name': 'v0.1.4', 'name': 'Wrong title',
+                 'body': 'wrong notes', 'draft': True, 'prerelease': False}
+        with patch.object(self.client, 'find_release', side_effect=[None, wrong]) as find, patch('time.sleep') as sleep:
+            with self.assertRaisesRegex(ValueError, 'metadata'):
+                self.publication().prepare_draft()
+        self.assertEqual(find.call_count, 2)
+        sleep.assert_not_called()
+        self.assertEqual(self.client.calls.count('draft'), 1)
+        self.assertFalse((self.journal / 'draft.result.json').exists())
+
+    def test_draft_observation_error_does_not_retry_or_repeat_mutation(self):
+        with patch.object(self.client, 'find_release', side_effect=[None, TimeoutError('read failed')]) as find, patch('time.sleep') as sleep:
+            with self.assertRaisesRegex(TimeoutError, 'read failed'):
+                self.publication().prepare_draft()
+        self.assertEqual(find.call_count, 2)
+        sleep.assert_not_called()
+        self.assertEqual(self.client.calls.count('draft'), 1)
+        self.assertFalse((self.journal / 'draft.result.json').exists())
+
     def test_local_hash_inventory_name_and_size_are_checked_before_network(self):
         (self.assets / 'service.zip').write_bytes(b'changed')
         with self.assertRaisesRegex(ValueError, 'bytes differ'): self.publication()

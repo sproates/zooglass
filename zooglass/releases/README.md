@@ -531,6 +531,15 @@ assets stop the operation. Every mutation has a durable intent. If a response is
 a repeated command may reconcile an observable matching result; it never repeats an
 ambiguous mutation whose result remains absent. Do not delete journals or replace
 assets to force a retry. Investigate incomplete uploads and conflicting observations.
+After a successful draft-creation response or GitHub Latest promotion, the tool
+allows up to five observations, one second apart, for the write to become visible.
+Only the known stale state permits another read: an absent new draft or the exact
+previous Latest pointer. Each observation retains the client's request and pagination
+bounds; this is an attempt limit, not a five-second overall deadline. Conflicting
+metadata, unexpected pointers and read errors stop immediately. Exhausting the bound
+retains the intent for inspection and same-journal reconciliation; it never repeats
+the write. A lost mutation response still requires the existing ambiguity handling.
+
 `verify-draft` accepts the same asset and journal arguments without the approval
 argument and freshly verifies all draft bytes and identities.
 
@@ -578,6 +587,11 @@ after six checks: Orders, Sales, SQLite Sales restart, invalid configuration,
 occupied port and unusable storage. The checks run the extracted downloaded service,
 not a development JAR. A failed check leaves a failed report and available diagnostics;
 it does not establish public service qualification.
+The standalone verification child excludes `ZOOGLASS_HA_FAULT_AGENT_DIRECTORY`.
+The parent retains that selector for candidate admission and HA evidence checks;
+release-JAR selection and its SHA-256 pin are preserved. Publisher credentials
+remain excluded from the child. No manual environment changes are needed between
+admission and public service verification.
 
 ## Documentation activation and closeout
 

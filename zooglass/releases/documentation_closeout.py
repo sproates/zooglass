@@ -5,7 +5,7 @@ from hashlib import sha256
 from pathlib import Path
 
 from admission import decode, pinned, require
-from github_client import GitHubClient
+from github_client import GitHubClient, observe_after_write
 from github_publication import GitHubPublication, durable_directory, read_json, write_new
 from pages_evidence import verify_deployment
 from release_assets import encoded
@@ -118,7 +118,9 @@ def promote_github(activation, activation_pin, numbered, latest, approval, appro
             require(not present, 'Ambiguous latest mutation; inspect before retrying')
             write_new(marker, intent)
             client.promote_latest(target['id'])
-            require(latest_identity(client) == target, 'GitHub latest outcome is not confirmed')
+            observed = observe_after_write(lambda: latest_identity(client),
+                                           lambda identity: identity == intent['previous'], 'GitHub latest promotion')
+            require(observed == target, 'GitHub latest outcome is not confirmed')
         require(sha256(fetch('site-deployment.json')).hexdigest() == latest.site_pin,
                 'Website latest changed during GitHub promotion')
         result = {'format': 1, 'status': 'latest-promoted', 'releaseReady': False,

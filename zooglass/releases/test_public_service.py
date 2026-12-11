@@ -109,6 +109,32 @@ class PublicServiceTests(unittest.TestCase):
 
 
 class SmokeBoundaryTests(unittest.TestCase):
+    def test_ha_selector_is_removed_only_from_standalone_child_on_success_and_failure(self):
+        admitted = SimpleNamespace(package_sha256='a' * 64, keyring=Path('/fixture/public.asc'),
+                                   fingerprint='B' * 40)
+        checks = [{'name': name, 'status': 'passed'} for name in CHECKS]
+        for selector in (None, '/fixture/ha-agent'):
+            for failed in (False, True):
+                with self.subTest(selector=selector, failed=failed), patch.dict(os.environ, {}, clear=True):
+                    os.environ['ZOOGLASS_RELEASE_JAR'] = '/fixture/service.jar'
+                    os.environ['ZOOGLASS_RELEASE_JAR_SHA256'] = 'c' * 64
+                    if selector is not None:
+                        os.environ['ZOOGLASS_HA_FAULT_AGENT_DIRECTORY'] = selector
+                    before = dict(os.environ)
+                    with patch.object(public.subprocess, 'run',
+                            return_value=subprocess.CompletedProcess([], 0, json.dumps(checks))) as run:
+                        if failed:
+                            run.side_effect = subprocess.CalledProcessError(1, ['fixture-worker'])
+                            with self.assertRaises(subprocess.CalledProcessError):
+                                public.smoke(Path('/fixture/package'), admitted, Path('/fixture/logs'))
+                        else:
+                            self.assertEqual(public.smoke(Path('/fixture/package'), admitted, Path('/fixture/logs')), checks)
+                        child = run.call_args.kwargs['env']
+                        self.assertNotIn('ZOOGLASS_HA_FAULT_AGENT_DIRECTORY', child)
+                        self.assertEqual(child['ZOOGLASS_RELEASE_JAR'], '/fixture/service.jar')
+                        self.assertEqual(child['ZOOGLASS_RELEASE_JAR_SHA256'], 'c' * 64)
+                        self.assertEqual(dict(os.environ), before)
+
     def test_exact_package_and_complete_checks_cross_credential_free_boundary(self):
         admitted = SimpleNamespace(package_sha256='a' * 64, keyring=Path('/fixture/public.asc'),
                                    fingerprint='B' * 40)

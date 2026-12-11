@@ -57,6 +57,56 @@ class CloseoutTests(unittest.TestCase):
         self.assertEqual(calls, ['website', 'github', 'website'])
         self.client.promote_latest.assert_called_once_with(2)
 
+    def test_latest_allows_previous_pointer_until_successful_write_is_visible(self):
+        previous = {'id': 1, 'tag_name': 'embedded-v0.1.3', 'draft': False, 'prerelease': False}
+        target = dict(previous, id=2, tag_name='v0.1.4')
+        self.client.get_latest.side_effect = [previous, previous, previous, target]
+        with patch('time.sleep') as sleep:
+            self.assertEqual(self.execute()['status'], 'latest-promoted')
+        self.assertEqual(sleep.call_count, 2)
+        self.client.promote_latest.assert_called_once_with(2)
+
+    def test_latest_visibility_timeout_keeps_intent_and_never_repeats_write(self):
+        previous = {'id': 1, 'tag_name': 'embedded-v0.1.3', 'draft': False, 'prerelease': False}
+        self.client.get_latest.side_effect = None
+        self.client.get_latest.return_value = previous
+        with patch('time.sleep') as sleep:
+            with self.assertRaisesRegex(ValueError, 'not visible'):
+                self.execute()
+            self.assertEqual(self.client.get_latest.call_count, 6)
+            self.assertEqual(sleep.call_count, 4)
+            with self.assertRaisesRegex(ValueError, 'Ambiguous'):
+                self.execute()
+        self.client.promote_latest.assert_called_once_with(2)
+        self.assertTrue((self.journal / 'github-latest.intent.json').exists())
+        self.assertFalse((self.journal / 'github-latest.result.json').exists())
+        self.client.get_latest.return_value = dict(previous, id=2, tag_name='v0.1.4')
+        self.assertEqual(self.execute()['status'], 'latest-promoted')
+        self.client.promote_latest.assert_called_once_with(2)
+
+    def test_latest_conflict_after_write_is_not_polled_away(self):
+        previous = {'id': 1, 'tag_name': 'embedded-v0.1.3', 'draft': False, 'prerelease': False}
+        self.client.get_latest.side_effect = [previous, dict(previous, id=9, tag_name='v0.1.5')]
+        with patch('time.sleep') as sleep, self.assertRaisesRegex(ValueError, 'outcome is not confirmed'):
+            self.execute()
+        sleep.assert_not_called()
+        self.assertEqual(self.client.get_latest.call_count, 2)
+        self.client.promote_latest.assert_called_once_with(2)
+        self.assertFalse((self.journal / 'github-latest.result.json').exists())
+
+    def test_invalid_or_failed_latest_observation_stops_without_retry(self):
+        previous = {'id': 1, 'tag_name': 'embedded-v0.1.3', 'draft': False, 'prerelease': False}
+        for name, outcome, error in (('invalid', {}, ValueError), ('transport', TimeoutError('read failed'), TimeoutError)):
+            with self.subTest(name=name):
+                self.journal = self.root / 'journals' / name
+                self.client.get_latest.side_effect = [previous, outcome]
+                self.client.promote_latest.reset_mock()
+                with patch('time.sleep') as sleep, self.assertRaises(error):
+                    self.execute()
+                sleep.assert_not_called()
+                self.client.promote_latest.assert_called_once_with(2)
+                self.assertFalse((self.journal / 'github-latest.result.json').exists())
+
     def test_failed_website_or_hosting_qualification_prevents_any_latest_mutation(self):
         self.latest.verify.side_effect = ValueError('public files differ')
         with self.assertRaisesRegex(ValueError, 'public files'):

@@ -28,10 +28,13 @@ print(json.dumps(checks))
 
 
 def smoke(package, admitted, logs):
+    environment = verification_environment()
+    # Candidate admission needs the HA agent; standalone downloaded services do not.
+    environment.pop('ZOOGLASS_HA_FAULT_AGENT_DIRECTORY', None)
     result = subprocess.run([sys.executable, '-I', '-c', SMOKE, str(Path(__file__).parent),
                              str(package), admitted.package_sha256, str(admitted.keyring),
                              admitted.fingerprint, str(logs)], check=True, capture_output=True,
-                            text=True, timeout=600, env=verification_environment())
+                            text=True, timeout=600, env=environment)
     checks = decode(result.stdout)
     require(checks == [{'name': name, 'status': 'passed'} for name in CHECKS], 'Incomplete public service checks')
     return checks

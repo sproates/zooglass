@@ -4,6 +4,7 @@ import json
 import math
 import os
 import re
+import time
 from urllib.parse import quote, urlencode, urlsplit
 
 REPOSITORY = 'sproates/zooglass'
@@ -21,6 +22,22 @@ class GitHubError(ValueError):
 def require(condition, message):
     if not condition:
         raise GitHubError(message)
+
+
+def observe_after_write(read, pending, description):
+    """Allow five reads for an acknowledged write to become visible.
+
+    Only the caller's known stale state permits another read. Conflicts return
+    immediately for normal validation; transport errors propagate. This never
+    repeats a write or reconciles an ambiguous write response.
+    """
+    for attempt in range(5):
+        observed = read()
+        if not pending(observed):
+            return observed
+        if attempt < 4:
+            time.sleep(1)
+    raise GitHubError(description + ' not visible after five observations; retain journal and inspect before resuming')
 
 
 def asset_name(value):

@@ -13,7 +13,7 @@ import stat
 
 from candidate import common_version
 from compatibility_manifest import check_pin, digest
-from github_client import GitHubClient, REPOSITORY, MAX_ASSET, asset_name, object_id
+from github_client import GitHubClient, REPOSITORY, MAX_ASSET, asset_name, object_id, observe_after_write
 
 def require(condition, message):
     if not condition:
@@ -193,7 +193,8 @@ class GitHubPublication:
             require(not (self.journal / 'draft.result.json').exists(), 'Previously observed draft disappeared')
             self._intent('draft', expected)
             self.client.create_draft(self.tag, self.manifest['sourceCommit'], self.title, self.body)
-            release = self.client.find_release(self.tag)
+            release = observe_after_write(lambda: self.client.find_release(self.tag),
+                                          lambda value: value is None, 'New GitHub draft')
         release_id = self._release(release, True)
         self._record('draft.result', {'releaseId': release_id, **expected})
         return release_id

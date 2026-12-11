@@ -1084,6 +1084,12 @@ flowchart TD
   public -->|six extracted service checks without builds| checks["releases/service_checks.py"]
 ```
 
+`github_client.py` also owns bounded read-after-write observation, shared by draft
+creation and documentation Latest promotion. It observes only known stale states
+and never retries mutations. `public_service.py` gives its standalone check child
+a copied environment without publisher credentials or the HA-only fault-agent
+selector; the parent admission environment and release-JAR pins remain intact.
+
 Public service evidence keeps `releaseReady: false`. Numbered documentation
 activation/public verification, website-latest then GitHub-latest promotion and
 closeout remain separate gates. The documentation ZIP's original candidate/preview

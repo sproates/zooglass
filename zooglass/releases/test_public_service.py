@@ -31,9 +31,22 @@ class PublicServiceTests(unittest.TestCase):
         self.github.download_public_asset.side_effect = lambda tag, name: (self.output / name).read_bytes()
         self.smoke = self.enterContext(patch.object(public, 'smoke', return_value=[{'name': n, 'status': 'passed'} for n in CHECKS]))
 
-    def verify(self):
+    def verify(self, **options):
         return public.verify_public_service(self.admitted, self.handoff, self.output, self.assets_pin,
-                                            self.evidence, github=self.github)
+                                            self.evidence, github=self.github, **options)
+
+    def test_explicit_editorial_body_is_checked_before_and_after_smoke(self):
+        from release_page import PublishedBody
+        manifest = json.loads((self.output / 'manifest.json').read_text())
+        body = PublishedBody('f' * 64, 7, 'v0.1.4', 'a' * 40, self.assets_pin,
+                             manifest['releaseNotesSha256'], 'Reviewed guidance')
+        self.github.get_public_release.return_value['body'] = body.text
+        self.assertEqual(self.verify(body=body)['status'], 'passed')
+        self.evidence = self.root / 'changed-page-evidence'
+        original = deepcopy(self.github.get_public_release.return_value)
+        self.github.get_public_release.side_effect = [original, original | {'body': 'Unexpected edit'}]
+        with self.assertRaisesRegex(ValueError, 'identity differs'): self.verify(body=body)
+        self.assertEqual(json.loads((self.evidence / 'report.json').read_text())['status'], 'failed')
 
     def test_verified_public_bytes_are_extracted_before_service_execution(self):
         report = self.verify()

@@ -8,6 +8,7 @@ from admission import decode, require, verification_environment
 from compatibility_manifest import inventory
 from notices import checked_entries
 from qualification import CHECKS
+from release_page import expected_body
 from release_assets import encoded, pin, verify_assets
 
 SMOKE = '''
@@ -40,14 +41,15 @@ def smoke(package, admitted, logs):
     return checks
 
 
-def public_identity(github, manifest, notes):
+def public_identity(github, manifest, notes, *, assets_pin=None, body=None):
     tag = 'v' + manifest['version']
     release = github.get_public_release(tag)
     require(isinstance(release, dict) and release.get('draft') is False
             and release.get('prerelease') is False and release.get('tag_name') == tag
             and type(release.get('id')) is int and 0 < release['id'] < 2**63
             and release.get('name') == 'ZooGlass ' + manifest['version']
-            and release.get('body') == notes, 'Public GitHub release identity differs')
+            and release.get('body') == expected_body(release, notes, manifest, assets_pin, body),
+            'Public GitHub release identity differs')
     require(github.get_public_tag(tag) == manifest['sourceCommit'], 'Public release tag source differs')
     rows = github.list_public_assets(release['id'])
     require(isinstance(rows, list) and len(rows) == len(manifest['files']),
@@ -66,7 +68,7 @@ def public_identity(github, manifest, notes):
     return {'releaseId': release['id'], 'assets': observed}
 
 
-def verify_public_service(admitted, handoff, assets, assets_sha256, output, *, github=None):
+def verify_public_service(admitted, handoff, assets, assets_sha256, output, *, github=None, body=None):
     if github is None:
         from github_client import GitHubClient
         github = GitHubClient()
@@ -87,7 +89,7 @@ def verify_public_service(admitted, handoff, assets, assets_sha256, output, *, g
                           'website-latest', 'github-latest', 'closeout']}
     phase = 'public-identity'
     try:
-        identity = public_identity(github, manifest, notes)
+        identity = public_identity(github, manifest, notes, assets_pin=assets_sha256, body=body)
         report.update(identity)
         downloads = output / 'downloads'
         downloads.mkdir()
@@ -104,7 +106,7 @@ def verify_public_service(admitted, handoff, assets, assets_sha256, output, *, g
             archive.extractall(package)
         report['checks'] = smoke(package, admitted, output / 'logs')
         phase = 'final-public-identity'
-        require(public_identity(github, manifest, notes) == identity, 'Public release changed during verification')
+        require(public_identity(github, manifest, notes, assets_pin=assets_sha256, body=body) == identity, 'Public release changed during verification')
         verify_assets(admitted, handoff, assets, assets_sha256)
         report['status'] = 'passed'
     except Exception as error:

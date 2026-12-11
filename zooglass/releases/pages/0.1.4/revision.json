@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "purpose": "release-page-editorial-revision",
+  "repository": "sproates/zooglass",
+  "releaseId": 477414043,
+  "tag": "v0.1.4",
+  "sourceCommit": "269add5790936fb581f28a21723a5cbb4c82d2a3",
+  "assetsManifestSha256": "6a643b30ac4e6babd55232f9f149abd9fcbee30f4f91be0da0b7b73744ca2717",
+  "originalNotesSha256": "5a53bbc42075f4b10881db152fec6b45449a178da12ed1ecfcdd17440df4b659",
+  "previousBody": {
+    "path": "original.md",
+    "sha256": "5a53bbc42075f4b10881db152fec6b45449a178da12ed1ecfcdd17440df4b659"
+  },
+  "body": {
+    "path": "body.md",
+    "sha256": "59fe622fa440a0b6ff945922a2726f3bfe539d75d8d2fde690c6a216a506d73e"
+  }
+}

@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import documentation_publication as cli
 
@@ -23,6 +23,27 @@ class Requests(unittest.TestCase):
         request = self.base / 'request.json'
         request.write_bytes(raw)
         return cli.execute(command, request, hashlib.sha256(raw).hexdigest(), approval)
+
+    def test_explicit_revision_is_forwarded_and_rechecked(self):
+        body = {'activation': self.ref, 'numbered': self.deployment, 'latest': self.deployment,
+                'approval': self.ref, 'assets': self.ref, 'journal': 'journal',
+                'hostingReport': self.ref, 'pageRevision': self.ref}
+        revision = Mock()
+        with patch.object(cli, 'load_revision', return_value=revision), patch.object(cli, 'complete', return_value='done') as run:
+            self.assertEqual(self.run_request('closeout', body), 'done')
+            self.assertEqual(run.call_args.kwargs, {'body': revision.current})
+            revision.recheck.assert_called_once_with()
+            revision.separate_outputs.assert_called_once_with(self.base / 'journal')
+            revision.recheck.side_effect = ValueError('changed revision')
+            with self.assertRaisesRegex(ValueError, 'changed revision'):
+                self.run_request('closeout', body)
+
+    def test_unused_revision_is_rejected(self):
+        with patch.object(cli, 'verify_public_site') as run:
+            with self.assertRaisesRegex(ValueError, 'not used'):
+                self.run_request('verify-numbered', {'activation': self.ref, 'site': self.ref,
+                    'output': 'report', 'pageRevision': self.ref})
+            run.assert_not_called()
 
     def test_public_verification_paths_and_stage(self):
         with patch.object(cli, 'verify_public_site', return_value='verified') as run:

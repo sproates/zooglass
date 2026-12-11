@@ -9,6 +9,7 @@ from activation import prepare_activation
 from documentation_closeout import DeploymentEvidence, prepare_latest, promote_github, complete
 from hosting_qualification import qualify
 from site_evidence import verify_public_site
+from release_page import load_revision
 
 COMMANDS = ('prepare-activation', 'qualify-hosting', 'verify-numbered', 'verify-latest',
             'prepare-latest', 'promote-github-latest', 'closeout')
@@ -51,7 +52,19 @@ def execute(command, request_path, request_pin, approved_activation_pin=None):
         'promote-github-latest': {'activation', 'numbered', 'latest', 'approval', 'assets', 'journal', 'hostingReport'},
         'closeout': {'activation', 'numbered', 'latest', 'approval', 'assets', 'journal', 'hostingReport'},
     }
-    fields(value, common | shapes[command])
+    editorial = {'pageRevision'} if 'pageRevision' in value else set()
+    require(not editorial or command in ('prepare-activation', 'promote-github-latest', 'closeout'),
+            'Page revision is not used by this operation')
+    fields(value, common | shapes[command] | editorial)
+    revision = load_revision(*reference(base, value['pageRevision'])) if editorial else None
+    body_args = {} if revision is None else {'body': revision.current}
+    if revision is not None:
+        revision.separate_outputs(*(path(base, value[key]) for key in ('journal', 'output') if key in value))
+
+    def checked(result):
+        if revision is not None:
+            revision.recheck()
+        return result
     require(type(value['format']) is int and value['format'] == 1 and value['command'] == command,
             'Documentation request operation differs')
     require(approved_activation_pin is None or command == 'promote-github-latest',
@@ -59,11 +72,11 @@ def execute(command, request_path, request_pin, approved_activation_pin=None):
     if command == 'prepare-activation':
         prior = (None, None) if value['previousActivation'] is None else reference(base, value['previousActivation'])
         review = reference(base, value['handoffReview'])
-        return prepare_activation(*reference(base, value['admission']), *reference(base, value['assets']),
+        return checked(prepare_activation(*reference(base, value['admission']), *reference(base, value['assets']),
             path(base, value['journal']), *reference(base, value['publicCentralReport']),
             *reference(base, value['publicService']), value['rendererCommit'], value['previous'],
             path(base, value['output']), handoff_review=review[0], handoff_review_pin=review[1],
-            previous_activation=prior[0], previous_activation_pin=prior[1])
+            previous_activation=prior[0], previous_activation_pin=prior[1], **body_args))
     if command == 'qualify-hosting':
         return qualify(*reference(base, value['qualification']), value['productionSource'], path(base, value['output']))
     activation = reference(base, value['activation'])
@@ -78,9 +91,9 @@ def execute(command, request_path, request_pin, approved_activation_pin=None):
         check_pin(approved_activation_pin)
         require(approved_activation_pin == activation[1], 'Approval names another activation')
     operation = promote_github if command == 'promote-github-latest' else complete
-    return operation(*activation, numbered, deployment(base, value['latest']),
+    return checked(operation(*activation, numbered, deployment(base, value['latest']),
                      *reference(base, value['approval']), *reference(base, value['assets']),
-                     path(base, value['journal']), *hosting)
+                     path(base, value['journal']), *hosting, **body_args))
 
 
 def main(argv=None):

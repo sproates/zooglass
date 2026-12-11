@@ -1072,6 +1072,11 @@ flowchart TD
   cli -->|freeze or reverify exact asset index| assets["releases/release_assets.py"]
   assets -->|recheck original signed bytes| package
   cli -->|draft assets and publication without latest| github["releases/github_publication.py"]
+  editorial["releases/edit_release_page.py"] -->|locked original asset checks before and after body edit| github
+  editorial -->|explicit pinned old/new bodies and release identity| body["releases/release_page.py"]
+  github -->|original notes by default; explicit revision for published checks| body
+  public -->|same explicit body expectation on both observations| body
+  editorial -->|body-only PATCH; never retry mutation| api
   github -->|durable intents and fresh remote byte checks| api["releases/github_client.py"]
   cli -->|fresh draft plus staged consumer gate| publication
   publication -->|existing bounded API transport| central["embedded/central.py"]

@@ -175,6 +175,13 @@ class GitHubClient:
         self._writer()
         return self._json('PATCH', API + '/releases/' + release_id, data={'make_latest': 'true'})
 
+    def edit_release_body(self, release_id, body):
+        release_id = object_id(release_id)
+        require(isinstance(body, str) and 0 < len(body.encode('utf-8')) <= MAX_JSON,
+                'Invalid editorial release body')
+        self._writer()
+        return self._json('PATCH', API + '/releases/' + release_id, data={'body': body})
+
     def create_tag(self, tag, commit):
         tag, commit = tag_name(tag), commit_id(commit)
         self._writer()

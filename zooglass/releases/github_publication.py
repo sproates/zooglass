@@ -11,6 +11,7 @@ from pathlib import Path
 import re
 import stat
 
+from release_page import expected_body
 from candidate import common_version
 from compatibility_manifest import check_pin, digest
 from github_client import GitHubClient, REPOSITORY, MAX_ASSET, asset_name, object_id, observe_after_write
@@ -173,11 +174,13 @@ class GitHubPublication:
         require(observed == expected['sourceCommit'], 'GitHub tag does not resolve to the release source')
         self._record('tag.result', expected)
 
-    def _release(self, value, draft):
+    def _release(self, value, draft, body=None):
         require(isinstance(value, dict), 'Missing GitHub release')
         object_id(value.get('id'))
+        require(not draft or body is None, 'Editorial revisions apply only to published releases')
+        expected = expected_body(value, self.body, self.manifest, self.manifest_pin, body)
         require(value.get('tag_name') == self.tag and value.get('name') == self.title
-                and value.get('body') == self.body and value.get('draft') is draft
+                and value.get('body') == expected and value.get('draft') is draft
                 and value.get('prerelease') is False, 'GitHub release metadata differs')
         return value['id']
 
@@ -225,10 +228,10 @@ class GitHubPublication:
         self._record('asset-' + name + '.result', observed)
         return {'id': row['id'], **expected}
 
-    def _verify(self, draft):
+    def _verify(self, draft, body=None):
         self._tag()
         release = self.client.find_release(self.tag)
-        release_id = self._release(release, draft)
+        release_id = self._release(release, draft, body)
         self._check_intent('draft', self._draft_identity())
         require(read_json(self.journal / 'draft.result.json') == {'releaseId': release_id, **self._draft_identity()},
                 'GitHub release identity changed')
@@ -237,7 +240,7 @@ class GitHubPublication:
         result = {name: self._asset(release_id, name, row) for name, row in sorted(assets.items())}
         # Inspect identity again after downloading: the draft may have been edited.
         self._tag()
-        require(self._release(self.client.get_release(release_id), draft) == release_id,
+        require(self._release(self.client.get_release(release_id), draft, body) == release_id,
                 'GitHub release changed during verification')
         require(self._assets(release_id) == assets, 'GitHub asset inventory changed during verification')
         require(verify_local(self.assets, self.manifest_pin) == self.manifest, 'Prepared assets changed')
@@ -294,6 +297,6 @@ class GitHubPublication:
             self._record('publish.result', receipt)
             return receipt
 
-    def verify_published(self):
+    def verify_published(self, *, body=None):
         with self._locked():
-            return self._verify(False)
+            return self._verify(False, body)

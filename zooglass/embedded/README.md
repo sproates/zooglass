@@ -8,16 +8,17 @@ and checkpoint handling, then run the
 the [qualification report](qualification.md) for evidence and limits.
 The [progress walkthrough](../../examples/embedded-progress/README.md) adds source
 watermarks, gap confirmation and separate-process SQLite recovery.
-[Version 0.1.3](https://github.com/sproates/zooglass/releases/tag/embedded-v0.1.3) is published to Maven Central
-as `io.zooglass:zooglass-embedded:0.1.3`. See the [release notes](release-notes-0.1.3.md)
-for the supported profile and qualification evidence.
-The [release Javadoc](https://javadoc.io/static/io.zooglass/zooglass-embedded/0.1.3/io/zooglass/embedded/package-summary.html)
+[Version 0.1.4](https://github.com/sproates/zooglass/releases/tag/v0.1.4) is published to Maven Central
+as `io.zooglass:zooglass-embedded:0.1.4`, alongside the standalone service from the
+same source revision. The [versioned Java guide](https://zooglass.io/documentation/0.1.4/embedded/)
+and [release notes](https://github.com/sproates/zooglass/releases/tag/v0.1.4) describe this release.
+The [release Javadoc](https://zooglass.io/documentation/0.1.4/embedded/api/io/zooglass/embedded/package-summary.html)
 includes a package introduction, Maven setup and a complete orders-and-payments
-program in `io.zooglass.embedded`. Repository guides follow main; versioned Javadoc
-describes its immutable release. The [Javadoc JAR](https://repo.maven.apache.org/maven2/io/zooglass/zooglass-embedded/0.1.3/zooglass-embedded-0.1.3-javadoc.jar)
+program in `io.zooglass.embedded`. Repository guides follow main; the numbered
+guides and Javadoc describe their release. The [Javadoc JAR](https://repo.maven.apache.org/maven2/io/zooglass/zooglass-embedded/0.1.4/zooglass-embedded-0.1.4-javadoc.jar)
 is also available for offline use.
 
-Version 0.1.3 adds [dynamic view registration](integration-guide.md#register-a-view-after-startup)
+Version 0.1.3 introduced [dynamic view registration](integration-guide.md#register-a-view-after-startup)
 over existing configured sources. The [registration walkthrough](../../examples/embedded-registration/README.md)
 shows how to retain desired configuration and recover an interrupted addition.
 The [qualification record](registration-qualification.md) covers concurrency, recovery and compatibility.
@@ -162,14 +163,14 @@ A terminal handle discards queued snapshots and wakes waiting readers.
 `SubscriptionClosedException.reason()` reports the first reason, unchanged by
 later failures or repeated closure:
 
-| Reason | Meaning |
-| --- | --- |
-| `CLOSED` | The application closed this handle. |
-| `RUNTIME_CLOSED` | Runtime shutdown terminated the handle. |
-| `RUNTIME_FAILED` | Processing or autonomous freshness failed. Close and reopen the runtime. |
-| `OVERFLOW` | The pending queue exceeded its count or byte budget. |
-| `SNAPSHOT_TOO_LARGE` | One encoded snapshot exceeded the byte budget. |
-| `PROJECTION_FAILED` | An update could not be projected or encoded. |
+| Reason               | Meaning                                                                  |
+| -------------------- | ------------------------------------------------------------------------ |
+| `CLOSED`             | The application closed this handle.                                      |
+| `RUNTIME_CLOSED`     | Runtime shutdown terminated the handle.                                  |
+| `RUNTIME_FAILED`     | Processing or autonomous freshness failed. Close and reopen the runtime. |
+| `OVERFLOW`           | The pending queue exceeded its count or byte budget.                     |
+| `SNAPSHOT_TOO_LARGE` | One encoded snapshot exceeded the byte budget.                           |
+| `PROJECTION_FAILED`  | An update could not be projected or encoded.                             |
 
 After a local queue or projection failure, open a new handle for current state.
 This is a live state feed, not durable event replay. A snapshot already dequeued
@@ -198,14 +199,14 @@ trusted, so the host application supplies its own authentication and admission
 limits. Embedding does not share a transaction with your application's database,
 create clustering, or make wall-clock execution deterministic.
 
-* Invalid configuration raises `EmbeddedConfigurationException` with a sanitised
+- Invalid configuration raises `EmbeddedConfigurationException` with a sanitised
   code, path and reason. Unsupported profile settings acquire no store.
-* Processing or background freshness failure makes the handle unavailable.
+- Processing or background freshness failure makes the handle unavailable.
   `RuntimeUnavailableException` retains the cause; a publication may have committed.
   Close, reopen and retry the same identity and bytes to recover safely.
-* A projection-only read failure raises `SnapshotProjectionException` without
+- A projection-only read failure raises `SnapshotProjectionException` without
   treating a healthy store as failed.
-* Closing rejects new calls with `RuntimeClosedException`, attempts all owned
+- Closing rejects new calls with `RuntimeClosedException`, attempts all owned
   cleanup and waits up to five seconds for the timer worker outside the state lock.
   Interrupt status is restored. Cleanup failure raises `RuntimeCloseException`;
   repeated closes report the same cleanup result.
@@ -271,7 +272,7 @@ without a local installation or additional repository:
 <dependency>
   <groupId>io.zooglass</groupId>
   <artifactId>zooglass-embedded</artifactId>
-  <version>0.1.3</version>
+  <version>0.1.4</version>
 </dependency>
 ```
 
@@ -300,19 +301,19 @@ ZooGlass commit. Embedding is not itself deterministic timeline execution.
 
 ## What the proof checks
 
-* [The allowlist](classes.txt) names top-level classes relative to
+- [The allowlist](classes.txt) names top-level classes relative to
   `io.zooglass`. Each entry includes its nested classes. [Archive checks](artifact.py)
   compare their bytes with both production JARs. The only other entry allowed
   is the repository's [MIT notice](../../LICENSE).
-* The consumer declares only `io.zooglass:zooglass-embedded`. Its resolved
+- The consumer declares only `io.zooglass:zooglass-embedded`. Its resolved
   external JARs must match the service's Jackson annotations, core and databind,
   SLF4J API and SQLite JDBC byte for byte. An SLF4J warning about a missing
   provider is expected because the proof supplies no logging backend.
-* `jdeps` checks class references with just those five external JARs available.
+- `jdeps` checks class references with just those five external JARs available.
   The ordinary application probe imports only the public embedded API. It applies
   in memory, commits in a separate JVM, then reopens SQLite in another JVM to check
   duplicate recognition and the recovered projection.
-* Negative tests remove a referenced class, alter a production class, add Boot
+- Negative tests remove a referenced class, alter a production class, add Boot
   auto-configuration metadata and introduce an extra consumer dependency.
 
 The shared coordinator still references internal classes for other modes,

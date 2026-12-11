@@ -33,7 +33,7 @@ class ActivationTests(unittest.TestCase):
             'handoffAsset': 'zooglass-0.1.4-documentation-handoff.zip'}}
         index_pin = self.write(self.assets / 'release-index.json', self.index)
         notes_pin = self.write(self.assets / 'release-notes.md', '# ZooGlass 0.1.4\nFixture notes.')
-        self.asset_manifest = {'version': '0.1.4', 'sourceCommit': self.source,
+        self.asset_manifest = {'releaseNotesSha256': notes_pin, 'version': '0.1.4', 'sourceCommit': self.source,
             'files': {name: {'sha256': pin, 'size': (self.assets / name).stat().st_size}
                       for name, pin in [('release-index.json', index_pin), ('release-notes.md', notes_pin)]}}
         self.assets_pin = 'c' * 64
@@ -97,6 +97,17 @@ class ActivationTests(unittest.TestCase):
             self.renderer, self.previous, self.output, handoff_review=self.review_path,
             handoff_review_pin=self.review_pin, github=self.client, central=self.remote, **options)
 
+    def test_explicit_editorial_body_is_used_by_all_activation_observations(self):
+        from release_page import PublishedBody
+        body = PublishedBody('f' * 64, self.client.get_public_release.return_value['id'],
+            'v0.1.4', self.source, self.assets_pin,
+            self.asset_manifest['releaseNotesSha256'], 'Reviewed reader guidance')
+        self.client.get_public_release.return_value['body'] = body.text
+        self.prepare(body=body)
+        self.github.verify_published.assert_called_with(body=body)
+        self.client.get_public_release.return_value['body'] = 'Unexpected edit'
+        with self.assertRaises(ValueError): self.prepare(body=body)
+
     def test_exact_handoff_and_review_are_retained_without_mutating_content(self):
         originals = {entry['bundle']: (self.handoff / entry['bundle']).read_bytes() for entry in self.editions}
         first = self.prepare()
@@ -130,6 +141,7 @@ class ActivationTests(unittest.TestCase):
         self.asset_manifest.update(version='0.1.5', sourceCommit='f' * 40)
         for name, contents in [('release-index.json', self.index), ('release-notes.md', '# ZooGlass 0.1.5\nFixture notes.')]:
             item_pin = self.write(self.assets / name, contents)
+            if name == 'release-notes.md': self.asset_manifest['releaseNotesSha256'] = item_pin
             self.asset_manifest['files'][name] = {'sha256': item_pin, 'size': (self.assets / name).stat().st_size}
         self.rows = [{'id': index, 'name': name, 'size': entry['size'], 'state': 'uploaded'}
                      for index, (name, entry) in enumerate(self.asset_manifest['files'].items(), 10)]

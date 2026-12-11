@@ -14,6 +14,7 @@ from compatibility_manifest import check_pin, digest
 from coordinated_publication import context, handoff_path
 from github_publication import durable_directory, write_new
 from public_service import public_identity
+from release_page import expected_body
 from public_service_evidence import verify_report as verify_service_report
 from release_assets import MAX_ASSET, encoded, pin, verify_assets
 from remote_consumer import verify_remote_report
@@ -229,7 +230,7 @@ def prepare_activation(request, request_pin, assets, assets_pin, journal,
                        public_central_report, public_central_report_pin,
                        public_service_dir, public_service_report_pin, renderer_commit,
                        previous_state, output, *, handoff_review, handoff_review_pin,
-                       github=None, central=None, previous_activation=None, previous_activation_pin=None):
+                       github=None, central=None, previous_activation=None, previous_activation_pin=None, body=None):
     previous_state = decode(encoded(previous_state))
     admitted, central_publisher, github_publisher = context(request, request_pin, assets, assets_pin, journal,
                                                           github=github, central=central)
@@ -256,19 +257,20 @@ def prepare_activation(request, request_pin, assets, assets_pin, journal,
     require(central_publisher.status()['deploymentState'] == 'PUBLISHED', 'Central publication is not confirmed')
     service = verify_service_report(admitted, handoff, assets, assets_pin,
                                     Path(public_service_dir), public_service_report_pin)
-    published = github_publisher.verify_published()
+    published = github_publisher.verify_published(**({} if body is None else {'body': body}))
     expected_assets = {name: {'id': row['id'], 'size': row['size']} for name, row in published['assets'].items()}
     require(service['releaseId'] == published['releaseId'] and service['assets'] == expected_assets,
             'Current GitHub publication differs from qualified public service')
     client = github_publisher.client
     notes = (assets / 'release-notes.md').read_text()
-    require(public_identity(client, manifest, notes) == {'releaseId': service['releaseId'], 'assets': service['assets']},
+    require(public_identity(client, manifest, notes, assets_pin=assets_pin, body=body) == {'releaseId': service['releaseId'], 'assets': service['assets']},
             'Unauthenticated GitHub publication differs from retained evidence')
     release = client.get_public_release('v' + version)
     require(isinstance(release, dict) and type(release.get('id')) is int
             and release['id'] == service['releaseId'] and release.get('tag_name') == 'v' + version
             and release.get('draft') is False and release.get('prerelease') is False
-            and release.get('name') == 'ZooGlass ' + version and release.get('body') == notes,
+            and release.get('name') == 'ZooGlass ' + version
+            and release.get('body') == expected_body(release, notes, manifest, assets_pin, body),
             'Published release changed during activation preparation')
     published_at = release.get('published_at')
     require(isinstance(published_at, str) and re.fullmatch(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z', published_at),

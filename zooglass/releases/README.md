@@ -681,3 +681,51 @@ request, report or deployed file. Public site and asset verification remains
 unauthenticated. A failed or ambiguous operation must be reconciled against its
 recorded intent; do not delete journals to force another mutation. Later release
 activation rejects missing prior editions and stale pointer updates.
+
+
+### Improve a published GitHub release page
+
+The GitHub page can be edited to make downloads and startup instructions clearer.
+The signed `release-notes.md` asset, source tag, downloads and Latest pointer stay
+unchanged. This is an editorial operation, not a new product release.
+
+Review a `release-page-editorial-revision` record with adjacent previous/new body
+files; `pages/0.1.4/revision.json` is a concrete example. The record pins both bodies,
+the release ID/tag/source, the original notes and the exact asset manifest. Retain
+its SHA-256 independently. Nothing discovers or trusts revisions automatically.
+
+```sh
+python3 zooglass/releases/edit_release_page.py edit \
+  --revision /path/to/revision.json --revision-sha256 REVIEWED_REVISION_HASH \
+  --assets /path/to/release-assets --assets-sha256 RETAINED_ASSET_MANIFEST_HASH \
+  --publication-journal /path/to/release-journal/github \
+  --journal /path/to/separate-editorial-journal \
+  --approved-revision-sha256 REVIEWED_REVISION_HASH
+```
+
+The command verifies every asset against the original publication journal, checks
+the public release and Latest, then records intent before one PATCH changing the body and explicitly retaining
+the existing tag (matching GitHub CLI handling).
+It checks everything again afterwards. Following a lost response, rerun with the
+same journal: the command can confirm the new body, but never repeats the write.
+If the old or an unexpected body remains, inspect the release and retained intent;
+do not delete the journal to force another attempt. GitHub offers no atomic body
+compare-and-swap here, so coordinate editorial work with other maintainers.
+
+For read-only verification, use `verify` with the same revision, assets and
+publication-journal arguments; omit `--journal` and `--approved-revision-sha256`.
+These commands use the existing `ZOOGLASS_GITHUB_TOKEN` transport and account check.
+
+Default verification still requires the original signed notes as the page body.
+For subsequent maintenance with an approved edit, explicitly supply:
+
+- `--page-revision` and `--page-revision-sha256` to `verify-public-service`.
+- A `pageRevision` reference (`path`, `sha256`) in a documentation request for
+  `prepare-activation`, `promote-github-latest` or `closeout`.
+
+These options apply only to already-published release observations. Draft creation,
+draft verification and initial publication still require the signed notes. Run
+maintenance with tooling that supports the explicit revision; frozen historical
+tooling intentionally rejects edited prose. Original signed assets and historical
+verification/closeout records remain unchanged. The separate editorial journal
+records the new body and unchanged publication identity.

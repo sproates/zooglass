@@ -7,6 +7,7 @@ from admission import inspect_admission, pinned, decode, require
 from central_publication import publication, admission_record, verify_record
 from release_assets import prepare_assets, verify_assets
 from remote_consumer import verify_remote_report
+from release_page import load_revision
 
 
 def handoff_path(request, request_pin):
@@ -79,6 +80,8 @@ def main():
             child.add_argument('--public-central-report-sha256', required=True)
         if command == 'verify-public-service':
             child.add_argument('--output', type=Path, required=True)
+            child.add_argument('--page-revision', type=Path)
+            child.add_argument('--page-revision-sha256')
     args = parser.parse_args()
     if args.command == 'prepare-assets':
         result = {'assetsManifestSha256': prepare(args.request, args.request_sha256, args.output)}
@@ -98,9 +101,16 @@ def main():
             result = context(*common)[2].verify_draft()
         else:
             from public_service import verify_public_service
+            require((args.page_revision is None) == (args.page_revision_sha256 is None),
+                    'Page revision and independent pin must be paired')
+            revision = None if args.page_revision is None else load_revision(args.page_revision, args.page_revision_sha256)
+            if revision is not None:
+                revision.separate_outputs(args.output, args.journal)
             admitted = context(*common)[0]
             result = verify_public_service(admitted, handoff_path(args.request, args.request_sha256),
-                                           args.assets, args.assets_sha256, args.output)
+                                           args.assets, args.assets_sha256, args.output,
+                                           body=None if revision is None else revision.current)
+            if revision is not None: revision.recheck()
     print(json.dumps(result, sort_keys=True))
 
 

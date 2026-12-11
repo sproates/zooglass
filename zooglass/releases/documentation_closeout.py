@@ -82,7 +82,7 @@ def promotion_lock(journal):
 
 
 def promote_github(activation, activation_pin, numbered, latest, approval, approval_pin,
-                   assets, assets_pin, journal, hosting_report, hosting_pin, *, github=None, pages=None, hosting=None, fetch=download):
+                   assets, assets_pin, journal, hosting_report, hosting_pin, *, github=None, pages=None, hosting=None, fetch=download, body=None):
     value = activation_value(activation, activation_pin)
     require(value['assetsManifestSha256'] == assets_pin, 'Assets differ from activation')
     require(decode(pinned(Path(approval), approval_pin)) == approval_value(value, activation_pin, numbered, hosting_pin),
@@ -103,7 +103,7 @@ def promote_github(activation, activation_pin, numbered, latest, approval, appro
     with promotion_lock(journal):
         observed_site = latest.verify(activation, activation_pin, 'latest', pages=pages, fetch=fetch)
         verify_hosting(hosting_report, hosting_pin, observed_site['sourceCommit'], client=hosting)
-        published = GitHubPublication(Path(assets), assets_pin, journal / 'github', client=client).verify_published()
+        published = GitHubPublication(Path(assets), assets_pin, journal / 'github', client=client).verify_published(**({} if body is None else {'body': body}))
         require(published['releaseId'] == target['id'] and published['tag'] == target['tag']
                 and published['sourceCommit'] == value['sourceCommit'], 'Published release differs from activation')
         marker = journal / 'github-latest.intent.json'

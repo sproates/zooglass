@@ -43,10 +43,15 @@ class CloseoutTests(unittest.TestCase):
         self.assertEqual(identifier, 2)
         self.pointer = self.target.copy()
 
-    def execute(self):
+    def execute(self, **options):
         return closeout.promote_github(self.activation, self.activation_pin, self.numbered, self.latest,
             self.approval, self.approval_pin, self.assets, self.assets_pin, self.journal,
-            self.hosting_report, self.hosting_pin, github=self.client, fetch=lambda path: self.manifest_bytes)
+            self.hosting_report, self.hosting_pin, github=self.client, fetch=lambda path: self.manifest_bytes, **options)
+
+    def test_editorial_expectation_reaches_published_verification(self):
+        body = object()
+        self.execute(body=body)
+        self.published.verify_published.assert_called_with(body=body)
 
     def test_verified_website_precedes_github_and_resume_does_not_repeat_mutation(self):
         calls = []

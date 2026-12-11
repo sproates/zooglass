@@ -40,6 +40,7 @@ jobs:
           python3 releases/test_release_assets.py
           python3 releases/test_github_client.py
           python3 releases/test_github_publication.py
+          python3 releases/test_release_page.py
           python3 releases/test_coordinated_gates.py
           python3 releases/test_public_service.py
           python3 releases/test_public_service_evidence.py

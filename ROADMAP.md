@@ -1,6 +1,6 @@
 # ZooGlass roadmap
 
-Last reviewed: 10 December 2026.
+Last reviewed: 11 December 2026.
 
 We are building configurable ways to maintain useful live views when events
 arrive late, go missing, conflict or are corrected, and when services or clients
@@ -171,7 +171,6 @@ The [Java publication boundary](clients/java/README.md) merged in PR #244. The f
 commit followed by adapter process death, held field rejection and checkpoint-reset
 refusal. Later evidence through PR #255 closes the bounded Kafka acceptance programme.
 
-
 ## Embedded JVM runtime
 
 The [embedded library design](docs/design/embedded-jvm-runtime.md), accepted in PR #279, describes running
@@ -200,15 +199,13 @@ before/after-commit process-death cases. The final
 [fact walkthrough](examples/embedded-facts/README.md), separate-process recovery and
 actual-service parity qualification were delivered in PR #290.
 
-
 The [accepted embedded release design](docs/design/embedded-release.md) describes Maven
 Central distribution, compatibility checks and an explicitly approved publication
 process. PR #291 accepted the design; PRs #292 and #293 delivered candidate packaging
-and compatibility qualification. [Embedded 0.1.3](https://github.com/sproates/zooglass/releases/tag/embedded-v0.1.3)
-is published to Maven Central as `io.zooglass:zooglass-embedded:0.1.3`. The
-[release notes](zooglass/embedded/release-notes-0.1.3.md) record qualification and limits;
-the [maintainer publication procedure](zooglass/embedded/publication.md) covers future releases.
-
+and compatibility qualification. The current [0.1.4 release](https://github.com/sproates/zooglass/releases/tag/v0.1.4)
+is published to Maven Central as `io.zooglass:zooglass-embedded:0.1.4`, together with
+the standalone service. The [coordinated publication procedure](zooglass/releases/README.md)
+covers both distributions and their verification gates.
 
 ## Dynamic embedded view registration
 
@@ -219,34 +216,18 @@ is recorded in PR #308. Embedded 0.1.3 publishes this API with verified public
 consumer and compatibility evidence. The [application walkthrough](examples/embedded-registration/README.md)
 shows registration and SQLite recovery using retained configuration and intent.
 
-
 ## Coordinated releases and versioned documentation
 
-The [accepted release design](docs/design/service-releases.md) uses one version and
-source revision for the service and embedded library. GitHub will host service
-builds; Maven Central remains the library distribution. The
-[documentation design](docs/design/versioned-website-documentation.md) provides
-version selection, complete service and embedded guides, and locally hosted Javadoc.
+[ZooGlass 0.1.4](https://github.com/sproates/zooglass/releases/tag/v0.1.4) is the first
+coordinated release: the standalone service on GitHub and embedded Java library on
+Maven Central share one version and source revision. The service ZIP includes the
+executable JAR, runnable memory/SQLite examples, operating instructions and notices.
 Historical 0.1.0–0.1.3 releases remain embedded-only.
 
-The first implementation increment prepares unsigned coordinated candidates and
-checks full service/runtime reproducibility alongside existing embedded checks.
-The service ZIP adds runnable memory/SQLite examples, operating instructions and
-third-party texts with pinned provenance. Its
-[preparation guide](zooglass/releases/README.md) identifies remaining signing and
-release qualification work. Local qualification binds service example/startup checks
-to compatibility with published embedded 0.1.3; other release gates remain explicit.
-A combined signed package preserves both distributions and their local evidence;
-fixture-only recovery coordination checks interruption and latest-pointer ordering.
-Selected operational qualification is delivered: protected access, PostgreSQL
-client interoperability and orderly HA handover against the extracted release JAR.
-Release-byte browser and mixed Kafka/RabbitMQ example admission is delivered.
-The [finite coverage table](zooglass/releases/coverage.md) records candidate-bound
-HA fault admission and the separate publication gates.
-The [documentation catalogue and offline exporter](docs/publishing/README.md) are
-under review: four historical embedded releases have audited artifact provenance,
-and pinned preview bundles preserve guide sources and original Javadoc. Website
-rendering, complete manuals and historical content audits follow separately.
-Live publication adapters and manuals admission remain separate.
-Public release, website documentation and latest promotion remain pending; no
-combined release is available yet.
+The [versioned documentation](https://zooglass.io/documentation/0.1.4/) brings together
+service installation, operations and integration guides, embedded application and
+configuration guides, and hosted Javadoc. Immutable documentation bundles retain
+their source and artifact identities; deployment and latest promotion are separate,
+verified steps. The [release procedure](zooglass/releases/README.md) describes these
+gates, recovery and rollback. The [finite coverage table](zooglass/releases/coverage.md)
+records the qualified profiles and their limits.

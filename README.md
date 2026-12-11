@@ -13,32 +13,33 @@ For example, orders, payments and deliveries can contribute to one order view.
 The view can publish partial results or wait for required inputs. Alongside its
 values, it reports which sources contributed and what is missing or stale.
 
-[Website](https://zooglass.io/) · [Demo videos](https://zooglass.io/demonstrations.html) · [Documentation](zooglass/README.md) · [Roadmap](ROADMAP.md)
+[Website](https://zooglass.io/) · [Demo videos](https://zooglass.io/demonstrations.html) · [Documentation](https://zooglass.io/documentation/0.1.4/) · [Roadmap](ROADMAP.md)
 
 ## Use it as a service or a Java library
 
-**Standalone service.** Sources publish events and applications subscribe to live
+**Standalone service.** Download the [0.1.4 service ZIP](https://github.com/sproates/zooglass/releases/download/v0.1.4/zooglass-0.1.4-service.zip)
+and run it with Java 25. Sources publish events and applications subscribe to live
 views over WebSocket, with HTTP snapshots also available. Use separate deployment
 for process isolation and shared access. The service supports memory, SQLite and
 an active/passive PostgreSQL HA profile.
-[Service setup](zooglass/README.md) · [HA guide](zooglass/docs/ha-service.md)
+[Service setup](https://zooglass.io/documentation/0.1.4/service/) · [HA guide](zooglass/docs/ha-service.md)
 
 **Embedded Java library.** Run the same reconciliation runtime inside a Java 25
 application. Publish events, read snapshots and consume bounded pull subscriptions
 through a Java API, including adding views over configured sources at runtime.
-Version **0.1.3** is available on Maven Central:
+Version **0.1.4** is available on Maven Central:
 
 ```xml
 <dependency>
   <groupId>io.zooglass</groupId>
   <artifactId>zooglass-embedded</artifactId>
-  <version>0.1.3</version>
+  <version>0.1.4</version>
 </dependency>
 ```
 
 The embedded profile supports one trusted application owner with memory or
 exclusive local SQLite storage. It does not include the service's HA or protected
-access features. [Java guide](zooglass/embedded/README.md) · [Release notes](zooglass/embedded/release-notes-0.1.3.md)
+access features. [Java guide](https://zooglass.io/documentation/0.1.4/embedded/) · [Release notes](https://github.com/sproates/zooglass/releases/tag/v0.1.4)
 
 ## What you can configure
 
@@ -80,11 +81,11 @@ npm run demo -- vehicle-tracker --continuous
 Open the URL printed by the command. Ctrl+C stops the demo and its owned processes.
 The preparation step builds the service; subsequent demo runs use that prepared JAR.
 
-| Demo | Replace `vehicle-tracker` with | What it demonstrates |
-| --- | --- | --- |
-| [Fleet](demos/vehicle-tracker/README.md) | `vehicle-tracker` | Late position reports, duplicates, source silence and returning viewers. |
-| [Orders](demos/order-tracker/README.md) | `order-tracker` | Independent sources, entity mapping, required inputs and freshness. |
-| [Sports](demos/live-sports/README.md) | `live-sports` | Corrected and withdrawn goals, with different views of the same facts. |
+| Demo                                     | Replace `vehicle-tracker` with | What it demonstrates                                                     |
+| ---------------------------------------- | ------------------------------ | ------------------------------------------------------------------------ |
+| [Fleet](demos/vehicle-tracker/README.md) | `vehicle-tracker`              | Late position reports, duplicates, source silence and returning viewers. |
+| [Orders](demos/order-tracker/README.md)  | `order-tracker`                | Independent sources, entity mapping, required inputs and freshness.      |
+| [Sports](demos/live-sports/README.md)    | `live-sports`                  | Corrected and withdrawn goals, with different views of the same facts.   |
 
 Use `--interactive` instead of `--continuous` for Step, Play, Pause and Reset.
 See the [setup walkthrough](workbench/docs/continuous-driving.md) for map-provider

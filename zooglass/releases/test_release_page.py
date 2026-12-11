@@ -18,7 +18,9 @@ class EditorialGitHub(GitHubFixture):
     def list_public_assets(self, identifier): return self.list_assets(identifier)
     def get_latest(self): return deepcopy(self.release)
 
-    def edit_release_body(self, identifier, body):
+    def edit_release_body(self, identifier, tag, body):
+        if tag != self.release['tag_name']:
+            raise AssertionError('Editorial update must preserve tag')
         self.begin('edit')
         self.release['body'] = body
         self.end('edit')
@@ -114,8 +116,8 @@ class EditorialTests(unittest.TestCase):
         self.assertNotIn('edit', self.client.calls)
         self.client.assets['service.zip']['data'] = original
         edit_body = self.client.edit_release_body
-        def tamper(identifier, body):
-            edit_body(identifier, body)
+        def tamper(identifier, tag, body):
+            edit_body(identifier, tag, body)
             self.client.assets['service.zip']['data'] = b'altered'
         with patch.object(self.client, 'edit_release_body', side_effect=tamper):
             with self.assertRaises(ValueError): self.run_edit()
@@ -143,8 +145,8 @@ class EditorialTests(unittest.TestCase):
 
     def test_conflicting_post_write_body_is_not_polled_away(self):
         edit_body = self.client.edit_release_body
-        def conflict(identifier, body):
-            edit_body(identifier, body)
+        def conflict(identifier, tag, body):
+            edit_body(identifier, tag, body)
             self.client.release['body'] = 'Conflicting edit'
         with patch.object(self.client, 'edit_release_body', side_effect=conflict), patch('time.sleep') as sleep:
             with self.assertRaisesRegex(ValueError, 'Conflicting'): self.run_edit()

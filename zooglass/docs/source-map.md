@@ -1076,7 +1076,7 @@ flowchart TD
   editorial -->|explicit pinned old/new bodies and release identity| body["releases/release_page.py"]
   github -->|original notes by default; explicit revision for published checks| body
   public -->|same explicit body expectation on both observations| body
-  editorial -->|body-only PATCH; never retry mutation| api
+  editorial -->|edit body, preserve tag; never retry mutation| api
   github -->|durable intents and fresh remote byte checks| api["releases/github_client.py"]
   cli -->|fresh draft plus staged consumer gate| publication
   publication -->|existing bounded API transport| central["embedded/central.py"]

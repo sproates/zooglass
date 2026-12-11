@@ -175,12 +175,14 @@ class GitHubClient:
         self._writer()
         return self._json('PATCH', API + '/releases/' + release_id, data={'make_latest': 'true'})
 
-    def edit_release_body(self, release_id, body):
+    def edit_release_body(self, release_id, tag, body):
         release_id = object_id(release_id)
+        tag = tag_name(tag)
+        # Match gh release edit: omitting tag_name can detach the release's tag.
         require(isinstance(body, str) and 0 < len(body.encode('utf-8')) <= MAX_JSON,
                 'Invalid editorial release body')
         self._writer()
-        return self._json('PATCH', API + '/releases/' + release_id, data={'body': body})
+        return self._json('PATCH', API + '/releases/' + release_id, data={'tag_name': tag, 'body': body})
 
     def create_tag(self, tag, commit):
         tag, commit = tag_name(tag), commit_id(commit)

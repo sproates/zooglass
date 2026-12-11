@@ -80,7 +80,7 @@ def edit(revision_path, revision_pin, assets, assets_pin, publication_journal, j
             require(verify_local(assets, assets_pin) == manifest, 'Local release assets changed')
             intent = {'identity': identity, 'metadata': before_metadata, 'latest': current_latest, 'publication': before}
             write_new(intent_path, intent)
-            client.edit_release_body(revision.current.release_id, revision.current.text)
+            client.edit_release_body(revision.current.release_id, revision.current.tag, revision.current.text)
 
             def observe():
                 value = client.get_public_release(revision.current.tag)

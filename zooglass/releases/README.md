@@ -704,7 +704,8 @@ python3 zooglass/releases/edit_release_page.py edit \
 ```
 
 The command verifies every asset against the original publication journal, checks
-the public release and Latest, then records intent before one body-only PATCH.
+the public release and Latest, then records intent before one PATCH changing the body and explicitly retaining
+the existing tag (matching GitHub CLI handling).
 It checks everything again afterwards. Following a lost response, rerun with the
 same journal: the command can confirm the new body, but never repeats the write.
 If the old or an unexpected body remains, inspect the release and retained intent;

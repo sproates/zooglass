@@ -37,18 +37,18 @@ class ClientTests(unittest.TestCase):
         self.assertIs(json.loads(mutations[0][3])['draft'], True)
         self.assertIs(json.loads(mutations[1][3])['draft'], False)
 
-    def test_editorial_update_patches_only_body(self):
+    def test_editorial_update_changes_body_and_explicitly_preserves_tag(self):
         self.responses = [reply({'login': 'sproates'}), reply({'id': 42})]
-        self.client.edit_release_body(42, 'Reviewed guidance')
+        self.client.edit_release_body(42, 'v0.1.4', 'Reviewed guidance')
         self.assertEqual(self.calls[-1][0:2], ('PATCH', API + '/releases/42'))
-        self.assertEqual(json.loads(self.calls[-1][3]), {'body': 'Reviewed guidance'})
+        self.assertEqual(json.loads(self.calls[-1][3]), {'tag_name': 'v0.1.4', 'body': 'Reviewed guidance'})
 
     def test_editorial_update_refuses_wrong_account_and_invalid_body(self):
         self.responses = [reply({'login': 'other'})]
-        with self.assertRaises(GitHubError): self.client.edit_release_body(42, 'guidance')
+        with self.assertRaises(GitHubError): self.client.edit_release_body(42, 'v0.1.4', 'guidance')
         self.assertEqual([call[0] for call in self.calls], ['GET'])
         for body in ('', 'x' * (MAX_JSON + 1), None):
-            with self.assertRaises(ValueError): self.client.edit_release_body(42, body)
+            with self.assertRaises(ValueError): self.client.edit_release_body(42, 'v0.1.4', body)
         self.assertEqual(len(self.calls), 1)
 
     def test_latest_is_read_publicly_and_promoted_only_by_explicit_command(self):

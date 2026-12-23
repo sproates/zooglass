@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Fleet recovery check</title>
+    <link rel="stylesheet" href="/vendor/leaflet/leaflet.css" />
+  </head>
+  <body>
+    <button id="fit-fleet">Fit fleet</button>
+    <button id="follow-selected">Follow selected</button>
+    <button id="retry-map">Retry map</button>
+    <div id="fleet-map" style="height: 480px"></div>
+    <p id="map-attribution"></p>
+    <p id="map-background-status"></p>
+    <p id="map-navigation-status"></p>
+    <p id="map-status"></p>
+    <script type="module">
+      import {
+        createViewer,
+        approximate,
+        toSafeInteger,
+      } from "/browser/zooglass-browser.js";
+      import { createFleetModel, parseManifest } from "/fleet/model.js";
+      import { createFleetMap } from "/fleet/map.js";
+
+      const vehicles = parseManifest(
+        await (await fetch("/fleet-manifest.json")).json(),
+      );
+      const model = createFleetModel(vehicles);
+      const map = createFleetMap(
+        model,
+        await (await fetch("/map-config.json")).json(),
+        model.select,
+      );
+      const viewer = createViewer({
+        access: "open",
+        retainOnDisconnect: true,
+        resources: [
+          { viewId: "fleet-state", entityId: vehicles[0].id },
+          { viewId: "received-journey", entityId: vehicles[0].id },
+          { viewId: "fleet-state", entityId: vehicles[1].id },
+        ],
+      });
+
+      function position(point) {
+        return {
+          sequence: toSafeInteger(point.sequence),
+          latitude: approximate(point.latitude),
+          longitude: approximate(point.longitude),
+        };
+      }
+
+      viewer.subscribe(() => {
+        const { connection, resources } = viewer.getState();
+        model.setConnection(
+          connection === "open" ? "connected" : "reconnecting",
+        );
+        for (const { viewId, entityId, current, saved } of resources) {
+          const data = (current ?? saved)?.data ?? {};
+          model.receive(viewId, entityId, {
+            ...(data.position && { position: position(data.position) }),
+            ...(data.positions && { positions: data.positions.map(position) }),
+          });
+          const state = model.get(viewId, entityId);
+          state.received = Boolean(current || saved);
+          state.subscribed = state.current = Boolean(current);
+        }
+        map.render();
+      });
+      viewer.start();
+    </script>
+  </body>
+</html>

@@ -2,8 +2,9 @@
 
 Accepted design for the standalone [snapshot protocol](../client-delivery.md)
 as shipped in 0.1.4. The [browser module](../../../clients/browser/README.md) implements
-the first three steps, including public Order and Sports subscriptions.
-Fleet and wider browser qualification remain ahead.
+the fixed-group design. Order and Sports use it for public subscriptions.
+The [qualification report](../../verification/2026-12-23-browser-viewer.md)
+covers Fleet, browser versions, startup and remaining application code.
 For a direct socket example see the [plain WebSocket walkthrough](../../../zooglass/docs/service/browser.md).
 
 An order page shows the order summary and a delivery panel. After the laptop

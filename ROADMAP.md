@@ -1,6 +1,6 @@
 # ZooGlass roadmap
 
-Last reviewed: 11 December 2026.
+Last reviewed: 23 December 2026.
 
 We are building configurable ways to maintain useful live views when events
 arrive late, go missing, conflict or are corrected, and when services or clients
@@ -136,6 +136,11 @@ and [merged changes](https://github.com/sproates/zooglass/pulls?q=is%3Apr+is%3Am
 for progress, or [CI runs](https://github.com/sproates/zooglass/actions) for check results.
 
 ## Integration guides and client support
+
+The [browser client proposal](docs/design/integrations/browser-viewer.md) is
+under review. It covers live subscriptions, recovery and clearing protected
+data in browser applications. The existing [browser guide](zooglass/docs/service/browser.md)
+uses native WebSockets.
 
 The [category designs and support comparison](docs/design/integrations/support-priorities.md)
 cover seven incoming system categories and three consumer roles. They are accepted

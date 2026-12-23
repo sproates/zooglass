@@ -179,6 +179,7 @@ reliable notification or billing feed by example code.
 
 ## Support to compare
 
+The [browser viewer proposal](browser-viewer.md) develops this option for standalone WebSocket clients.
 A viewer library could expose a clear lifecycle: waiting for baseline, current,
 cleared/refused and unavailable, with bounded recovery and generation ownership.
 Reuse the existing reference clients' qualified behaviour; choose language/deployment

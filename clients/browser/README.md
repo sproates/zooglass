@@ -103,12 +103,12 @@ These limits exclude browser buffering and copies held by the application.
 
 ```mermaid
 flowchart LR
-  Page[Page] --> Viewer[zooglass-browser.ts]
-  Viewer --> Options[options.ts]
+  Page[Page] -->|Create and start| Viewer[zooglass-browser.ts]
+  Viewer -->|Validate configuration| Options[options.ts]
   Viewer <-->|WebSocket| Service[Standalone service]
-  Viewer --> Protocol[protocol.ts]
-  Protocol --> Codec[Shared lossless.ts]
-  Viewer --> Store[store.ts]
+  Viewer -->|Validate messages| Protocol[protocol.ts]
+  Protocol -->|Parse exact values| Codec[Shared lossless.ts]
+  Viewer -->|Commit changes| Store[store.ts]
   Store -->|Change notification| Page
 ```
 

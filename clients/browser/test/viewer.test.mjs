@@ -272,3 +272,29 @@ test("a missing handshake times out even without socket callbacks", (t) => {
   assert.equal(state().issue, "timeout");
   assert.ok(sockets[0].closed);
 });
+
+test("a blocked socket constructor stops the viewer without leaking the error", (t) => {
+  const { viewer, state } = setup(t);
+  globalThis.WebSocket = class {
+    constructor() {
+      throw new Error("private");
+    }
+  };
+  viewer.start();
+  assert.equal(state().issue, "transport");
+  assert.equal(state().connection, "stopped");
+  assert.ok(!JSON.stringify(state()).includes("private"));
+});
+
+test("a failed second send clears the first baseline", (t) => {
+  const { open, state } = setup(t, [order, tracking]);
+  const socket = open();
+  socket.receive(ack());
+  socket.send = () => {
+    throw new Error("closed");
+  };
+  socket.receive(update());
+  assert.equal(state().issue, "transport");
+  assert.equal(state().pendingCount, 2);
+  assert.ok(socket.closed);
+});

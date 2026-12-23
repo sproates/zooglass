@@ -137,10 +137,11 @@ for progress, or [CI runs](https://github.com/sproates/zooglass/actions) for che
 
 ## Integration guides and client support
 
-The [browser client proposal](docs/design/integrations/browser-viewer.md) is
-under review. It covers live subscriptions, recovery and clearing protected
-data in browser applications. The existing [browser guide](zooglass/docs/service/browser.md)
-uses native WebSockets.
+The [browser client design](docs/design/integrations/browser-viewer.md) is
+accepted. The first [browser module](clients/browser/README.md) covers public
+subscriptions, exact snapshots and a plain JavaScript example. Recovery,
+protected sessions, demo adoption and cross-browser qualification remain ahead.
+The [browser guide](zooglass/docs/service/browser.md) uses native WebSockets.
 
 The [category designs and support comparison](docs/design/integrations/support-priorities.md)
 cover seven incoming system categories and three consumer roles. They are accepted

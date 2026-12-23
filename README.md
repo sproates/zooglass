@@ -66,6 +66,8 @@ For application-owned integration, use the [Java](clients/java/README.md) or
 [Node.js](clients/node/README.md) publication client. The [durable outbox example](examples/order-outbox/README.md)
 shows how an application retains publications across crashes.
 
+Try the experimental [browser viewer](clients/browser/README.md) to display public views in a plain JavaScript page.
+
 ## Try the demos
 
 Install **JDK 25** and **Node.js 26**, then run from the repository root:

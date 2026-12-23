@@ -28,7 +28,9 @@ own folders. These modules use ordinary imports; there is no plugin loading mech
 
 `json/lossless.ts` now forwards to the repository-local
 [Node publication client](../../clients/node/README.md). It and `timeline/json.ts`
-share one `Decimal` constructor. The explicit `prepare:client` setup step builds that dependency
+share one `Decimal` constructor. The [browser viewer](../../clients/browser/README.md)
+compiles the same codec source into a separate browser module with `build:viewer`.
+It has no runtime dependency on Workbench. The explicit `prepare:client` setup step builds that dependency
 before TypeScript or tests run. Timeline identity hashes the resolved runtime parser;
 HA fixture staging copies real package files, and format-2 preparation seals the
 package source, executed JavaScript and manifests. The historical format-1 audit

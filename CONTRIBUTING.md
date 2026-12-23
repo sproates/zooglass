@@ -65,8 +65,8 @@ The [prototype guide](zooglass/README.md) describes the service and
 protocol. The [Workbench guide](workbench/README.md) covers scenarios,
 CLI commands and shared sessions. Source and tests live under their respective
 `zooglass` and `workbench` directories; project explanations
-and designs live under `docs/`. The browser app lives in `demos/vehicle-tracker`
-and uses Workbench's build and check commands.
+and designs live under `docs/`. The demo applications under `demos/` and the
+[browser viewer](clients/browser/README.md) use Workbench's build and check commands.
 
 ## Make a focused change
 
@@ -217,7 +217,11 @@ the explicitly prepared broker fixture. Demo-specific unit checks are separately
 `npm test` retains both groups and the standard coverage command retains its
 combined report.
 
-For browser-host or vehicle-app changes, also run from Workbench:
+Run `npm run test:client` from Workbench for the Node client and browser viewer
+contracts. The viewer tests use scripted sockets and require no service.
+The browser suite also runs the plain JavaScript example against the prepared JAR.
+
+For browser-host, viewer or vehicle-app changes, also run from Workbench:
 
 ```sh
 npx playwright install chromium

@@ -1,3 +1,4 @@
+import type { ViewerState } from "../../../clients/browser/dist/browser/zooglass-browser.js";
 import type { ViewSnapshot } from "../../vehicle-tracker/src/subscription-client.js";
 export type { ViewSnapshot };
 export const matchIds = ["match-1", "match-2", "match-3"];
@@ -38,19 +39,14 @@ export interface Goal {
 /** Nine complete snapshots, never a goal ledger or a score reducer. */
 export class SportsModel {
   readonly snapshots = new Map<string, ViewSnapshot>();
-  readonly awaiting = new Set<string>();
+  resources: ViewerState["resources"] = [];
   connected = false;
   connection = "Connecting · awaiting fresh snapshots";
   selected = matchIds[0];
   layout: Layout = "board";
-  constructor() {
-    this.beginConnection();
-  }
   beginConnection() {
     this.connected = false;
-    this.awaiting.clear();
-    for (const view of views)
-      for (const id of matchIds) this.awaiting.add(`${view}/${id}`);
+    this.resources = [];
   }
   accept(snapshot: ViewSnapshot) {
     if (
@@ -70,13 +66,19 @@ export class SportsModel {
     const key = `${snapshot.viewId}/${snapshot.entityId}`;
     // A fresh baseline may be empty or have a lower version. Status-only changes matter too.
     this.snapshots.set(key, snapshot);
-    this.awaiting.delete(key);
   }
   get(view: SportsView, id = this.selected) {
     return this.snapshots.get(`${view}/${id}`);
   }
   saved(view: SportsView, id = this.selected) {
-    return !this.connected || this.awaiting.has(`${view}/${id}`);
+    return (
+      !this.connected &&
+      !!this.get(view, id) &&
+      !this.resources.some(
+        (entry) =>
+          entry.viewId === view && entry.entityId === id && entry.current,
+      )
+    );
   }
 }
 export function match(snapshot?: ViewSnapshot): Match | undefined {

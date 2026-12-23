@@ -2,8 +2,8 @@
 
 Accepted design for the standalone [snapshot protocol](../client-delivery.md)
 as shipped in 0.1.4. The [browser module](../../../clients/browser/README.md) implements
-the first two steps, including recovery and protected sessions. Demo adoption
-and cross-browser qualification remain ahead.
+the first three steps, including public Order and Sports subscriptions.
+Fleet and wider browser qualification remain ahead.
 For a direct socket example see the [plain WebSocket walkthrough](../../../zooglass/docs/service/browser.md).
 
 An order page shows the order summary and a delivery panel. After the laptop
@@ -225,7 +225,7 @@ without adopting its separate protocol or failover guarantees.
 | --- | --- |
 | 1. Browser module and store | Load the built module in a plain page. Exercise exact values above 2^53, malformed inputs, limits, listener teardown, one pair and interleaved pairs against scripted sockets. Verify the existing Node codec still passes its contracts. |
 | 2. Recovery and access | Test timeout/close races, exhaustion, disposal during backoff, stale callbacks, 1008/1009/1013, denial and loss while a repaint is queued. Exercise real open and protected viewers against a prepared ZooGlass service. Check visible and hidden clearing and a fresh session. |
-| 3. Adopt and compare | Replace both [Order](../../../demos/order-tracker/src/connection.ts) and [Sports](../../../demos/live-sports/src/connection.ts) loops. Verify 12 and 9 pairs, status-only changes, page restoration, saved labels, restart with a lower or empty baseline and no mixing between runs. Keep simulator controls and recovery witnesses in the demos. |
+| 3. Adopt and compare | Replace both [Order](../../../demos/order-tracker/src/app.ts) and [Sports](../../../demos/live-sports/src/app.ts) loops. Verify 12 and 9 pairs, status-only changes, page restoration, saved labels, restart with a lower or empty baseline and no mixing between runs. Keep simulator controls and recovery witnesses in the demos. |
 | 4. Independent acceptance | Exercise [Fleet](../../../demos/vehicle-tracker/src/fleet/model.ts) data with independent per-pair recovery and removed markers. Retain the existing command-driven Fleet harness. Verify the standalone example and demos in Chromium, Firefox and WebKit, document actual supported versions, and compare remaining application code and startup time. |
 
 Keep the original demo tests as independent witnesses. Adapt exact payload

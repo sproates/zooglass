@@ -949,3 +949,13 @@ footer {
   font-size: 12px;
   line-height: 1.5;
 }
+
+#retry-views {
+  margin-bottom: 1rem;
+  padding: 0.5rem 1rem;
+  color: inherit;
+  background: transparent;
+  border: 1px solid currentColor;
+  border-radius: 0.4rem;
+  cursor: pointer;
+}

@@ -1,3 +1,4 @@
+import type { ViewerState } from "../../../clients/browser/dist/browser/zooglass-browser.js";
 import type { ViewSnapshot } from "../../vehicle-tracker/src/subscription-client.js";
 export type { ViewSnapshot };
 export const orderIds = Array.from(
@@ -17,19 +18,14 @@ export interface Fact {
 /** Presentation state only. ZooGlass owns field selection, readiness and freshness. */
 export class OrderModel {
   readonly snapshots = new Map<string, ViewSnapshot>();
-  readonly awaiting = new Set<string>();
+  resources: ViewerState["resources"] = [];
   connected = false;
   connection = "Connecting…";
   selected = orderIds[0];
   view: OrderView = "order-summary";
-  constructor() {
-    this.beginConnection();
-  }
   beginConnection() {
     this.connected = false;
-    this.awaiting.clear();
-    for (const view of views)
-      for (const entity of orderIds) this.awaiting.add(`${view}/${entity}`);
+    this.resources = [];
   }
   accept(snapshot: ViewSnapshot) {
     if (
@@ -49,13 +45,19 @@ export class OrderModel {
     const key = `${snapshot.viewId}/${snapshot.entityId}`;
     // Never compare versions across connections or suppress metadata-only updates.
     this.snapshots.set(key, snapshot);
-    this.awaiting.delete(key);
   }
   get(view: OrderView, id: string) {
     return this.snapshots.get(`${view}/${id}`);
   }
   saved(view: OrderView, id: string) {
-    return !this.connected || this.awaiting.has(`${view}/${id}`);
+    return (
+      !this.connected &&
+      !!this.get(view, id) &&
+      !this.resources.some(
+        (entry) =>
+          entry.viewId === view && entry.entityId === id && entry.current,
+      )
+    );
   }
 }
 export function fact(

@@ -367,6 +367,21 @@ vehicle client. Likewise, the subscription client receives callbacks rather
 than importing the vehicle renderer. These boundaries let the shared machinery
 be read independently of the demo's presentation.
 
+## Public Order and Sports viewers
+
+Both hosts serve an exact list of browser modules. The standalone viewer owns
+the data socket. The demos keep their own playback controls and observations.
+
+```mermaid
+flowchart LR
+  orders["demos/orders/application.ts"] -->|register public modules| assets["demos/viewer-assets.ts"]
+  sports["demos/sports/application.ts"] -->|register public modules| assets
+  assets -->|serve compiled binding| binding["../demos/shared/viewer.ts"]
+  assets -->|serve viewer distribution| viewer["../clients/browser/zooglass-browser.ts"]
+  binding -->|fixed group and bounded recovery| viewer
+  binding -->|convert demo numbers| display["../demos/shared/presentation.ts"]
+```
+
 ## Use the map while reading
 
 For a first connected run, read `cli/integrate.ts`, then `execution/scenario-session.ts`,

@@ -73,8 +73,10 @@ open yet stale or based on an earlier match boundary. A previous-cycle market's
 odds are withheld. Matching progress boundaries do not prove prices are correct
 or make two feeds a single transaction. Delivery gaps remain visible beside them.
 
-On connection loss, every match is labelled as a saved snapshot. Automatic
-reconnection replaces all nine view/entity snapshots, including empty state,
+On connection loss, the [browser viewer](../../clients/browser/README.md)
+keeps last-known snapshots labelled as saved. It retries up to five times
+within thirty seconds. After that, choose **Retry live updates**. Reconnection
+replaces each of the nine view/entity snapshots, including empty state,
 provenance and status-only changes. The page says it is receiving live snapshots
 only after all nine first baselines arrive. Hidden pages release their socket;
 returning pages subscribe afresh. Simulation notices are a separate bounded feed

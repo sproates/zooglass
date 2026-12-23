@@ -140,7 +140,8 @@ for progress, or [CI runs](https://github.com/sproates/zooglass/actions) for che
 The [browser client design](docs/design/integrations/browser-viewer.md) is
 accepted. The experimental [browser module](clients/browser/README.md) covers
 exact snapshots, bounded recovery for public views and clearing for protected
-sessions. Demo adoption and cross-browser qualification remain ahead.
+sessions. Order and Sports use it for their public views. Fleet and wider
+browser qualification remain ahead.
 The [browser guide](zooglass/docs/service/browser.md) uses native WebSockets.
 
 The [category designs and support comparison](docs/design/integrations/support-priorities.md)

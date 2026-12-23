@@ -66,7 +66,7 @@ The UI owns selection, subscriptions, responsive layout and explanations. Its
 [`model.ts`](../demos/live-sports/src/model.ts) checks score-window metadata and fact
 floors/counts before displaying totals. It filters baseline facts from scorer
 lists, but never adds them into a score. Its
-[`connection.ts`](../demos/live-sports/src/connection.ts) replaces snapshots on
+[browser viewer](../clients/browser/README.md) replaces snapshots on
 reconnect. Views can transition independently: window gating is presentation of
 that fact, not a cross-view transaction guarantee.
 

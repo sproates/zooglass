@@ -37,8 +37,10 @@ hidden by an authorisation boundary.
   disclosure. Newer values do not repair missing reports.
 - **Previous cycle** marks retained contributions from a reused slot. A new order
   is not atomically combined with new payment/stock/delivery values.
-- A disconnected viewer retains labelled saved snapshots, retries automatically,
-  and replaces each pair with its first fresh baseline, including empty data.
+- The [browser viewer](../../clients/browser/README.md) labels retained snapshots
+  during an interruption. Each of the twelve pairs becomes current on its own
+  fresh baseline, even when empty. After five retries or thirty seconds,
+  choose **Retry live updates** to reconnect. Simulation controls stay separate.
 - **Simulated delivery events** is a separate bounded Workbench notice feed.
   It cannot determine the view's values or status.
 

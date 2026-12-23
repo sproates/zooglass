@@ -10,7 +10,7 @@ flowchart TB
   html["demos/order-tracker/pages/index.html"]
   startup["demos/order-tracker/pages/startup.js"]
   app["demos/order-tracker/src/app.ts"]
-  connection["demos/order-tracker/src/connection.ts"]
+  connection["demos/shared/viewer.ts"]
   controls["demos/order-tracker/src/controls.ts"]
   app -->|interactive commands, recovery witness and run replacement| controls
   controls -->|re-exports shared control client| sharedControls["demos/vehicle-tracker/src/playback-controls.ts"]
@@ -24,11 +24,12 @@ flowchart TB
   html -->|loads classic capability gate| startup
   startup -->|loads supported application module| app
   app -->|opens twelve fixed subscriptions| connection
-  connection -->|reuses guarded socket protocol| protocol
-  app -->|replaces full snapshot state| model
+  connection -->|subscribes to public views| viewer["clients/browser/zooglass-browser.ts"]
+  connection -->|adapts exact values| presentation["demos/shared/presentation.ts"]
+  connection -->|replaces display values| model
+  app -->|reads view and entity identities| model
   app -->|coalesces rendering per frame| view
   view -->|reads values and supplied metadata| model
-  connection -->|uses fixed view and entity identities| model
 ```
 
 `model.ts` retains only the latest snapshot for each of twelve view/entity pairs.
@@ -38,19 +39,16 @@ compared with the old connection. Empty or waiting snapshots replace old values.
 labels only to explain synthetic slot reuse. It restores keyboard focus and open
 disclosures across updates.
 
-`connection.ts` owns one shared protocol client per connection attempt. It retries
-transport failures every 1.5 seconds, bounds baseline acquisition to ten seconds,
-ignores superseded callbacks and suspends connections while the page is hidden.
-Invalid snapshots stop visibly rather than retrying indefinitely. The unprotected
-viewer retains clearly labelled saved snapshots during disconnection. Protected
-access uses a separate `protected.ts` acceptance binding: it clears the model and
-rendered page on loss and requires explicit fresh admission, without automatic retry.
+The [browser viewer](../../../clients/browser/README.md) owns the public
+connection, admission order, recovery budget and saved values. The shared
+demo binding handles page visibility, Retry and Workbench observations.
+The Order app records the first snapshot per pair for the interactive
+recovery check independently of subsequent screen updates.
 
-The existing subscription module remains at its vehicle path for compatibility.
-Its `onSnapshot` callback and observations carry data, status, provenance,
-publication sequences and version. Existing vehicle `onView` callbacks still
-receive data only. The Order TypeScript build includes the imported shared modules
-and preserves relative module paths under `dist/`; the host serves exact routes.
+The separate protected acceptance binding still exercises individual
+subscribe commands through the vehicle protocol client. It clears the
+model and rendered page on loss and requires fresh admission. The normal
+demo uses public data only.
 
 `app.ts` separately polls the bounded simulator notice feed. Notices describe
 scheduled deliveries, not runtime conclusions, and never feed the snapshot model.

@@ -1,6 +1,6 @@
 import { WebSocket, WebSocketServer } from "ws";
 import { startBrowserHttpServer } from "../../browser/browser-http-server.js";
-import { createBrowserDataRoute } from "../../browser/browser-data-route.js";
+import type { ViewerRoute } from "./restart-route.js";
 import { createCheckpointController } from "../../control/prepared-checkpoints.js";
 import type { DemoState } from "../../control/demo-controller.js";
 import type { ZooGlassSession } from "../../service/zooglass-session.js";
@@ -31,7 +31,7 @@ export async function startInteractiveOrders(options: InteractiveOptions = {}) {
   );
   const control = new WebSocketServer({ noServer: true, maxPayload: 65536 });
   const witness = recoveryWitness(control.clients);
-  let route: ReturnType<typeof createBrowserDataRoute> | undefined;
+  let route: ViewerRoute | undefined;
   let baseUrl: string | undefined;
   let generation = 0;
   let closing: Promise<void> | undefined;

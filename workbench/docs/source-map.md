@@ -511,6 +511,8 @@ flowchart TB
   interactive -->|owns durable run per Reset| run["demos/orders/run.ts"]
   interactive -->|correlates viewer observations| recovery["demos/orders/recovery.ts"]
   run -->|checks loss and first baseline before resuming| recovery
+  run -->|holds up to 16 viewer handshakes during planned restart| pending["demos/orders/restart-route.ts"]
+  pending -->|passes waiting handshakes to the same run| route
   run -->|same first-cycle actions| timeline["demos/orders/timeline.ts"]
   run -->|reopens source sockets per generation| sources["demos/orders/source-session.ts"]
   run -->|restarts with run-owned SQLite path| service["service/zooglass-session.ts"]

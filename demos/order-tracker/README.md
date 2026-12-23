@@ -67,7 +67,9 @@ mode exposes no control channel or playback buttons. Both modes execute the same
 source deliveries and use the same snapshot rendering.
 
 The final checkpoint pauses sources and restarts ZooGlass against the same SQLite
-store. Keep at least one connected page visible: within 30 seconds, that viewer
+store. During this planned restart the host can hold up to 16 connection
+requests for eight seconds each while the service starts. Reset and shutdown
+discard waiting requests. Keep at least one connected page visible: within 30 seconds, that viewer
 must observe disconnection and supply its first twelve fresh baselines. Values,
 provenance and progress must match the pre-stop snapshots; versions and age status
 may advance. The source then retries its retained committed publication (duplicate)

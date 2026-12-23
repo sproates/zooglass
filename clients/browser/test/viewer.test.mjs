@@ -11,7 +11,7 @@ test("validate options before opening and copy exact pairs without delimiter col
   for (const invalid of [
     { access: undefined },
     { access: "protected" },
-    { retainOnDisconnect: true },
+    { retainOnDisconnect: "true" },
     { resources: [] },
     { resources: [order, { ...order }] },
     {
@@ -273,7 +273,7 @@ test("a missing handshake times out even without socket callbacks", (t) => {
   assert.ok(sockets[0].closed);
 });
 
-test("a blocked socket constructor stops the viewer without leaking the error", (t) => {
+test("a blocked socket constructor interrupts the viewer without leaking the error", (t) => {
   const { viewer, state } = setup(t);
   globalThis.WebSocket = class {
     constructor() {
@@ -282,7 +282,7 @@ test("a blocked socket constructor stops the viewer without leaking the error", 
   };
   viewer.start();
   assert.equal(state().issue, "transport");
-  assert.equal(state().connection, "stopped");
+  assert.equal(state().connection, "recovering");
   assert.ok(!JSON.stringify(state()).includes("private"));
 });
 

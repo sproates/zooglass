@@ -1,14 +1,13 @@
 # Live ZooGlass views in a browser
 
-Use this experimental ES module to display public views from the standalone
+Use this experimental ES module to display live views from the standalone
 service. A viewer keeps the latest snapshot for each requested view and entity.
 One page can show an order as soon as it arrives while tracking is still loading.
 
-This first implementation supports **one connection to an open service**.
-A disconnect clears every result and stops the viewer. Reload the example to
-connect again. Use public data only. Protected sessions, automatic recovery and
-retained snapshots are [planned separately](../../docs/design/integrations/browser-viewer.md).
-There is no registry package yet.
+Use **open** for public data with automatic recovery. For views that require
+a session, use **protected** and supply a synchronous clearing function.
+The server enforces access. The client controls what the page retains when
+the connection ends. There is no registry package yet.
 
 ## Try the order page
 
@@ -89,12 +88,74 @@ function unmount() {
   `Decimal` objects. Use `.text` for exact display, `toSafeInteger(value)`
   for small integers and `approximate(value)` when rounding is acceptable.
   The conversions throw for unsafe integers and non-finite results respectively.
-- A stopped viewer exposes a short `issue` and clears every pair together.
-  A generic socket error ends this attempt as `transport`, even if a more
-  specific close follows. Dispose and create a new viewer to start again.
+
+## Recover a public screen
+
+When a connection breaks, every `current` slot clears immediately. Render a
+reconnecting indicator while the viewer is `recovering` or `connecting`.
+The viewer starts again at the first pair. Each new baseline replaces the
+previous result even if the version is lower or the data is empty.
+
+By default the viewer drops all old data. Set `retainOnDisconnect: true`
+only for public data you want to label as **last known**. Read `entry.saved`
+separately from `entry.current`. Each saved result survives failed attempts
+until its own baseline arrives. Stopping or disposing removes both.
+
+Transport errors, startup timeouts and overload allow up to five further
+attempts after 250 ms, 500 ms, 1 s, 2 s and 2 s. A generic socket error
+allows up to one second for a more specific close code. A policy or size
+close, access refusal, invalid request, protocol error or capacity failure
+stops the viewer. Read `issue` for the reason. A silent network loss may
+take time to detect.
+
+Only a full set of baselines resets the recovery budget. Once `exhausted`,
+offer a button that calls `viewer.retry()`. A `stopped` viewer requires
+disposal and replacement. The [order page](example/index.html) shows how to
+dispose on page hide and recreate once on return.
+
+## Clear a protected screen
+
+Use an HTTPS page and a trusted WSS URL. Your application establishes the
+[session cookie and allowed origin](../../zooglass/docs/access-policy.md).
+Create a viewer after checking the session. Never supply the endpoint from
+a page parameter.
+
+```js
+function showOrder(endpoint, output) {
+  let frame;
+  const viewer = createViewer({
+    access: "protected",
+    endpoint,
+    resources: [{ viewId: "order-summary", entityId: "order-42" }],
+    onClear() {
+      cancelAnimationFrame(frame);
+      output.replaceChildren();
+    },
+  });
+  viewer.subscribe(() => {
+    if (!viewer.getState().resources[0].current) return;
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => {
+      const { current } = viewer.getState().resources[0];
+      if (current) output.textContent = current.status.publication;
+    });
+  });
+  viewer.start();
+  return viewer;
+}
+```
+
+On loss, refusal, timeout or disposal the store clears, then `onClear` runs
+synchronously before listeners. Clear hidden inputs, charts, cached copies and
+derived values there too. Protected viewers never retry or retain snapshots.
+Dispose before logout, user changes, page hide or observed suspension. Recheck
+access before creating a new viewer on return. The browser may freeze without
+warning and keep its own page image. The viewer can only react to observed loss.
+
+## Limits
 
 Startup allows ten seconds to open, ten seconds per acknowledgement and
-baseline together, and thirty seconds overall. Text and expanded JSON each
+baseline together, and thirty seconds overall from start, loss after a full set of baselines, or explicit retry. Text and expanded JSON each
 have a 1 MiB limit per message. The parser allows 64 levels and 4,096 digits
 per token and expanded number. Retained snapshots share an 8 MiB wire budget.
 These limits exclude browser buffering and copies held by the application.
@@ -105,10 +166,14 @@ These limits exclude browser buffering and copies held by the application.
 flowchart LR
   Page[Page] -->|Create and start| Viewer[zooglass-browser.ts]
   Viewer -->|Validate configuration| Options[options.ts]
-  Viewer <-->|WebSocket| Service[Standalone service]
-  Viewer -->|Validate messages| Protocol[protocol.ts]
+  Viewer -->|Start or retire| Attempt[attempt.ts]
+  Viewer -->|Schedule recovery| Alarm[alarm.ts]
+  Attempt -->|Enforce deadlines| Alarm
+  Attempt <-->|WebSocket| Service[Standalone service]
+  Attempt -->|Validate messages| Protocol[protocol.ts]
   Protocol -->|Parse exact values| Codec[Shared lossless.ts]
-  Viewer -->|Commit changes| Store[store.ts]
+  Attempt -->|Commit snapshots| Store[store.ts]
+  Viewer -->|Manage recovery and clearing| Store
   Store -->|Change notification| Page
 ```
 
@@ -117,3 +182,5 @@ The build emits JavaScript and TypeScript declarations. It compiles the
 the viewer. Run `npm run test:viewer --prefix workbench` for scripted sockets.
 The [Chromium test](../../workbench/test/browser/browser-viewer.test.ts)
 loads the actual page with a prepared service JAR in the browser suite.
+The [protected check](../../workbench/test/browser/browser-viewer-protected.test.ts)
+uses a real TLS service, test authority and a [page with deferred rendering](../../workbench/test/browser/support/protected-viewer.html).

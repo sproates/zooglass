@@ -2,7 +2,8 @@
 
 Accepted design for the standalone [snapshot protocol](../client-delivery.md)
 as shipped in 0.1.4. The [browser module](../../../clients/browser/README.md) implements
-the first step for public views. Later steps below describe planned behaviour.
+the first two steps, including recovery and protected sessions. Demo adoption
+and cross-browser qualification remain ahead.
 For a direct socket example see the [plain WebSocket walkthrough](../../../zooglass/docs/service/browser.md).
 
 An order page shows the order summary and a delivery panel. After the laptop

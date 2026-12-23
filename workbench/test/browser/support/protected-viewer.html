@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Protected viewer check</title>
+  </head>
+  <body>
+    <p id="status"></p>
+    <output></output>
+    <input type="hidden" id="selection" />
+    <script type="module">
+      import { createViewer } from "/browser/zooglass-browser.js";
+      const output = document.querySelector("output");
+      const selection = document.querySelector("#selection");
+      const status = document.querySelector("#status");
+      let viewer;
+      let repaint;
+      let frame;
+      function clear() {
+        cancelAnimationFrame(frame);
+        output.textContent = "";
+        selection.value = "";
+      }
+      function leave() {
+        viewer?.dispose();
+        viewer = undefined;
+      }
+      window.addEventListener("pagehide", leave);
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) leave();
+      });
+      window.admit = (endpoint) => {
+        leave();
+        const session = createViewer({
+          access: "protected",
+          endpoint,
+          resources: [{ viewId: "live-map", entityId: "car-17" }],
+          onClear: clear,
+        });
+        viewer = session;
+        session.subscribe(() => {
+          const { connection, resources, issue } = session.getState();
+          status.textContent = [connection, issue].filter(Boolean).join(" ");
+          if (!resources[0].current) return;
+          repaint = () => {
+            const snapshot = session.getState().resources[0].current;
+            if (!snapshot) return;
+            output.textContent = snapshot.data.position.sequence.text;
+            selection.value = snapshot.entityId;
+          };
+          frame = requestAnimationFrame(repaint);
+        });
+        session.start();
+      };
+      // Keep the old drawing callback to exercise a late, already queued paint.
+      window.latePaint = () => repaint?.();
+    </script>
+  </body>
+</html>

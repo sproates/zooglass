@@ -23,6 +23,16 @@ test(
     const page = await browser.newPage();
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
+    await page.addInitScript(() => {
+      const sockets: WebSocket[] = [];
+      Object.assign(window, { sockets });
+      window.WebSocket = class extends WebSocket {
+        constructor(url: string | URL) {
+          super(url);
+          sockets.push(this);
+        }
+      };
+    });
     await page.goto(new URL("/index.html", service.baseUrl).href);
     const status = page.getByRole("status");
     await status.filter({ hasText: "open · waiting" }).waitFor();
@@ -35,6 +45,30 @@ test(
     await page
       .getByText("delivered · courier-primary", { exact: false })
       .waitFor();
+    const socketCount = () =>
+      page.evaluate(() => Reflect.get(window, "sockets").length);
+    assert.equal(await socketCount(), 1);
+    await page.evaluate(() => Reflect.get(window, "sockets")[0].close());
+    await page.waitForFunction(
+      () => Reflect.get(window, "sockets").length === 2,
+    );
+    await status.filter({ hasText: "open · ready" }).waitFor();
+    await page.evaluate(() => {
+      window.dispatchEvent(
+        new PageTransitionEvent("pagehide", { persisted: true }),
+      );
+    });
+    assert.equal(await page.locator("dd").count(), 0);
+    await page.evaluate(() => {
+      window.dispatchEvent(
+        new PageTransitionEvent("pageshow", { persisted: true }),
+      );
+      window.dispatchEvent(
+        new PageTransitionEvent("pageshow", { persisted: true }),
+      );
+    });
+    await status.filter({ hasText: "open · ready" }).waitFor();
+    assert.equal(await socketCount(), 3);
     await page.getByRole("button", { name: "Disconnect" }).click();
     assert.equal(await status.textContent(), "disposed");
     assert.equal(await page.locator("dd").count(), 0);

@@ -6,9 +6,21 @@ export type Json =
   null | boolean | string | Decimal | Json[] | { [key: string]: Json };
 export const jsonLimits = { bytes: 16 * 1024 * 1024, depth: 64, digits: 4096 };
 
-function decimal(token: string): Decimal {
+const encoder = new TextEncoder();
+export function utf8Bytes(text: string): number {
+  return encoder.encode(text).byteLength;
+}
+
+export class JsonSizeError extends Error {}
+
+function decimal(token: string, tokenDigits: number): Decimal {
   const match = /^(-?)(\d+)(?:\.(\d+))?(?:[eE]([+-]?\d+))?$/.exec(token)!;
   const [, sign, whole, fraction = "", power = "0"] = match;
+  if (
+    token.length > tokenDigits &&
+    token.replace(/\D/g, "").length > tokenDigits
+  )
+    throw new Error("invalid-json: numeric token digit limit");
   const exponent = Number(power);
   if (
     !Number.isSafeInteger(exponent) ||
@@ -46,23 +58,24 @@ function scalarString(value: string) {
   return value;
 }
 
-/** A caller may narrow the canonical budget, for example for the remaining JSONL artifact. */
+/** Callers can narrow the canonical budget and cap token digits including the exponent. */
 export function parseJson(
   text: string,
   canonicalByteLimit = jsonLimits.bytes,
+  tokenDigits = Infinity,
 ): Json {
   if (!Number.isSafeInteger(canonicalByteLimit) || canonicalByteLimit < 0)
     throw new Error(
       "invalid-json: canonical byte budget must be a nonnegative safe integer",
     );
-  if (Buffer.byteLength(text) > jsonLimits.bytes)
+  if (utf8Bytes(text) > jsonLimits.bytes)
     throw new Error("invalid-json: byte limit");
   const limit = Math.min(jsonLimits.bytes, canonicalByteLimit);
   let canonicalBytes = 0;
   const reserve = (bytes: number) => {
     canonicalBytes += bytes;
     if (canonicalBytes > limit)
-      throw new Error("invalid-json: canonical byte limit");
+      throw new JsonSizeError("invalid-json: canonical byte limit");
   };
   let offset = 0;
   const whitespace = () => {
@@ -83,7 +96,7 @@ export function parseJson(
         const decoded = scalarString(
           JSON.parse(text.slice(start, offset)) as string,
         );
-        reserve(Buffer.byteLength(JSON.stringify(decoded)));
+        reserve(utf8Bytes(JSON.stringify(decoded)));
         return decoded;
       }
     }
@@ -142,7 +155,7 @@ export function parseJson(
     );
     if (!token) return fail();
     offset += token[0].length;
-    const number = decimal(token[0]);
+    const number = decimal(token[0], tokenDigits);
     reserve(number.text.length);
     return number;
   };
@@ -181,9 +194,7 @@ export function canonicalJson(
   canonicalByteLimit = jsonLimits.bytes,
 ): string {
   const encoded = encodeJson(parseJson(text, canonicalByteLimit));
-  if (
-    Buffer.byteLength(encoded) > Math.min(jsonLimits.bytes, canonicalByteLimit)
-  )
-    throw new Error("invalid-json: canonical byte limit");
+  if (utf8Bytes(encoded) > Math.min(jsonLimits.bytes, canonicalByteLimit))
+    throw new JsonSizeError("invalid-json: canonical byte limit");
   return encoded;
 }

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Order 42 · ZooGlass</title>
+    <style>
+      body {
+        max-width: 36rem;
+        margin: 10vh auto;
+        padding: 1.5rem;
+        background: #f7f4ec;
+        color: #302d27;
+        font:
+          1.15rem/1.6 Georgia,
+          serif;
+      }
+      p,
+      button {
+        font:
+          1rem/1.5 system-ui,
+          sans-serif;
+      }
+      h1 {
+        border-bottom: 3px double;
+        padding-bottom: 0.5rem;
+      }
+      dt {
+        font-weight: bold;
+      }
+      dd {
+        margin: 0 0 1rem;
+      }
+      button {
+        padding: 0.4rem 1rem;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Order 42</h1>
+    <p role="status"></p>
+    <dl></dl>
+    <button type="button">Disconnect</button>
+    <script type="module">
+      import { createViewer } from "./browser/zooglass-browser.js";
+      const viewer = createViewer({
+        access: "open",
+        resources: [{ viewId: "order-summary", entityId: "order-42" }],
+      });
+      const details = document.querySelector("dl");
+      const button = document.querySelector("button");
+      viewer.subscribe(() => {
+        const { connection, issue, resources } = viewer.getState();
+        const { current } = resources[0];
+        details.replaceChildren();
+        document.querySelector("p").textContent = [
+          connection,
+          issue,
+          current?.status.publication,
+        ]
+          .filter(Boolean)
+          .join(" · ");
+        button.disabled = connection === "disposed" || connection === "stopped";
+        if (!current) return;
+        for (const field of ["order", "payment", "delivery"]) {
+          const term = document.createElement("dt");
+          term.textContent = field;
+          const description = document.createElement("dd");
+          const value = current.data[field]?.state;
+          description.textContent = [
+            typeof value === "string" ? value : "Waiting",
+            current.provenance[field]?.sourceId,
+            current.status.fields[field]?.freshness,
+          ]
+            .filter(Boolean)
+            .join(" · ");
+          details.append(term, description);
+        }
+      });
+      button.onclick = () => viewer.dispose();
+      viewer.start();
+    </script>
+  </body>
+</html>

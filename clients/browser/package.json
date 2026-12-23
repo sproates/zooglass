@@ -1,0 +1,11 @@
+{
+  "name": "@zooglass/browser",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/browser/zooglass-browser.d.ts",
+      "import": "./dist/browser/zooglass-browser.js"
+    }
+  }
+}

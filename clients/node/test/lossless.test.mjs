@@ -23,3 +23,11 @@ test("expanded canonical values and nested containers remain bounded", () => {
   assert.throws(() => parseJson("[".repeat(65) + "0" + "]".repeat(65)));
   assert.equal(canonicalJson("1e2", 3), "100");
 });
+
+test("UTF-8 byte budgets and optional token bounds preserve default decoding", () => {
+  assert.equal(canonicalJson('"😀"', 6), '"😀"');
+  assert.throws(() => canonicalJson('"😀"', 5), /canonical byte limit/);
+  const value = "1e" + "0".repeat(4096);
+  assert.equal(canonicalJson(value), "1");
+  assert.throws(() => parseJson(value, 1024, 4096), /token digit limit/);
+});

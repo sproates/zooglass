@@ -1,8 +1,9 @@
 # A browser client for live ZooGlass views
 
-Design proposal for the standalone [snapshot protocol](../client-delivery.md)
-as shipped in 0.1.4. The examples show the proposed API. Today you can use
-the [plain WebSocket walkthrough](../../../zooglass/docs/service/browser.md).
+Accepted design for the standalone [snapshot protocol](../client-delivery.md)
+as shipped in 0.1.4. The [browser module](../../../clients/browser/README.md) implements
+the first step for public views. Later steps below describe planned behaviour.
+For a direct socket example see the [plain WebSocket walkthrough](../../../zooglass/docs/service/browser.md).
 
 An order page shows the order summary and a delivery panel. After the laptop
 wakes, the summary comes back empty. Tracking takes another second to arrive.
@@ -23,7 +24,7 @@ views](../../../workbench/src/demos/orders/configuration.ts). For the service
 walkthrough, use just `order-summary` and `order-42`.
 
 ```js
-import { createViewer } from "./zooglass-browser.js";
+import { createViewer } from "./browser/zooglass-browser.js";
 
 const viewer = createViewer({
   access: "open",
@@ -210,8 +211,8 @@ tuning it. Measure them against the examples before advertising support.
   suspended page timers may run late. Never infer service freshness from them.
 
 Target modern browsers with native WebSocket, ES modules, BigInt and TextEncoder.
-Adapt the [existing exact codec](../../../clients/node/src/lossless.ts) behind a
-browser-safe byte counter. It uses Node Buffer today. Preserve Node behaviour
+The [shared exact codec](../../../clients/node/src/lossless.ts) uses TextEncoder
+for browser-safe byte counts. Preserve Node behaviour
 with shared conformance vectors and verify an ordinary browser import without
 Node globals, runtime dependencies on demos or Workbench, or a bundler.
 Check the [HA client's numeric conventions](../../../workbench/docs/ha-client.md)

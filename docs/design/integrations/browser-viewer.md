@@ -4,11 +4,11 @@ Design proposal for the standalone [snapshot protocol](../client-delivery.md)
 as shipped in 0.1.4. The examples show the proposed API. Today you can use
 the [plain WebSocket walkthrough](../../../zooglass/docs/service/browser.md).
 
-An order page shows the order summary and a delivery map. After the laptop
+An order page shows the order summary and a delivery panel. After the laptop
 wakes, the summary comes back empty. Tracking takes another second to arrive.
-The page should remove the old payment details immediately, keep the map in
+The page should remove the old payment details immediately, keep the panel in
 a waiting state and show the courier when tracking arrives. If the courier's
-last report is stale, the map should say so even with a healthy connection.
+last report is stale, the panel should say so even with a healthy connection.
 
 Give the application a small browser module that owns that subscription
 lifecycle. The application decides how to present each result. ZooGlass
@@ -18,7 +18,9 @@ continues to choose contributions, evaluate freshness and maintain views.
 
 Ship a browser ES module with TypeScript declarations from `clients/browser/`.
 The import below assumes a locally built module. Registry publication and
-versioning are separate decisions.
+versioning are separate decisions. This screen uses the [Order demo's two
+views](../../../workbench/src/demos/orders/configuration.ts). For the service
+walkthrough, use just `order-summary` and `order-42`.
 
 ```js
 import { createViewer } from "./zooglass-browser.js";
@@ -26,8 +28,8 @@ import { createViewer } from "./zooglass-browser.js";
 const viewer = createViewer({
   access: "open",
   resources: [
-    { viewId: "order-summary", entityId: "order-42" },
-    { viewId: "order-tracking", entityId: "order-42" }
+    { viewId: "order-summary", entityId: "order-1" },
+    { viewId: "order-tracking", entityId: "order-1" }
   ]
 });
 
@@ -37,8 +39,8 @@ function paint() {
   showConnection(state.connection, state.issue);
   if (summary.current) showOrder(summary.current.data, summary.current.status);
   else clearOrder();
-  if (tracking.current) showMap(tracking.current);
-  else clearMap();
+  if (tracking.current) showDelivery(tracking.current);
+  else clearDelivery();
 }
 
 const stopListening = viewer.subscribe(paint);
@@ -94,6 +96,13 @@ a scheduled paint.
 | `pendingCount` | Number of requested resources without a current snapshot, including during recovery. |
 | `current.status` | Server publication state, missing fields, required contributions, field freshness, fact metadata and input progress. A current snapshot can have empty data or be waiting for contributions. |
 
+Entries start pending. A lost attempt moves all entries to cleared in one
+notification. A new attempt starts them pending again, preserving only eligible
+saved data. Use recovering during backoff, connecting during the next handshake
+and open once it succeeds. Clear the previous issue on success. Notify once per
+accepted snapshot before processing the next message, even when only status
+changes. This lets a demo observe each first snapshot before batching redraws.
+
 Keep complete `data`, `provenance`, `publicationSequences`, `status`, IDs and
 `version` together. Preserve missing versus null, empty history, absent fact
 sequences and status-only changes. For example, read
@@ -123,8 +132,8 @@ from the browser clock or reconstruct scores by counting events.
    attempts until that pair receives a replacement. Clear on terminal errors
    and disposal. No persistent storage.
 4. An open viewer retries transport failure, startup timeout and overload
-   (1013) within the limits below. For open mode a generic browser error can precede a more
-   specific close. Invalidate data immediately, wait up to one second for that
+   (1013) within the limits below. A generic browser error can precede a
+   more specific close in open mode. Invalidate data immediately, wait up to one second for that
    socket's close code before classifying it, and decide once. The retired
    socket may supply only this close code, never another update. A close without
    a preceding error is handled directly. Oversize (1009), policy (1008),
@@ -147,14 +156,15 @@ Require the caller to choose `access: "open"` or `access: "protected"`.
 This selects client behaviour. The server enforces access. Open mode is for
 public data only and defaults to same-host `/views/live` using the page's
 secure or insecure WebSocket scheme. Protected mode requires an HTTPS page,
-an explicit trusted WSS viewer endpoint (the `endpoint` option) and a synchronous `onClear` callback. Support a
-configured viewer origin under the service's [allowed Origin and session-cookie
+a trusted WSS viewer URL in `endpoint` and a synchronous `onClear` callback.
+Support a configured viewer origin under the service's [allowed Origin and session-cookie
 rules](../../../zooglass/docs/access-policy.md). Reject URL credentials, query
 strings, fragments and insecure downgrade. Use trusted application configuration,
 never an endpoint supplied by a page parameter. Login and cookie issuance belong
 to the host. The client has no operator, bearer-header or publication API.
 
-Reject `retainOnDisconnect: true` in protected mode. On any protected interruption, timeout, access uncertainty, refusal or disposal,
+Reject `retainOnDisconnect: true` in protected mode. On any protected
+interruption, timeout, access uncertainty, refusal or disposal,
 retire the attempt and clear the entire store synchronously. Invoke `onClear`
 before ordinary notifications, even with no listeners. The host cancels pending
 draws and clears DOM, charts, selection, cached copies and derived data. A throwing
@@ -192,8 +202,8 @@ tuning it. Measure them against the examples before advertising support.
   versions or assume JavaScript number precision for money. Validate application
   payload shapes in the application.
 - Open timeout 10 seconds, 10 seconds per acknowledgement/baseline pair,
-  30 seconds total from start or loss to the last baseline, including retries. An explicit retry starts a fresh
-  30-second window.
+  30 seconds total from start or loss to the last baseline, including retries.
+  An explicit retry starts a fresh 30-second window.
   Up to five additional attempts after the initial failure with delays of
   250, 500, 1,000, 2,000 and 2,000 ms. The earlier bound wins. Use elapsed
   monotonic time and check expiry on callbacks as well as timers. On a
@@ -218,7 +228,9 @@ without adopting its separate protocol or failover guarantees.
 
 Keep the original demo tests as independent witnesses. Adapt exact payload
 numbers at the domain boundary and preserve existing Workbench observation
-formats. The proof fails if applications still need parallel baseline sets,
+formats. Keep the Order recovery witness separate from display state. It needs
+the first snapshot for each pair on a new connection, even if an update arrives
+before the last baseline. The proof fails if applications still need parallel baseline sets,
 socket timers or protocol parsing, or if the new package requires demo code.
 Reconsider serial startup if the twelve-pair example cannot meet its existing
 startup expectations. Record any compatibility gaps before wider adoption.

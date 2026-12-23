@@ -1,5 +1,6 @@
-import { decode } from "./src/protocol.js";
-import { validate, matches, type ViewerOptions } from "./src/options.js";
+import { Alarm } from "./src/alarm.js";
+import { attempt, closeIssue } from "./src/attempt.js";
+import { validate, type ViewerOptions } from "./src/options.js";
 import { Store, type Issue, type ViewerState } from "./src/store.js";
 
 export { Decimal } from "../node/src/lossless.js";
@@ -17,193 +18,152 @@ export interface Viewer {
   getState(): ViewerState;
   subscribe(listener: () => void): () => void;
   start(): void;
+  retry(): void;
   dispose(): void;
 }
 
-function closeIssue(code: number): Issue {
-  switch (code) {
-    case 1008:
-      return "policy";
-    case 1009:
-      return "size";
-    case 1013:
-      return "overload";
-    default:
-      return "transport";
-  }
-}
+const delays = [250, 500, 1000, 2000, 2000];
 
-/** One public-data connection. Loss clears the group and ends this viewer. */
+/** One access context and one fixed group. Only public viewers can reconnect. */
 export function createViewer(options: ViewerOptions): Viewer {
-  const { pairs, url } = validate(options);
-  const store = new Store(pairs);
+  const { pairs, url, retainOnDisconnect, onClear } = validate(options);
+  const store = new Store(pairs, onClear);
   const { getState, subscribe } = store;
   const sizes = pairs.map(() => 0);
-  let socket: WebSocket | undefined;
-  let timer: number | undefined;
-  let totalDeadline = 0;
-  let deadline = Infinity;
+  const alarm = new Alarm();
+  let active: ReturnType<typeof attempt> | undefined;
+  let closing: WebSocket | undefined;
+  let retries = 0;
+  let totalDeadline = Infinity;
 
-  function finish(issue: Issue | null) {
-    const retired = socket;
-    socket = undefined;
-    clearTimeout(timer);
-    if (retired) {
-      retired.onopen = null;
-      retired.onmessage = null;
-      retired.onclose = null;
-      retired.onerror = null;
-      retired.close();
-    }
-    store.clear(issue);
+  function ready() {
+    totalDeadline = Infinity;
+    retries = 0;
   }
 
-  function expired() {
-    if (performance.now() < deadline) {
-      return false;
+  function connect() {
+    const started = performance.now();
+    if (started >= totalDeadline) {
+      store.interrupt("exhausted", "timeout", retainOnDisconnect);
+      return;
     }
-    finish("timeout");
-    return true;
+    active = attempt({
+      url,
+      pairs,
+      store,
+      sizes,
+      totalDeadline,
+      ready,
+      failed,
+    });
+    store.connecting();
+    active?.start(started);
   }
 
-  function checkDeadline() {
-    if (socket && !expired()) {
-      timer = setTimeout(
-        checkDeadline,
-        Math.ceil(deadline - performance.now()),
+  function classify(issue: Issue) {
+    if (issue !== "transport" && issue !== "timeout" && issue !== "overload") {
+      store.clear(issue);
+      return;
+    }
+    const now = performance.now();
+    if (now >= totalDeadline || retries === delays.length) {
+      store.interrupt(
+        "exhausted",
+        now >= totalDeadline ? "timeout" : issue,
+        retainOnDisconnect,
       );
+      return;
+    }
+    const due = Math.min(totalDeadline, now + delays[retries++]);
+    if (getState().connection !== "recovering" || getState().issue !== issue) {
+      store.interrupt("recovering", issue, retainOnDisconnect);
+    }
+    if (getState().connection === "recovering") {
+      alarm.at(due, connect);
     }
   }
 
-  function boundStartup() {
-    clearTimeout(timer);
-    deadline = Math.min(totalDeadline, performance.now() + 10_000);
-    checkDeadline();
-  }
-
-  function requestNext() {
-    if (!socket) {
-      return;
-    }
-    const index = getState().resources.findIndex(
-      (entry) => entry.phase === "pending",
-    );
-    if (index < 0) {
-      return;
-    }
-    boundStartup();
-    if (!socket) {
-      return;
-    }
-    try {
-      socket.send(JSON.stringify({ action: "subscribe", ...pairs[index] }));
-    } catch {
-      finish("transport");
-      return;
-    }
-    store.replace(index, "awaitingAck");
-  }
-
-  function receive(raw: unknown) {
-    const message = decode(raw);
-    if (expired()) {
-      return;
-    }
-    if ("issue" in message) {
-      finish(message.issue);
-      return;
-    }
-    const pair = "ack" in message ? message.ack : message.update;
-    const index = pairs.findIndex((item) => matches(item, pair));
-    const entry = getState().resources[index];
-    if ("ack" in message) {
-      if (entry?.phase !== "awaitingAck") {
-        finish("protocol");
+  function waitForClose(socket: WebSocket) {
+    closing = socket;
+    const limit = Math.min(totalDeadline, performance.now() + 1000);
+    const decide = (issue: Issue) => {
+      if (closing !== socket) {
         return;
       }
-      store.replace(index, "awaitingBaseline");
+      closing = undefined;
+      socket.onclose = null;
+      alarm.cancel();
+      classify(issue);
+    };
+    socket.onclose = (event) =>
+      decide(performance.now() < limit ? closeIssue(event.code) : "transport");
+    store.interrupt("recovering", "transport", retainOnDisconnect);
+    if (closing === socket) {
+      alarm.at(limit, () => decide("transport"));
+      socket.close();
+    }
+  }
+
+  function failed(issue: Issue, socket?: WebSocket) {
+    active = undefined;
+    if (!retainOnDisconnect) {
+      sizes.fill(0);
+    }
+    if (onClear) {
+      socket?.close();
+      store.clear(issue);
       return;
     }
-    if (
-      !entry ||
-      (entry.current
-        ? message.update.version <= entry.current.version
-        : entry.phase !== "awaitingBaseline")
-    ) {
-      finish("protocol");
-      return;
+    if (totalDeadline === Infinity) {
+      totalDeadline = performance.now() + 30_000;
     }
-    sizes[index] = message.bytes;
-    if (sizes.reduce((total, bytes) => total + bytes, 0) > 8 * 1024 * 1024) {
-      finish("capacity");
-      return;
+    if (socket) {
+      waitForClose(socket);
+    } else {
+      classify(issue);
     }
-    const baseline = !entry.current;
-    if (baseline && getState().pendingCount === 1) {
-      clearTimeout(timer);
-      deadline = Infinity;
-    }
-    store.replace(index, "current", message.update);
-    if (baseline) {
-      requestNext();
-    }
+  }
+
+  function begin() {
+    retries = 0;
+    totalDeadline = performance.now() + 30_000;
+    connect();
   }
 
   function start() {
     const { connection } = getState();
-    if (connection === "stopped" || connection === "disposed") {
+    if (connection === "idle") {
+      begin();
+    } else if (
+      connection === "stopped" ||
+      connection === "disposed" ||
+      connection === "exhausted"
+    ) {
       throw new Error("Viewer has ended");
     }
-    if (connection !== "idle") {
-      return;
+  }
+
+  function retry() {
+    if (getState().connection !== "exhausted") {
+      throw new Error("Viewer is not exhausted");
     }
-    const started = performance.now();
-    totalDeadline = started + 30_000;
-    store.connecting();
-    if (getState().connection === "disposed") {
-      return;
-    }
-    deadline = started + 10_000;
-    if (expired()) {
-      return;
-    }
-    try {
-      const active = new WebSocket(url);
-      socket = active;
-      checkDeadline();
-      if (!socket) {
-        return;
-      }
-      active.onopen = () => {
-        if (socket === active && !expired()) {
-          requestNext();
-        }
-      };
-      active.onmessage = (event) => {
-        if (socket === active && !expired()) {
-          receive(event.data);
-        }
-      };
-      active.onerror = () => {
-        if (socket === active && !expired()) {
-          finish("transport");
-        }
-      };
-      active.onclose = (event) => {
-        if (socket === active && !expired()) {
-          finish(closeIssue(event.code));
-        }
-      };
-    } catch {
-      finish("transport");
-    }
+    begin();
   }
 
   function dispose() {
-    if (getState().connection !== "disposed") {
-      finish(null);
+    if (getState().connection === "disposed") {
+      return;
     }
+    alarm.cancel();
+    active?.cancel();
+    active = undefined;
+    if (closing) {
+      closing.onclose = null;
+      closing.close();
+      closing = undefined;
+    }
+    store.clear(null);
   }
 
-  return { getState, subscribe, start, dispose };
+  return { getState, subscribe, start, retry, dispose };
 }

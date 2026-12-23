@@ -43,13 +43,11 @@
     <button type="button">Disconnect</button>
     <script type="module">
       import { createViewer } from "./browser/zooglass-browser.js";
-      const viewer = createViewer({
-        access: "open",
-        resources: [{ viewId: "order-summary", entityId: "order-42" }],
-      });
+      let viewer;
+      let disconnected = false;
       const details = document.querySelector("dl");
       const button = document.querySelector("button");
-      viewer.subscribe(() => {
+      function paint() {
         const { connection, issue, resources } = viewer.getState();
         const { current } = resources[0];
         details.replaceChildren();
@@ -60,6 +58,8 @@
         ]
           .filter(Boolean)
           .join(" · ");
+        button.textContent =
+          connection === "exhausted" ? "Retry" : "Disconnect";
         button.disabled = connection === "disposed" || connection === "stopped";
         if (!current) return;
         for (const field of ["order", "payment", "delivery"]) {
@@ -76,9 +76,32 @@
             .join(" · ");
           details.append(term, description);
         }
-      });
-      button.onclick = () => viewer.dispose();
-      viewer.start();
+      }
+
+      function show() {
+        if (viewer || disconnected) return;
+        viewer = createViewer({
+          access: "open",
+          resources: [{ viewId: "order-summary", entityId: "order-42" }],
+        });
+        viewer.subscribe(paint);
+        viewer.start();
+      }
+      function hide() {
+        viewer?.dispose();
+        viewer = undefined;
+      }
+      button.onclick = () => {
+        if (viewer?.getState().connection === "exhausted") {
+          viewer.retry();
+        } else {
+          disconnected = true;
+          hide();
+        }
+      };
+      window.addEventListener("pagehide", hide);
+      window.addEventListener("pageshow", show);
+      show();
     </script>
   </body>
 </html>

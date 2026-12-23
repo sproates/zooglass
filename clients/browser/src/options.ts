@@ -1,12 +1,22 @@
 import { utf8Bytes } from "../../node/src/lossless.js";
 import type { Resource } from "./protocol.js";
 
-export interface ViewerOptions {
-  readonly access: "open";
+export type ViewerOptions = {
   readonly resources: readonly Resource[];
-  readonly endpoint?: string;
-  readonly retainOnDisconnect?: false;
-}
+} & (
+  | {
+      readonly access: "open";
+      readonly endpoint?: string;
+      readonly retainOnDisconnect?: boolean;
+      readonly onClear?: never;
+    }
+  | {
+      readonly access: "protected";
+      readonly endpoint: string;
+      readonly retainOnDisconnect?: false;
+      readonly onClear: () => void;
+    }
+);
 
 export function matches(a: Resource, b: Resource) {
   return a.viewId === b.viewId && a.entityId === b.entityId;
@@ -53,9 +63,25 @@ export function validate({
   resources,
   endpoint,
   retainOnDisconnect = false,
+  onClear,
 }: ViewerOptions) {
-  if (access !== "open" || retainOnDisconnect !== false) {
-    throw new TypeError("Only open viewers without retention are supported");
+  if (access === "protected") {
+    if (
+      location.protocol !== "https:" ||
+      endpoint === undefined ||
+      typeof onClear !== "function" ||
+      retainOnDisconnect !== false
+    ) {
+      throw new TypeError(
+        "Protected viewers require HTTPS, a WSS endpoint, synchronous onClear and no retention",
+      );
+    }
+  } else if (
+    access !== "open" ||
+    typeof retainOnDisconnect !== "boolean" ||
+    onClear !== undefined
+  ) {
+    throw new TypeError("Invalid viewer access options");
   }
   if (
     !Array.isArray(resources) ||
@@ -72,5 +98,10 @@ export function validate({
     }
     pairs.push(pair);
   }
-  return { pairs: Object.freeze(pairs), url: viewerUrl(endpoint) };
+  return {
+    pairs: Object.freeze(pairs),
+    url: viewerUrl(endpoint),
+    retainOnDisconnect,
+    onClear,
+  };
 }

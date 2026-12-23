@@ -1,6 +1,6 @@
 import { connectControls } from "./controls.js";
-import { OrderModel, type ViewSnapshot } from "./model.js";
-import { connectOrders } from "./connection.js";
+import { OrderModel, orderIds, views, type ViewSnapshot } from "./model.js";
+import { connectDemo } from "../../shared/viewer.js";
 import { renderOrders, selectOrder, selectView } from "./view.js";
 
 const model = new OrderModel();
@@ -17,48 +17,37 @@ function redraw() {
 }
 renderOrders(model);
 const openConnection = () =>
-  connectOrders(
-    (snapshot) => {
-      model.accept(snapshot);
+  connectDemo({
+    name: "order",
+    views,
+    ids: orderIds,
+    model,
+    redraw,
+    onAttempt: () => firstSnapshots.clear(),
+    onSnapshot(snapshot) {
       const key = `${snapshot.viewId}/${snapshot.entityId}`;
-      if (!firstSnapshots.has(key)) firstSnapshots.set(key, snapshot);
-      redraw();
+      if (recovery?.lost && !firstSnapshots.has(key))
+        firstSnapshots.set(key, snapshot);
     },
-    (state) => {
-      if (state === "connecting") {
-        model.beginConnection();
-        firstSnapshots.clear();
-      }
-      if (state === "disconnected" && recovery && !recovery.lost) {
+    onLost() {
+      if (recovery && !recovery.lost) {
         recovery.lost = true;
         controls?.recovery(recovery.id, "lost");
       }
+    },
+    onReady() {
       if (
-        state === "connected" &&
         recovery?.lost &&
-        firstSnapshots.size === 12
+        firstSnapshots.size === views.length * orderIds.length
       ) {
         controls?.recovery(recovery.id, "baseline", [
           ...firstSnapshots.values(),
         ]);
+        firstSnapshots.clear();
         recovery = undefined;
       }
-      model.connected = state === "connected";
-      model.connection =
-        state === "connected"
-          ? "Receiving live snapshots"
-          : state === "connecting"
-            ? "Connecting · awaiting fresh snapshots"
-            : state === "disconnected"
-              ? "Disconnected · saved snapshots · retrying"
-              : state;
-      redraw();
     },
-    (event) =>
-      document.dispatchEvent(
-        new CustomEvent("order-observation", { detail: event }),
-      ),
-  );
+  });
 let connection = openConnection();
 let generation: number | undefined;
 let waitingForRun = false;
@@ -69,6 +58,7 @@ if (document.body.dataset.interactive === "true")
         generation = next;
         recovery = undefined;
         connection.close();
+        firstSnapshots.clear();
         model.snapshots.clear();
         model.beginConnection();
         model.connection = "Resetting · awaiting fresh snapshots";

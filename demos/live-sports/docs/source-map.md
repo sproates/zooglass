@@ -14,9 +14,10 @@ flowchart TB
   app -->|coalesces DOM rendering| view["src/view.ts"]
   view -->|presentation rules| model
   app -->|interactive commands and run generations| controls["../vehicle-tracker/src/playback-controls.ts"]
-  app -->|passive subscriptions| connection["src/connection.ts"]
-  connection -->|known identities| model
-  connection -->|guarded full-snapshot protocol| protocol["../vehicle-tracker/src/subscription-client.ts"]
+  app -->|passive subscriptions| connection["../shared/viewer.ts"]
+  connection -->|updates presentation state| model
+  connection -->|nine fixed subscriptions| protocol["../../clients/browser/zooglass-browser.ts"]
+  connection -->|adapt exact values for display| presentation["../shared/presentation.ts"]
 ```
 
 `model.ts` retains at most nine complete view/entity snapshots. Its presentation
@@ -24,10 +25,11 @@ rules filter baseline facts from scorer lists, gate scores against both fields'
 retirement floors/counts and compare explicit market basis with observed source
 progress. It neither adds scores nor reconciles revisions.
 
-`connection.ts` owns bounded reconnect timing and visibility/page lifecycle. It
-uses the same subscription client as Order and Fleet, and waits for all nine
-initial snapshots before calling the connection live. A new connection replaces
-whole snapshots; versions are not compared across connection generations.
+The [browser viewer](../../../clients/browser/README.md) owns the socket,
+baseline admission, saved values and retry budget. The shared demo binding
+manages page visibility, the Retry button and observation events. It waits for
+all nine baselines before calling the connection live. Only decimal odds use
+approximate conversion. Scores, sequence numbers and counters must be safe integers.
 
 `app.ts` binds selection and navigation, batches repaint requests and polls a
 separate bounded notice feed. `view.ts` retains keyboard focus and open details

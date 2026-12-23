@@ -37,8 +37,10 @@ hidden by an authorisation boundary.
   disclosure. Newer values do not repair missing reports.
 - **Previous cycle** marks retained contributions from a reused slot. A new order
   is not atomically combined with new payment/stock/delivery values.
-- A disconnected viewer retains labelled saved snapshots, retries automatically,
-  and replaces each pair with its first fresh baseline, including empty data.
+- The [browser viewer](../../clients/browser/README.md) labels retained snapshots
+  during an interruption. Each of the twelve pairs becomes current on its own
+  fresh baseline, even when empty. After five retries or thirty seconds,
+  choose **Retry live updates** to reconnect. Simulation controls stay separate.
 - **Simulated delivery events** is a separate bounded Workbench notice feed.
   It cannot determine the view's values or status.
 
@@ -65,7 +67,9 @@ mode exposes no control channel or playback buttons. Both modes execute the same
 source deliveries and use the same snapshot rendering.
 
 The final checkpoint pauses sources and restarts ZooGlass against the same SQLite
-store. Keep at least one connected page visible: within 30 seconds, that viewer
+store. During this planned restart the host can hold up to 16 connection
+requests for eight seconds each while the service starts. Reset and shutdown
+discard waiting requests. Keep at least one connected page visible: within 30 seconds, that viewer
 must observe disconnection and supply its first twelve fresh baselines. Values,
 provenance and progress must match the pre-stop snapshots; versions and age status
 may advance. The source then retries its retained committed publication (duplicate)

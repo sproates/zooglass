@@ -13,6 +13,7 @@ BROKERS = {'kafka': 'adapters/kafka/test/broker.py',
            'rabbitmq': 'adapters/rabbitmq/test/broker_fixture.py'}
 HARNESS_DIRECTORIES = ('workbench/src', 'workbench/test', 'zooglass/releases',
                        'clients/node/src', 'clients/node/dist', 'examples/mixed-orders',
+                       'clients/browser/src', 'clients/browser/dist', 'demos/shared',
                        'demos/order-tracker/src', 'demos/order-tracker/dist',
                        'demos/order-tracker/pages', 'adapters/kafka/test',
                        'adapters/rabbitmq/test')
@@ -85,7 +86,8 @@ def harness_files():
             if path.is_file() and '__pycache__' not in path.parts:
                 files[path.relative_to(ROOT).as_posix()] = digest(path)
     for relative in ('workbench/package.json', 'workbench/package-lock.json',
-                     'demos/order-tracker/tsconfig.json', 'clients/node/package.json',
+                     'clients/browser/zooglass-browser.ts', 'clients/browser/tsconfig.json',
+                     'clients/browser/package.json', 'demos/order-tracker/tsconfig.json', 'clients/node/package.json',
                      'clients/node/package-lock.json', *BROKERS.values()):
         files[relative] = digest(ROOT / relative)
     packages = ['playwright', 'playwright-core', 'ws', 'tsx', 'esbuild']

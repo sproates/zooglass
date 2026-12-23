@@ -188,18 +188,26 @@ class ExampleInputTests(unittest.TestCase):
             for relative in inputs.HARNESS_DIRECTORIES:
                 (root / relative).mkdir(parents=True, exist_ok=True)
             for relative in ('workbench/package.json', 'workbench/package-lock.json',
-                             'demos/order-tracker/tsconfig.json', 'clients/node/package.json',
+                             'clients/browser/zooglass-browser.ts', 'clients/browser/tsconfig.json',
+                             'clients/browser/package.json', 'demos/order-tracker/tsconfig.json', 'clients/node/package.json',
                              'clients/node/package-lock.json', *inputs.BROKERS.values()):
                 (root / relative).write_text('{}')
             for name in ('playwright', 'playwright-core', 'ws', 'tsx', 'esbuild', '@esbuild/platform'):
                 package = root / 'workbench/node_modules' / name
                 package.mkdir(parents=True)
                 (package / 'package.json').write_text('{}')
+            viewer = root / 'clients/browser/dist/browser/zooglass-browser.js'
+            viewer.parent.mkdir(parents=True, exist_ok=True)
+            viewer.write_text('original viewer')
             fixture = root / 'adapters/rabbitmq/test/serve.py'
             fixture.write_text('original fixture')
             with patch.object(inputs, 'ROOT', root), patch.object(inputs, 'WORKBENCH', root / 'workbench'):
                 original = inputs.harness_files()
                 self.assertEqual(original['adapters/rabbitmq/test/serve.py'], digest(fixture))
+                self.assertEqual(original['clients/browser/dist/browser/zooglass-browser.js'], digest(viewer))
+                viewer.write_text('changed viewer')
+                self.assertNotEqual(inputs.harness_files(), original)
+                viewer.write_text('original viewer')
                 fixture.write_text('changed fixture')
                 self.assertNotEqual(inputs.harness_files(), original)
                 fixture.unlink()

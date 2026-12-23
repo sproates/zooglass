@@ -367,6 +367,21 @@ vehicle client. Likewise, the subscription client receives callbacks rather
 than importing the vehicle renderer. These boundaries let the shared machinery
 be read independently of the demo's presentation.
 
+## Public Order and Sports viewers
+
+Both hosts serve an exact list of browser modules. The standalone viewer owns
+the data socket. The demos keep their own playback controls and observations.
+
+```mermaid
+flowchart LR
+  orders["demos/orders/application.ts"] -->|register public modules| assets["demos/viewer-assets.ts"]
+  sports["demos/sports/application.ts"] -->|register public modules| assets
+  assets -->|serve compiled binding| binding["../demos/shared/viewer.ts"]
+  assets -->|serve viewer distribution| viewer["../clients/browser/zooglass-browser.ts"]
+  binding -->|fixed group and bounded recovery| viewer
+  binding -->|convert demo numbers| display["../demos/shared/presentation.ts"]
+```
+
 ## Use the map while reading
 
 For a first connected run, read `cli/integrate.ts`, then `execution/scenario-session.ts`,
@@ -496,6 +511,8 @@ flowchart TB
   interactive -->|owns durable run per Reset| run["demos/orders/run.ts"]
   interactive -->|correlates viewer observations| recovery["demos/orders/recovery.ts"]
   run -->|checks loss and first baseline before resuming| recovery
+  run -->|holds up to 16 viewer handshakes during planned restart| pending["demos/orders/restart-route.ts"]
+  pending -->|passes waiting handshakes to the same run| route
   run -->|same first-cycle actions| timeline["demos/orders/timeline.ts"]
   run -->|reopens source sockets per generation| sources["demos/orders/source-session.ts"]
   run -->|restarts with run-owned SQLite path| service["service/zooglass-session.ts"]

@@ -92,7 +92,18 @@ test(
           expected.set(`${view}/${id}`, await reply.json());
         }
       await returning.evaluate("window.sportsUpdates = []");
+      // Three cycles and a full freshness interval exceed the public retry budget.
+      const retry = returning.getByRole("button", {
+        name: "Retry live updates",
+      });
+      await retry.waitFor();
+      assert.equal(
+        (await returning.getByText("Saved snapshot", { exact: true }).count()) >
+          0,
+        true,
+      );
       await demo.setDataBlocked(false);
+      await retry.click();
       await connected(returning);
       const late = await browser.newPage();
       await observe(late);

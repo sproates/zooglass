@@ -17,10 +17,12 @@ import {
   type recoveryWitness,
 } from "./recovery.js";
 
+import { restartRoute, type ViewerRoute } from "./restart-route.js";
+
 type Route = ReturnType<typeof createBrowserDataRoute>;
 interface OrderRunOptions {
   signal: AbortSignal;
-  route(route: Route | undefined): void;
+  route(route: ViewerRoute | undefined): void;
   notice(step: OrderStep): void;
   witness: ReturnType<typeof recoveryWitness>;
   onStep?: (step: OrderStep, signal: AbortSignal) => void | Promise<void>;
@@ -45,10 +47,10 @@ export async function openOrderRun(options: OrderRunOptions) {
   let tick = 0;
   const epoch = Date.now();
   let closing: Promise<void> | undefined;
-  async function retire() {
+  async function retire(replacement?: ViewerRoute) {
     const old = current;
     current = undefined;
-    options.route(undefined);
+    options.route(replacement);
     if (!old) return;
     old.service.signal.removeEventListener("abort", old.failed);
     try {
@@ -77,6 +79,7 @@ export async function openOrderRun(options: OrderRunOptions) {
       current = { service, sources, data, failed };
       options.route(data);
       options.onService?.(service);
+      return data;
     } catch (error) {
       try {
         await sources?.close();
@@ -138,11 +141,12 @@ export async function openOrderRun(options: OrderRunOptions) {
         signal,
       );
       const witness = await options.witness.arm(signal, expected);
+      const pending = restartRoute(signal);
       try {
-        await retire();
+        await retire(pending);
         await witness.lost;
         signal.throwIfAborted();
-        await start();
+        pending.finish(await start());
         const restored = await readOrderSnapshots(
           current!.service.baseUrl,
           signal,
@@ -196,6 +200,7 @@ export async function openOrderRun(options: OrderRunOptions) {
           actions: [],
         });
       } finally {
+        pending.finish();
         witness.dispose();
       }
     },

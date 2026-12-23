@@ -1,6 +1,6 @@
 import { connectControls } from "../../vehicle-tracker/src/playback-controls.js";
-import { connectSports } from "./connection.js";
-import { SportsModel, matchIds, type Layout } from "./model.js";
+import { connectDemo } from "../../shared/viewer.js";
+import { SportsModel, matchIds, views, type Layout } from "./model.js";
 import { renderSports } from "./view.js";
 
 const model = new SportsModel();
@@ -14,30 +14,13 @@ function redraw() {
 }
 renderSports(model);
 const openConnection = () =>
-  connectSports(
-    (snapshot) => {
-      model.accept(snapshot);
-      redraw();
-    },
-    (state) => {
-      if (state === "connecting") model.beginConnection();
-      model.connected = state === "connected";
-      model.connection =
-        state === "connected"
-          ? "Receiving live snapshots"
-          : state === "connecting"
-            ? "Connecting · awaiting fresh snapshots"
-            : state === "disconnected"
-              ? "Disconnected · saved snapshots · retrying"
-              : state;
-      redraw();
-    },
-    (event) =>
-      document.dispatchEvent(
-        new CustomEvent("sports-observation", { detail: event }),
-      ),
-  );
-
+  connectDemo({
+    name: "sports",
+    views,
+    ids: matchIds,
+    model,
+    redraw,
+  });
 let connection = openConnection();
 let generation: number | undefined;
 let waitingForRun = false;

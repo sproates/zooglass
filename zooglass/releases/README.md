@@ -299,6 +299,10 @@ is performed by these checks.
 
 ## Browser and mixed adapter examples
 
+The example inventory includes the shared demo binding and the browser viewer
+sources and distribution served by the Order page. Prepare these together with
+the demo assets before qualification.
+
 The [coverage table](coverage.md) separates release-byte checks from broader source
 CI. The example runner executes the existing mixed Kafka/RabbitMQ recovery example
 against protected SQLite, then checks the real Order page in Chromium. Both use the

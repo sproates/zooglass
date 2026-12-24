@@ -265,6 +265,29 @@ async function stableTakeover(ctx: CaseContext): Promise<void> {
 export async function case13(ctx: CaseContext): Promise<void> {
   await stableTakeover(ctx);
 }
+export async function checkProxyDenial(
+  read: () => Promise<{ status: number; body: string }>,
+  recheck: () => Promise<void>,
+) {
+  // Only a connection lost before TLS could carry the HTTP request is eligible.
+  // Never retry a response, a certificate error or the revocation assertion.
+  const denied = await read().catch(async (error: unknown) => {
+    if (
+      !(error instanceof Error) ||
+      !("code" in error) ||
+      error.code !== "ECONNRESET" ||
+      error.message !==
+        "Client network socket disconnected before secure TLS connection was established"
+    ) {
+      throw error;
+    }
+    await recheck();
+    return read();
+  });
+  assert.equal(denied.status, 403);
+  assert.equal(denied.body, "");
+}
+
 export async function case14(ctx: CaseContext): Promise<void> {
   await stableTakeover(ctx);
   let owner = await ctx.cluster.readyOwner();
@@ -343,14 +366,23 @@ export async function case14(ctx: CaseContext): Promise<void> {
     assertScore(object(baseline.payload.snapshot), 2);
     ctx.record("protected-proxy-baseline", { version: "2" });
     await ctx.cluster.policy("deny");
-    const denied = await rawGet(
-      ctx,
-      ctx.cluster.proxy.origin,
-      "/views/match/42",
-    );
-    assert.equal(denied.status, 403);
-    assert.equal(denied.body, "");
     const expiry = signal(ctx);
+    await checkProxyDenial(
+      () =>
+        rawGet(
+          { ...ctx, signal: expiry },
+          ctx.cluster.proxy.origin,
+          "/views/match/42",
+        ),
+      async () => {
+        ctx.record("denial-pre-tls-reset");
+        await waitForRestoredProxy(
+          ctx.cluster.proxy.health,
+          ctx.cluster.nodes[owner.index].name,
+          expiry,
+        );
+      },
+    );
     await assert.rejects(
       channel.next(expiry),
       (error) =>

@@ -46,6 +46,27 @@ The page shows the order, payment and delivery. The primary courier takes
 priority over the backup. Leave the page open to see delivery become stale.
 Choose **Disconnect** to clear the page. Stop the service with Ctrl+C.
 
+## Prepare local downloads
+
+After installing the Workbench dependencies, use Python 3.11+ and Node 26
+with npm to prepare both archives. The example version `0.0.0` is for local
+testing. Choose a new output directory for each run.
+
+```sh
+python3 clients/browser/release/prepare.py --version 0.0.0 --output /tmp/zooglass-browser
+```
+
+- In a separate application, run
+  `npm install /tmp/zooglass-browser/zooglass-browser-0.0.0.tgz` and import
+  `createViewer` from `@zooglass/browser`. TypeScript declarations are included.
+- For a plain page, unpack `zooglass-browser-0.0.0.zip`. Use the extracted
+  directory instead of `clients/browser/dist/` in the service command above.
+  Keep the two module directories together.
+
+The [distribution plan](../../docs/design/integrations/browser-distribution.md)
+describes how these local archives fit into a future release. Preparation
+writes `SHA256SUMS` alongside the archives and never publishes them.
+
 ## Add a viewer to a page
 
 Serve the contents of `dist/` together, keeping its directory structure.
@@ -191,6 +212,9 @@ flowchart LR
 The build emits JavaScript and TypeScript declarations. It compiles the
 [shared decimal codec](../node/src/lossless.ts) into the output alongside
 the viewer. Run `npm run test:viewer --prefix workbench` for scripted sockets.
+After `npm run build:viewer --prefix workbench`, run
+`python3 clients/browser/release/test_distribution.py` to compare archives
+and install the package offline in a temporary application.
 The [standalone check](../../workbench/test/browser/browser-viewer.test.ts)
 loads the actual page with a prepared service JAR in all three engines.
 The [protected check](../../workbench/test/browser/browser-viewer-protected.test.ts)

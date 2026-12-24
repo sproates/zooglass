@@ -11,7 +11,7 @@ from candidate import common_version, verify_service
 from compatibility_manifest import check_pin, digest, inventory, write_json
 from notices import checked_entries
 from package_signatures import sign, verifier
-from published_baseline import RECORD, required_record
+from published_baseline import baseline_bindings, required_record
 from qualification import CHECKS, PENDING, validate_report, verify_report
 from release_bundle import verify_bundle
 
@@ -102,10 +102,7 @@ def verify_package(directory, manifest_sha256, public_keyring, primary_fingerpri
     bound = {'version': version, 'sourceCommit': value['sourceCommit'],
              'combinedManifestSha256': combined_sha,
              'embeddedManifestSha256': embedded['candidateManifestSha256'],
-             'baseline': {'coordinates': {'groupId': 'io.zooglass', 'artifactId': 'zooglass-embedded', 'version': '0.1.3'},
-                          'sourceCommit': record['sourceCommit']},
-             'distributionFiles': distribution_files, 'publishedRecordSha256': digest(RECORD),
-             'baselineManifestSha256': record['baselineManifestSha256'],
+             **baseline_bindings(version, record), 'distributionFiles': distribution_files,
              'preparedManifestSha256': value['compatibilityPreparationSha256'], 'tools': candidate['tools']}
     report = validate_report(json.loads(report_path.read_text()), bound, inventory(directory / 'qualification/logs'))
     if json.loads((directory / 'embedded/evidence/compatibility.json').read_text()) != report['embedded']:

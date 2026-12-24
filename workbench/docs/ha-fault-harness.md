@@ -10,6 +10,12 @@ A complete single run checks the harness implementation. The separate
 again with additional pauses, plus two negative fence controls and retained
 evidence. Neither acceptance nor qualification promises a production failover time.
 
+In case 14, the protected HTTP denial probe may reconnect once if the proxy
+closes the connection before TLS is established. The harness records the reset,
+checks owner and standby health again and still requires an empty 403 response.
+The probe and WebSocket revocation share a five-second deadline. Certificate
+failures, responses and errors after the handshake never trigger this retry.
+
 ## Prepare once, then run
 
 Use JDK 25, Node.js 26, Python 3, OpenSSL and Docker. Install Workbench dependencies

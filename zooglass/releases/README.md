@@ -733,3 +733,49 @@ maintenance with tooling that supports the explicit revision; frozen historical
 tooling intentionally rejects edited prose. Original signed assets and historical
 verification/closeout records remain unchanged. The separate editorial journal
 records the new body and unchanged publication identity.
+
+## Rehearse browser downloads
+
+The [browser distribution](../../docs/design/integrations/browser-distribution.md)
+is experimental. The current CI rehearsal uses the candidate's version, even
+when it is 0.1.4. The published 0.1.4 release has no browser distribution.
+Do not publish rehearsal packages or use them as an npm version reservation.
+
+From the same clean checkout, install Workbench dependencies with
+`npm ci --prefix workbench`. Add `--browser` to the
+[disposable signing preparation](#rehearse-signing-and-publication-recovery).
+This compiles the browser client twice and checks both downloads for byte
+equality. The existing Java release package stays unchanged. A second manifest
+signed by the same disposable key records its hash, the combined candidate
+hash, source commit, service JAR, browser download hashes and sizes, and tool
+versions. Keep `browserManifestSha256` from `reference.json` separately.
+
+For qualification, prepare the published 0.1.4 JAR and install the three pinned
+Playwright engines. Use an empty output path and the retained pin.
+
+```sh
+python3 zooglass/releases/browser_qualification.py \
+  --directory zooglass/target/combined-signing-rehearsal/browser \
+  --pin RETAINED_BROWSER_MANIFEST_SHA256 \
+  --previous /path/to/zooglass-0.1.4.jar \
+  --output zooglass/target/browser-qualification
+```
+
+The verifier checks the pinned inventory and signature before installing the
+tarball offline in a temporary TypeScript application. It serves the extracted
+ZIP from an isolated directory. Each JAR runs the public order page and the
+protected clearing scenario in Chromium, Firefox and WebKit. Compare the JAR
+hashes in the report to distinguish the CI candidate from the published service.
+
+```mermaid
+flowchart LR
+  rehearsal["prepare_package_rehearsal.py"] -->|verified Java package and disposable key| browser["browser_candidate.py"]
+  browser -->|two preparations| pack["clients/browser/release/prepare.py"]
+  browser -->|signed inventory and independent pin| checks["browser_qualification.py"]
+  checks -->|tarball| consumer["clients/browser/release/consumer.py"]
+  checks -->|ZIP and two prepared services| tests["Workbench public and protected browser checks"]
+```
+
+CI runs this check alongside candidate HA without a Maven build. A successful
+report covers these examples only. It confers no registry rights and leaves
+release admission, publication and versioned documentation pending.

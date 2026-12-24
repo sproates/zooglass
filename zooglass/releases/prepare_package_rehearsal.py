@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sign a qualified prepared package with a disposable key; never build or publish."""
+"""Sign prepared Java artifacts and optionally compile browser downloads. Never publish."""
 import argparse
 import os
 from pathlib import Path
@@ -12,8 +12,9 @@ from prepare_publication_rehearsal import validate_destination
 from release_bundle import freeze_bundle, gpg
 
 
-def prepare(candidate, prepared, prepared_sha256, qualification, qualification_sha256, release_notes, output):
-    if os.environ.get('ZOOGLASS_CENTRAL_TOKEN'):
+def prepare(candidate, prepared, prepared_sha256, qualification, qualification_sha256, release_notes, output, browser=False):
+    if any(os.environ.get(key) for key in (
+            'ZOOGLASS_CENTRAL_TOKEN', 'ZOOGLASS_GITHUB_TOKEN', 'NPM_TOKEN', 'NODE_AUTH_TOKEN')):
         raise ValueError('Unset publisher credentials before local rehearsal')
     candidate, prepared, qualification, release_notes, output = (
         Path(p).resolve() for p in (candidate, prepared, qualification, release_notes, output))
@@ -37,14 +38,20 @@ def prepare(candidate, prepared, prepared_sha256, qualification, qualification_s
             freeze_bundle(candidate / 'first', candidate / 'second', prepared, baseline_sha, prepared_sha256,
                           release_notes, embedded, home, primary)
             package = output / 'package'
-            freeze_package(candidate, prepared, prepared_sha256, qualification, qualification_sha256,
-                           embedded, digest(embedded / 'manifest.json'), package, home, primary)
+            signed = freeze_package(
+                candidate, prepared, prepared_sha256, qualification, qualification_sha256,
+                embedded, digest(embedded / 'manifest.json'), package, home, primary)
+            if browser:
+                from browser_candidate import freeze
+                browser_pin = freeze(package, signed, home, primary, output / 'browser')
         finally:
             subprocess.run(['gpgconf', '--homedir', str(home), '--kill', 'gpg-agent'], check=False, timeout=15)
     pin = digest(package / 'manifest.json')
     verify_package(package, pin, package / 'embedded/evidence/public-key.asc', primary)
     reference = {'format': 1, 'purpose': 'local-rehearsal-only',
                  'packageManifestSha256': pin, 'primaryFingerprint': primary}
+    if browser:
+        reference['browserManifestSha256'] = browser_pin
     write_json(output / 'reference.json', reference)
     return reference
 
@@ -55,6 +62,7 @@ if __name__ == '__main__':
         parser.add_argument('--' + name, type=Path, required=True)
     for name in ('prepared-sha256', 'qualification-sha256'):
         parser.add_argument('--' + name, required=True)
+    parser.add_argument('--browser', action='store_true', help='Build browser archives twice and sign their rehearsal inventory')
     result = prepare(**vars(parser.parse_args()))
     print('Prepared disposable signed package; no release publication')
     print('Package manifest SHA-256: ' + result['packageManifestSha256'])

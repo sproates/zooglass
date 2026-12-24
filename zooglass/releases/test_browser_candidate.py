@@ -39,6 +39,13 @@ class BrowserTransfer(unittest.TestCase):
         write_json(self.manifest, self.value)
         self.pin = digest(self.manifest)
 
+    def test_release_verification_refuses_old_versions_and_disposable_purpose(self):
+        with self.assertRaisesRegex(ValueError, 'No public browser'):
+            browser.verify(self.folder, self.pin, purpose=browser.RELEASE)
+        write_json(self.manifest, {**self.value, 'version': '0.1.5', 'tag': 'v0.1.5'})
+        with self.assertRaisesRegex(ValueError, 'Invalid browser candidate'):
+            browser.verify(self.folder, digest(self.manifest), purpose=browser.RELEASE)
+
     def test_verification_uses_external_pin_signature_and_service_identity(self):
         with patch.object(browser, 'verifier') as verifier, patch.object(browser, 'verify_service') as service:
             with self.assertRaises(ValueError):

@@ -58,6 +58,8 @@ def handoff_archive(root, manifest, manifest_pin):
 
 
 def material(admitted, handoff):
+    if 'browser' in admitted.summary:
+        raise ValueError('Browser publication is not enabled')
     signed = verify_package(admitted.package, admitted.package_sha256,
                             admitted.keyring, admitted.fingerprint)
     require(signed['version'] == admitted.summary['version']

@@ -403,8 +403,10 @@ identity. A pinned review record covers the release notes and version-specific
 reader qualification; it records a review decision rather than substituting for
 the automated artifact checks.
 
-The request has `format: 1` and the following fields. Paths are relative to the
-request file, including references inside the qualification record.
+ZooGlass 0.1.4 retains its original `format: 1` request. Later versions require
+`format: 2`, which adds [browser evidence](#browser-release-checks) to the
+fields below. Paths are relative to the request file, including references
+inside the qualification record.
 
 | Field                   | Contents                                                                                                   |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------- |
@@ -779,3 +781,46 @@ flowchart LR
 CI runs this check alongside candidate HA without a Maven build. A successful
 report covers these examples only. It confers no registry rights and leaves
 release admission, publication and versioned documentation pending.
+
+## Browser release checks
+
+Run the read-only owner check from a machine signed in to npm. Supply the
+expected username independently. The command reads the account name and
+its role in the ZooGlass organisation from the public npm registry.
+
+```sh
+python3 zooglass/releases/npm_owner.py --account YOUR_NPM_USERNAME
+```
+
+An owner match confirms the account and role at that moment. It does not
+test package availability, two-factor authentication or permission to publish
+a particular version. Keep this check separate from offline verification.
+
+Format 2 adds two directory references under `browser`. Each contains a
+relative `path` and an independently retained `sha256`.
+
+- `candidate` pins the signed browser `manifest.json`. The browser release
+  must share the Java package's signer, source, version, combined manifest
+  and service bytes. Both archive hashes must appear in the documentation.
+- `qualification` pins `report.json`. The verifier checks the four TAP logs
+  against the report and requires all twelve named results. The first browser
+  release targets the candidate service and the published 0.1.4 service.
+
+```mermaid
+flowchart LR
+  signed["Signed browser inventory"] --> gate["browser_admission.py"]
+  results["Pinned report and four TAP logs"] --> gate
+  gate --> join["admission.py"]
+  java["Verified Java package"] --> join
+  docs["Versioned documentation"] --> join
+  join --> summary["Offline inspection"]
+```
+
+A rehearsal signature cannot qualify a release. The release inventory must
+carry the signed purpose `browser-release-candidate`. The qualification
+command requires the same explicit `--purpose` and defaults to rehearsal.
+
+Format 2 is an offline contract under development. The predecessor policy
+still blocks preparing the next Java release. The current Central and GitHub
+asset tools reject browser releases until the complete publication path is
+available. Leave the 0.1.4 evidence unchanged.

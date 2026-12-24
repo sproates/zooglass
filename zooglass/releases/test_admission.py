@@ -11,41 +11,43 @@ from unittest.mock import patch
 from zipfile import ZipFile
 
 import admission as a
+import browser_admission as browser
+from compatibility_manifest import inventory
 
 
-class AdmissionTests(unittest.TestCase):
-    def setUp(self):
+class AdmissionFixture(unittest.TestCase):
+    def prepare(self, version):
         self.root = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
         for name in ('package/embedded/evidence', 'candidate/combined', 'prepared', 'operational',
-                     'examples', 'ha', 'handoff/editions/0.1.4', 'website', 'preview'):
+                     'examples', 'ha', f'handoff/editions/{version}', 'website', 'preview'):
             (self.root / name).mkdir(parents=True)
         self.commit, self.pin = 'a' * 40, 'b' * 64
-        self.payload = {f'zooglass-embedded-0.1.4{suffix}': str(index) * 64 for index, suffix in
+        self.payload = {f'zooglass-embedded-{version}{suffix}': str(index) * 64 for index, suffix in
                         enumerate(('.jar', '.pom', '-sources.jar', '-javadoc.jar'), 1)}
         self.combined = {'embeddedPayload': self.payload, 'embeddedManifestSha256': 'c' * 64}
         self.write('candidate/combined/manifest.json', self.combined)
         self.write('package/combined-candidate.json', self.combined)
-        self.bound = {'version': '0.1.4', 'sourceCommit': self.commit, 'serviceSha256': 'd' * 64,
+        self.bound = {'version': version, 'sourceCommit': self.commit, 'serviceSha256': 'd' * 64,
                       'combinedManifestSha256': self.pin,
-                      'distributionFiles': {name: self.pin for name in a.signed_package.service_files('0.1.4')}}
-        self.signed = {'version': '0.1.4', 'sourceCommit': self.commit,
+                      'distributionFiles': {name: self.pin for name in a.signed_package.service_files(version)}}
+        self.signed = {'version': version, 'sourceCommit': self.commit,
                        'embeddedManifestSha256': 'e' * 64,
                        'files': {'service/' + name: pin for name, pin in self.bound['distributionFiles'].items()}}
-        self.edition = {'version': '0.1.4', 'bundle': 'editions/0.1.4/content.zip', 'sha256': self.pin,
+        self.edition = {'version': version, 'bundle': f'editions/{version}/content.zip', 'sha256': self.pin,
                         'guideSourceCommit': 'f' * 40, 'documentationRevision': 9}
         self.content = {'release': {'sourceCommit': self.commit, 'status': 'candidate',
                                    'profiles': ['service', 'embedded'],
                                    'artifacts': {name: {'sha256': pin} for name, pin in
-                                                 (self.payload | {'zooglass-0.1.4.jar': 'd' * 64}).items()},
+                                                 (self.payload | {f'zooglass-{version}.jar': 'd' * 64}).items()},
                                    'evidence': {'combined.json': {'sha256': self.pin},
                                                 'candidate.json': {'sha256': 'c' * 64}}}}
         self.bundle()
         handoff_pin = self.write('handoff/handoff.json', {'editions': [self.edition]})
-        notes_pin = self.write('notes.md', '# ZooGlass 0.1.4\nCandidate notes.\n')
-        self.write('package/embedded/evidence/release-notes.md', '# ZooGlass 0.1.4\nCandidate notes.\n')
+        notes_pin = self.write('notes.md', f'# ZooGlass {version}\nCandidate notes.\n')
+        self.write('package/embedded/evidence/release-notes.md', f'# ZooGlass {version}\nCandidate notes.\n')
         reader_pin = self.write('reader.md', 'Fixture technical reader review, not actual evidence.')
         self.review = {'format': 1, 'status': 'reviewed-for-staging', 'releaseReady': False,
-                       'version': '0.1.4', 'sourceCommit': self.commit, 'bundleSha256': self.edition['sha256'],
+                       'version': version, 'sourceCommit': self.commit, 'bundleSha256': self.edition['sha256'],
                        'guideSourceCommit': 'f' * 40, 'documentationRevision': 9,
                        'releaseNotesSha256': notes_pin,
                        'readerQualification': {'path': 'reader.md', 'sha256': reader_pin}}
@@ -72,9 +74,9 @@ class AdmissionTests(unittest.TestCase):
         return sha256(raw).hexdigest()
 
     def bundle(self):
-        with ZipFile(self.root / 'handoff/editions/0.1.4/content.zip', 'w') as archive:
+        with ZipFile(self.root / 'handoff' / self.edition['bundle'], 'w') as archive:
             archive.writestr('manifest.json', json.dumps(self.content))
-        self.edition['sha256'] = a.digest(self.root / 'handoff/editions/0.1.4/content.zip')
+        self.edition['sha256'] = a.digest(self.root / 'handoff' / self.edition['bundle'])
         if hasattr(self, 'request'):
             self.request['documentation']['handoff']['sha256'] = self.write(
                 'handoff/handoff.json', {'editions': [self.edition]})
@@ -82,6 +84,95 @@ class AdmissionTests(unittest.TestCase):
     def inspect(self):
         pin = self.write('request.json', self.request)
         return a.inspect_admission(self.root / 'request.json', pin)
+
+
+class BrowserAdmissionTests(AdmissionFixture):
+    def setUp(self):
+        # Synthetic future version and simulated upstream verifiers.
+        self.prepare('0.1.5')
+        files = {f'zooglass-browser-0.1.5.{ext}': {'sha256': char * 64, 'bytes': 123}
+                 for ext, char in [('zip', 'a'), ('tgz', 'b')]}
+        self.content['release']['artifacts'].update(files)
+        self.bundle()
+        self.review['bundleSha256'] = self.edition['sha256']
+        self.request['qualification']['sha256'] = self.write('qualification.json', self.review)
+        self.request.update(format=2, browser={
+            'candidate': {'path': 'browser', 'sha256': '9' * 64},
+            'qualification': {'path': 'results', 'sha256': self.pin}})
+        (self.root / 'browser').mkdir()
+        self.results = self.root / 'results'
+        self.results.mkdir()
+        identity = {'version': '0.1.5', 'sourceCommit': self.commit, 'serviceSha256': 'd' * 64,
+                    'signedPackageSha256': self.pin, 'purpose': 'browser-release-candidate'}
+        self.transfer = {**identity, 'primaryFingerprint': 'A' * 40, 'combinedManifestSha256': self.pin,
+                         'files': files, 'package': '@zooglass/browser'}
+        self.browser_check = self.enterContext(patch.object(browser, 'verify', return_value=self.transfer))
+        for service in ('candidate', 'published'):
+            for case, title in browser.CASES.items():
+                self.write(f'results/{service}-{case}.tap',
+                           f'TAP version 13\nok 1 - chromium: {title}\nok 2 - firefox: {title}\n'
+                           f'ok 3 - webkit: {title}\n1..3\n# tests 3\n# pass 3\n# fail 0\n'
+                           '# cancelled 0\n# skipped 0\n# todo 0\n')
+        self.report = {**identity, 'format': 1, 'releaseReady': False, 'browserManifestSha256': '9' * 64,
+                       'previous': deepcopy(browser.PREVIOUS), 'engines': ['chromium', 'firefox', 'webkit'],
+                       'checks': list(browser.CASES)}
+        self.repin_results()
+
+    def repin_results(self):
+        self.report['logs'] = inventory(self.results, {'report.json'})
+        self.request['browser']['qualification']['sha256'] = self.write('results/report.json', self.report)
+
+    def test_browser_admission_binds_both_downloads_and_rechecks_the_transfer(self):
+        result = self.inspect()
+        self.assertEqual(result.summary['browser']['files'], self.transfer['files'])
+        self.assertIn('npm-publication', result.summary['pending'])
+        self.assertIn(self.results, result.input_paths)
+        self.assertEqual(self.browser_check.call_count, 2)
+        self.browser_check.assert_called_with(self.root / 'browser', '9' * 64, purpose='browser-release-candidate')
+        self.browser_check.side_effect = [self.transfer, dict(self.transfer, primaryFingerprint='C' * 40)]
+        with self.assertRaisesRegex(ValueError, 'another signer'):
+            self.inspect()
+
+    def test_future_release_cannot_downgrade_or_omit_browser_inputs(self):
+        del self.request['browser']
+        for fmt in (1, 2):
+            self.request['format'] = fmt
+            with self.assertRaises(ValueError):
+                self.inspect()
+
+    def test_browser_artifacts_must_be_in_documentation(self):
+        del self.content['release']['artifacts']['zooglass-browser-0.1.5.zip']
+        self.bundle()
+        with self.assertRaisesRegex(ValueError, 'Documentation artifacts'):
+            self.inspect()
+
+    def test_rehashed_browser_results_still_need_all_named_engine_passes(self):
+        log = self.results / 'published-browser-viewer-protected.tap'
+        log.write_text(log.read_text().replace('webkit', 'firefox'))
+        with self.assertRaisesRegex(ValueError, 'Browser report'):
+            self.inspect()
+        self.repin_results()
+        with self.assertRaisesRegex(ValueError, 'TAP results'):
+            self.inspect()
+        log.unlink()
+        self.repin_results()
+        with self.assertRaisesRegex(ValueError, 'Incomplete'):
+            self.inspect()
+
+    def test_wrong_package_and_predecessor_are_rejected(self):
+        for field in ('signedPackageSha256', 'combinedManifestSha256', 'serviceSha256', 'sourceCommit', 'version'):
+            with self.subTest(field=field), patch.dict(self.transfer, {field: 'wrong'}):
+                with self.assertRaisesRegex(ValueError, 'another signer'):
+                    self.inspect()
+        self.report['previous']['serviceSha256'] = self.pin
+        self.repin_results()
+        with self.assertRaisesRegex(ValueError, 'Browser report'):
+            self.inspect()
+
+
+class AdmissionTests(AdmissionFixture):
+    def setUp(self):
+        self.prepare('0.1.4')
 
     def test_complete_join_only_admits_staging_and_retains_all_inputs(self):
         value = self.inspect()
@@ -230,13 +321,14 @@ def verify_report(output, pin, candidate, prepared, prepared_pin):
         value = {'summary': {'status': 'admitted-for-staging'}, 'package': '/fixture/package',
                  'package_sha256': 'a' * 64, 'keyring': '/fixture/keyring', 'fingerprint': 'A' * 40,
                  'embedded_manifest_sha256': 'b' * 64, 'input_paths': ['/fixture/request']}
-        for token in ('ZOOGLASS_CENTRAL_TOKEN', 'ZOOGLASS_GITHUB_TOKEN'):
+        for token in ('ZOOGLASS_CENTRAL_TOKEN', 'ZOOGLASS_GITHUB_TOKEN', 'NPM_TOKEN', 'NODE_AUTH_TOKEN'):
             with self.subTest(token=token), patch.dict(os.environ, {token: 'fixture-not-a-secret'}, clear=True), \
                     patch.object(a.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, json.dumps(value))) as run:
                 admitted = a.inspect_admission('/fixture/request', 'c' * 64)
                 self.assertEqual(admitted.package, Path('/fixture/package'))
                 self.assertNotIn('ZOOGLASS_CENTRAL_TOKEN', run.call_args.kwargs['env'])
                 self.assertNotIn('ZOOGLASS_GITHUB_TOKEN', run.call_args.kwargs['env'])
+                self.assertNotIn(token, run.call_args.kwargs['env'])
                 self.assertNotIn('fixture-not-a-secret', str(run.call_args.args))
                 self.assertEqual(os.environ[token], 'fixture-not-a-secret')
 

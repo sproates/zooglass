@@ -11,6 +11,8 @@ from publish import Publication, _write_new
 def publication(request, request_sha256, journal, *, client=None):
     """Revalidate all admission gates before constructing the credential-owning adapter."""
     admitted = inspect_admission(request, request_sha256)
+    if 'browser' in admitted.summary:
+        raise ValueError('Browser publication is not enabled')
     journal = Path(journal).resolve()
     for source in admitted.input_paths:
         source = Path(source).resolve()

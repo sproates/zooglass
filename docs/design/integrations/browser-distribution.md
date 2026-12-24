@@ -2,7 +2,8 @@
 
 The [viewer](../../../clients/browser/README.md) is experimental. Local packaging
 is available. The [signed rehearsal](../../../zooglass/releases/README.md#rehearse-browser-downloads)
-checks a coordinated candidate. Registry publication, public release assets
+checks a coordinated candidate. [Offline release checks](../../../zooglass/releases/README.md#browser-release-checks)
+define the evidence required for the first browser version. Registry publication, public release assets
 and website integration remain proposed. No browser package was part of ZooGlass 0.1.4.
 
 ## Two ways to use the same code

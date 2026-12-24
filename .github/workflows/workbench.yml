@@ -47,6 +47,9 @@ jobs:
         run: npm run prepare:rabbitmq
       - run: npm run test:client
         if: fromJSON(inputs.plan).static
+      - name: Check browser archives and isolated consumer
+        if: fromJSON(inputs.plan).static
+        run: python3 ../clients/browser/release/test_distribution.py
       - run: npm run lint
         if: fromJSON(inputs.plan).static
       - run: npm run format:check

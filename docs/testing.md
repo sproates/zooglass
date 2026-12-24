@@ -587,6 +587,11 @@ runner images, with Node 26 and JDK 25:
 | Windows / Chromium | The same native lifecycle workload, including real JVM process-tree termination. Simulated Windows shutdown tests remain separate unit evidence. |
 | Ubuntu / Chromium, Firefox, WebKit | Focused real-service recovery fixture: late and duplicate delivery, disconnect, updates while offline and current snapshots after reconnection, with independent rendered checks. |
 
+The browser suite also runs the [viewer checks](verification/2026-12-23-browser-viewer.md)
+and selected Order and Sports scenarios in all three engines. Install all three
+before running `npm run test:browser`. The separate vehicle recovery matrix
+selects one engine per job.
+
 The engine probe uses the existing browser host and executor directly; it does
 not add another production launcher. From Workbench, install the desired engine
 and run the probe (Chromium is the default):
@@ -759,7 +764,7 @@ the controlled cases are not substitutes for those integration checks.
 | `npm run test:core` | Scenario, real service/protocol, controller, Node host and controlled bridge checks | No | No |
 | `npm run test:demo-unit` | Demo assembly, reset helper and browser subscription client unit checks | Yes | No |
 | `npm test` / `npm run test:coverage` | Both groups above, preserving the standard suite/report | Yes | No |
-| `npm run test:browser` | Real browser transport and demo rendering integration | Yes | Chromium |
+| `npm run test:browser` | Real browser transport and demo rendering integration | Yes | Chromium, Firefox and WebKit |
 
 Verified on 25 October 2026 in a fresh checkout before any vehicle build:
 `npm ci` and `npm run prepare:client`, then `PLAYWRIGHT_BROWSERS_PATH=<fresh-absolute-directory> npm run test:core`.

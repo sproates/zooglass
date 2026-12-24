@@ -9,6 +9,17 @@ a session, use **protected** and supply a synchronous clearing function.
 The server enforces access. The client controls what the page retains when
 the connection ends. There is no registry package yet.
 
+## Browser support
+
+Target Chrome and Edge 120+, Firefox 121+, Safari 17+ and iOS/iPadOS 17+.
+The viewer uses native modules, WebSocket, BigInt, TextEncoder and monotonic
+timers. Explicit endpoints also need `URL.canParse`. Protected pages need
+HTTPS and WSS. Applications own their browser support checks.
+
+The [qualification report](../../docs/verification/2026-12-23-browser-viewer.md)
+lists the actual Chromium, Firefox and WebKit versions tested, the limits of
+that evidence and the cost of starting a group of subscriptions.
+
 ## Try the order page
 
 Use Node.js 26, JDK 25 and a [downloaded service JAR](https://github.com/sproates/zooglass/releases/tag/v0.1.4).
@@ -180,7 +191,10 @@ flowchart LR
 The build emits JavaScript and TypeScript declarations. It compiles the
 [shared decimal codec](../node/src/lossless.ts) into the output alongside
 the viewer. Run `npm run test:viewer --prefix workbench` for scripted sockets.
-The [Chromium test](../../workbench/test/browser/browser-viewer.test.ts)
-loads the actual page with a prepared service JAR in the browser suite.
+The [standalone check](../../workbench/test/browser/browser-viewer.test.ts)
+loads the actual page with a prepared service JAR in all three engines.
 The [protected check](../../workbench/test/browser/browser-viewer-protected.test.ts)
 uses a real TLS service, test authority and a [page with deferred rendering](../../workbench/test/browser/support/protected-viewer.html).
+The [Fleet check](../../workbench/test/browser/browser-viewer-fleet.test.ts)
+uses a scripted connection to verify that saved markers and routes are
+replaced independently on the real map.

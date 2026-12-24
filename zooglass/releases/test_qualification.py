@@ -42,9 +42,16 @@ class BaselineTests(unittest.TestCase):
         pin = record['baselineManifestSha256']
         self.assertTrue(recognised(previous, pin))
         self.assertNotEqual(pin, published_baseline.required_record('0.1.4')['baselineManifestSha256'])
-        with patch.object(published_baseline, 'verify_baseline', return_value=({}, previous)):
-            with self.assertRaisesRegex(ValueError, 'published bytes'):
-                published_baseline.require_baseline(Path('unused'), '0.1.5')
+        jar = 'zooglass-embedded-0.1.4.jar'
+        previous['payload'] = {jar: record['librarySha256']}
+        manifest = {'candidateManifestSha256': record['candidateManifestSha256']}
+        with patch.object(published_baseline, 'verify_baseline', return_value=(manifest, previous)) as verify:
+            self.assertEqual(published_baseline.require_baseline(Path('fixture'), '0.1.5'), record)
+            verify.assert_called_once_with(Path('fixture'), pin)
+            for target, key in ((manifest, 'candidateManifestSha256'), (previous['payload'], jar)):
+                with self.subTest(key=key), patch.dict(target, {key: '0' * 64}), \
+                        self.assertRaisesRegex(ValueError, 'published bytes'):
+                    published_baseline.require_baseline(Path('fixture'), '0.1.5')
 
     def test_missing_retained_archive_never_falls_back_to_an_older_download(self):
         record = published_baseline.required_record('0.1.5')

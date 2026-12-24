@@ -49,6 +49,12 @@ class AssetTests(unittest.TestCase):
     def prepare(self):
         return assets.prepare_assets(self.admitted, self.handoff, self.output)
 
+    def test_browser_release_cannot_silently_omit_the_downloads(self):
+        self.admitted.summary['browser'] = {}
+        with self.assertRaisesRegex(ValueError, 'Browser publication'):
+            self.prepare()
+        self.assertFalse(self.output.exists())
+
     def test_deterministic_resumable_assets_and_closed_package_archive(self):
         first = self.prepare()
         self.assertEqual(first, self.prepare())

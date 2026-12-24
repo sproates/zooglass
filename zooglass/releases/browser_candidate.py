@@ -1,4 +1,4 @@
-"""Bind reproducible browser downloads to a disposable coordinated signing rehearsal."""
+"""Bind reproducible browser downloads to a signed coordinated package."""
 import json
 from pathlib import Path
 import shutil
@@ -16,6 +16,12 @@ sys.path.insert(0, str(ROOT))
 from clients.browser.release.prepare import NAME, prepare
 
 PURPOSE = 'browser-rehearsal-only'
+RELEASE = 'browser-release-candidate'
+
+
+def check_purpose(version, purpose):
+    if purpose not in (PURPOSE, RELEASE) or (purpose == RELEASE and version == '0.1.4'):
+        raise ValueError('No public browser distribution for this release')
 
 
 def filenames(version):
@@ -41,7 +47,7 @@ def payload(directory, version):
     return files
 
 
-def verify(directory, pin):
+def verify(directory, pin, *, purpose=PURPOSE):
     """The caller retains the manifest pin outside the transferred directory."""
     check_pin(pin)
     manifest = directory / 'manifest.json'
@@ -49,28 +55,31 @@ def verify(directory, pin):
         raise ValueError('Browser manifest differs from retained pin')
     value = json.loads(manifest.read_text())
     version = common_version(value['version'])
-    if (value['format'] != 1 or value['purpose'] != PURPOSE or value['package'] != NAME
+    check_purpose(version, purpose)
+    if (type(value['format']) is not int or value['format'] != 1
+            or value['purpose'] != purpose or value['package'] != NAME
             or value['tag'] != 'v' + version or value['releaseReady'] is not False):
-        raise ValueError('Invalid browser rehearsal identity')
+        raise ValueError('Invalid browser candidate identity')
     check_pin(value['signedPackageSha256'])
     check_pin(value['combinedManifestSha256'])
     expected = {'manifest.json', 'manifest.json.asc', 'public-key.asc', 'service.jar',
                 'downloads/SHA256SUMS', *('downloads/' + n for n in filenames(version))}
     if set(inventory(directory)) != expected:
-        raise ValueError('Unexpected browser rehearsal inventory')
+        raise ValueError('Unexpected browser candidate inventory')
     if (digest(directory / 'public-key.asc') != value['keySha256']
             or digest(directory / 'service.jar') != value['serviceSha256']
             or payload(directory / 'downloads', version) != value['files']):
-        raise ValueError('Browser rehearsal inputs changed')
+        raise ValueError('Browser candidate inputs changed')
     with verifier(directory / 'public-key.asc', value['primaryFingerprint']) as verify_signature:
         verify_signature(manifest)
     verify_service(directory / 'service.jar', version, value['sourceCommit'])
     return value
 
 
-def freeze(package, signed, home, primary, output):
-    """Called only with the verified output of freeze_package in the same rehearsal."""
+def freeze(package, signed, home, primary, output, *, purpose=PURPOSE):
+    """Use the verified Java package and its signing identity."""
     version = common_version(signed['version'])
+    check_purpose(version, purpose)
     identity = source_identity()
     combined = package / 'combined-candidate.json'
     candidate = json.loads(combined.read_text())
@@ -98,7 +107,7 @@ def freeze(package, signed, home, primary, output):
         shutil.copyfile(package / 'service' / f'zooglass-{version}.jar', staged / 'service.jar')
         manifest = staged / 'manifest.json'
         write_json(manifest, {
-            'format': 1, 'purpose': PURPOSE, 'releaseReady': False,
+            'format': 1, 'purpose': purpose, 'releaseReady': False,
             'version': version, 'tag': signed['tag'], 'package': NAME,
             'sourceCommit': identity['commit'], 'tools': toolchain, 'files': files,
             'primaryFingerprint': primary, 'keySha256': digest(key),
@@ -108,6 +117,6 @@ def freeze(package, signed, home, primary, output):
         })
         sign(manifest, home, primary)
         pin = digest(manifest)
-        verify(staged, pin)
+        verify(staged, pin, purpose=purpose)
         staged.rename(output)
         return pin

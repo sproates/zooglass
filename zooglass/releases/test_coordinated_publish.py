@@ -46,6 +46,12 @@ class CoordinatedPublicationTests(unittest.TestCase):
     def stage(self, package=PACKAGE_PIN, bundle=BUNDLE_PIN):
         return coordinated.stage(self.request, REQUEST_PIN, self.journal, package, bundle, client=self.client)
 
+    def test_browser_release_cannot_stage_through_the_java_only_publisher(self):
+        self.admitted.summary['browser'] = {}
+        with self.assertRaisesRegex(ValueError, 'Browser publication'):
+            coordinated.publication(self.request, REQUEST_PIN, self.journal, client=self.client)
+        self.assertFalse(self.journal.exists())
+
     def test_admitted_package_stages_with_durable_join_and_cannot_reupload(self):
         self.assertEqual(DEPLOYMENT, self.stage()['deploymentId'])
         record = json.loads((self.journal / 'admission.json').read_text())

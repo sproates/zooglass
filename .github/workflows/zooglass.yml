@@ -33,6 +33,7 @@ jobs:
         run: |
           python3 releases/test_candidate.py
           python3 releases/test_browser_candidate.py
+          python3 releases/test_npm_owner.py
           python3 releases/test_distribution.py
           python3 releases/test_qualification.py
           python3 releases/test_signed_package.py

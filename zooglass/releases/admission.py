@@ -19,7 +19,7 @@ from zipfile import ZipFile
 import signed_package
 from operational_inputs import ROOT, candidate_identity
 from compatibility_manifest import check_pin, digest
-from publisher_environment import child_environment
+from publisher_environment import PUBLISHER_TOKENS, child_environment
 
 LIMIT = 4 * 1024 * 1024
 PENDING = ['staged-consumer', 'github-draft', 'central-publication',
@@ -151,7 +151,7 @@ def verify_website(checkout, commit, handoff, handoff_pin, preview, receipt_pin)
 def inspect_admission(request_path, request_sha256):
     # Keep publisher credentials out of *all* verification descendants, including
     # GPG and Git, while leaving the publisher process and its environment intact.
-    if any(os.environ.get(token) for token in ('ZOOGLASS_CENTRAL_TOKEN', 'ZOOGLASS_GITHUB_TOKEN')):
+    if any(os.environ.get(token) for token in PUBLISHER_TOKENS):
         script = """
 import json, sys
 from dataclasses import asdict
@@ -176,9 +176,11 @@ print(json.dumps(asdict(inspect_admission(Path(sys.argv[2]), sys.argv[3])), defa
 def _inspect_admission(request_path, request_sha256):
     request_path = Path(request_path).absolute()
     request = decode(pinned(request_path, request_sha256))
-    fields(request, ('format', 'package', 'candidate', 'prepared', 'reports',
-                     'documentation', 'releaseNotes', 'qualification'))
-    require(type(request['format']) is int and request['format'] == 1, 'Invalid admission format')
+    require(isinstance(request, dict) and type(request.get('format')) is int
+            and request['format'] in (1, 2), 'Invalid admission format')
+    required = {'format', 'package', 'candidate', 'prepared', 'reports',
+                'documentation', 'releaseNotes', 'qualification'}
+    fields(request, required | ({'browser'} if request['format'] == 2 else set()))
     paths = [request_path.resolve()]
 
     def path(value):
@@ -201,6 +203,8 @@ def _inspect_admission(request_path, request_sha256):
     require(isinstance(p['fingerprint'], str) and re.fullmatch('[0-9A-F]{40}', p['fingerprint']),
             'Invalid signing fingerprint')
     signed = signed_package.verify_package(package, p['sha256'], keyring, p['fingerprint'])
+    require((request['format'] == 1) == (signed['version'] == '0.1.4'),
+            'Only 0.1.4 uses the original admission format without browser evidence')
     candidate = path(request['candidate'])
     bound = candidate_identity(candidate)
     clean_checkout(ROOT, signed['sourceCommit'])
@@ -224,6 +228,11 @@ def _inspect_admission(request_path, request_sha256):
     require(verified == {name: bound for name in reports},
             'Qualification reports name different candidate inputs')
 
+    browser = None
+    if request['format'] == 2:
+        from browser_admission import admit
+        browser = admit(request['browser'], reference, bound, p['sha256'], p['fingerprint'])
+
     docs = request['documentation']
     fields(docs, ('handoff', 'website'))
     handoff, handoff_pin = reference(docs['handoff'])
@@ -245,6 +254,8 @@ def _inspect_admission(request_path, request_sha256):
             and release['profiles'] == ['service', 'embedded'] and release['status'] == 'candidate',
             'Documentation product identity differs')
     expected = combined['embeddedPayload'] | {f"zooglass-{signed['version']}.jar": bound['serviceSha256']}
+    if browser:
+        expected.update({name: item['sha256'] for name, item in browser['files'].items()})
     require({name: item['sha256'] for name, item in release['artifacts'].items()} == expected,
             'Documentation artifacts differ from the signed package')
     require(release['evidence']['combined.json']['sha256'] == bound['combinedManifestSha256']
@@ -282,5 +293,10 @@ def _inspect_admission(request_path, request_sha256):
                                  'websiteCommit': website['commit'], 'previewReceiptSha256': website['receiptSha256']},
                'releaseNotesSha256': notes_pin, 'qualificationSha256': qualification_pin,
                'pending': PENDING.copy()}
+    if browser:
+        require(admit(request['browser'], reference, bound, p['sha256'], p['fingerprint']) == browser,
+                'Browser evidence changed during admission')
+        summary.update(format=2, browser=browser)
+        summary['pending'].extend(['npm-publication', 'npm-public-verification', 'npm-latest'])
     return Admission(summary, package, p['sha256'], keyring, p['fingerprint'],
                      signed['embeddedManifestSha256'], tuple(dict.fromkeys(paths)))

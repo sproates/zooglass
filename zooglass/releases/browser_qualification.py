@@ -1,4 +1,4 @@
-"""Exercise the signed rehearsal downloads against two prepared JARs, without builds."""
+"""Exercise the signed browser downloads against two prepared JARs, without builds."""
 import argparse
 import os
 from pathlib import Path
@@ -6,7 +6,8 @@ import shutil
 import tempfile
 from zipfile import ZipFile
 
-from browser_candidate import ROOT, filenames, payload, verify
+from browser_admission import CASES, ENGINES, PREVIOUS, verify_results
+from browser_candidate import PURPOSE, RELEASE, ROOT, filenames, payload, verify
 from candidate import verify_service
 from compatibility_manifest import digest, inventory, write_json
 from example_qualification import verify_tap
@@ -14,18 +15,6 @@ from notices import checked_entries
 from operational import command
 from release import source_identity
 from clients.browser.release.consumer import check_consumer
-
-# First coordinated public service. Do not substitute the CI rehearsal of the same version.
-PREVIOUS = {
-    'version': '0.1.4',
-    'sourceCommit': '269add5790936fb581f28a21723a5cbb4c82d2a3',
-    'serviceSha256': 'c626cbef9c6e3f9ca87e56b8477113f3e2fb0e8d4edd53d0e7559e2fc9938f6b',
-}
-ENGINES = ('chromium', 'firefox', 'webkit')
-CASES = {
-    'browser-viewer': 'a plain page imports the browser client and follows the orders example',
-    'browser-viewer-protected': 'protected viewer clears rendered and hidden data and requires new admission',
-}
 
 
 def require_jar(path, identity):
@@ -73,12 +62,12 @@ def run_checks(downloads, version, services, evidence):
                 raise ValueError('Extracted browser modules changed')
 
 
-def qualify(directory, pin, previous, output):
+def qualify(directory, pin, previous, output, *, purpose=PURPOSE):
     if output.exists():
         raise FileExistsError(output)
-    value = verify(directory, pin)
+    value = verify(directory, pin, purpose=purpose)
     if source_identity()['commit'] != value['sourceCommit']:
-        raise ValueError('Qualification requires the rehearsal checkout')
+        raise ValueError('Qualification requires the candidate checkout')
     require_jar(previous, PREVIOUS)
     services = {'candidate': (directory / 'service.jar', value), 'published': (previous, PREVIOUS)}
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -90,7 +79,7 @@ def qualify(directory, pin, previous, output):
         if payload(frozen, value['version']) != value['files']:
             raise ValueError('Browser downloads changed before qualification')
         run_checks(frozen, value['version'], services, staged)
-        if verify(directory, pin) != value or source_identity()['commit'] != value['sourceCommit']:
+        if verify(directory, pin, purpose=purpose) != value or source_identity()['commit'] != value['sourceCommit']:
             raise ValueError('Browser candidate or source changed during qualification')
         write_json(staged / 'report.json', {
             'format': 1, 'purpose': value['purpose'], 'releaseReady': False,
@@ -99,6 +88,7 @@ def qualify(directory, pin, previous, output):
             'serviceSha256': value['serviceSha256'], 'previous': PREVIOUS,
             'engines': ENGINES, 'checks': list(CASES), 'logs': inventory(staged),
         })
+        verify_results(staged, digest(staged / 'report.json'), value, pin)
         staged.rename(output)
 
 
@@ -107,4 +97,5 @@ if __name__ == '__main__':
     for name in ('directory', 'previous', 'output'):
         parser.add_argument('--' + name, required=True, type=Path)
     parser.add_argument('--pin', required=True)
+    parser.add_argument('--purpose', choices=(PURPOSE, RELEASE), default=PURPOSE)
     qualify(**vars(parser.parse_args()))

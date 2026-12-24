@@ -11,6 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     outputs:
+      browser-sha256: ${{ steps.browser.outputs.pin }}
       transfer-sha256: ${{ steps.transfer.outputs.transfer-sha256 }}
     defaults:
       run:
@@ -31,6 +32,7 @@ jobs:
       - name: Verify coordinated release metadata and packaging contracts
         run: |
           python3 releases/test_candidate.py
+          python3 releases/test_browser_candidate.py
           python3 releases/test_distribution.py
           python3 releases/test_qualification.py
           python3 releases/test_signed_package.py
@@ -114,7 +116,17 @@ jobs:
         run: |
           prepared_sha=$(python3 -c 'import json; print(json.load(open("target/published-compatibility-reference.json"))["preparedManifestSha256"])')
           report_sha=$(python3 -c 'import hashlib; print(hashlib.sha256(open("target/local-release-qualification/report.json", "rb").read()).hexdigest())')
-          python3 releases/prepare_package_rehearsal.py --candidate embedded/target/release-candidate --prepared target/published-compatibility --prepared-sha256 "$prepared_sha" --qualification target/local-release-qualification --qualification-sha256 "$report_sha" --release-notes releases/rehearsal-notes.md --output target/combined-signing-rehearsal
+          python3 releases/prepare_package_rehearsal.py --candidate embedded/target/release-candidate --prepared target/published-compatibility --prepared-sha256 "$prepared_sha" --qualification target/local-release-qualification --qualification-sha256 "$report_sha" --release-notes releases/rehearsal-notes.md --output target/combined-signing-rehearsal --browser
+      - name: Retain the browser rehearsal pin separately from the downloads
+        id: browser
+        run: |
+          python3 -c 'import json; print("pin=" + json.load(open("target/combined-signing-rehearsal/reference.json"))["browserManifestSha256"])' >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: browser-rehearsal
+          path: zooglass/target/combined-signing-rehearsal/browser/
+          if-no-files-found: error
+          retention-days: 7
       - name: Verify signed combined package and synthetic recovery transitions
         env:
           ZOOGLASS_PACKAGE_REHEARSAL: target/combined-signing-rehearsal
@@ -267,3 +279,57 @@ jobs:
           name: candidate-ha-qualification
           path: zooglass/target/release-ha-qualification/
           if-no-files-found: warn
+
+  candidate-browser:
+    needs: test-and-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container:
+      image: mcr.microsoft.com/playwright:v1.64.1-noble
+      options: --init --ipc=host
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: workbench/.nvmrc
+          cache: npm
+          cache-dependency-path: workbench/package-lock.json
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: actions/download-artifact@v7
+        with:
+          name: browser-rehearsal
+          path: zooglass/target/browser-rehearsal
+      - name: Prepare verifier and browser dependencies
+        run: |
+          if ! command -v gpg >/dev/null || ! command -v git >/dev/null; then
+            apt-get update
+            apt-get install -y --no-install-recommends gpg git
+          fi
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          chown "$(id -u):$(id -g)" "$HOME"
+          npm ci --prefix workbench
+      - uses: actions/cache@v4
+        with:
+          path: zooglass/target/browser-baseline
+          key: browser-service-0.1.4-c626cbef9c6e3f9ca87e56b8477113f3e2fb0e8d4edd53d0e7559e2fc9938f6b
+      - name: Prepare published service if absent
+        working-directory: zooglass
+        run: |
+          mkdir -p target/browser-baseline
+          if [ ! -f target/browser-baseline/service.jar ]; then
+            curl --fail --location --retry 3 --max-time 90 https://github.com/sproates/zooglass/releases/download/v0.1.4/zooglass-0.1.4.jar -o target/browser-baseline/service.jar
+          fi
+      - name: Verify signed browser downloads against both prepared services
+        working-directory: zooglass
+        env:
+          BROWSER_PIN: ${{ needs.test-and-build.outputs.browser-sha256 }}
+        run: python3 releases/browser_qualification.py --directory target/browser-rehearsal --pin "$BROWSER_PIN" --previous target/browser-baseline/service.jar --output target/browser-qualification
+      - uses: actions/upload-artifact@v6
+        with:
+          name: browser-qualification
+          path: zooglass/target/browser-qualification/
+          if-no-files-found: error
+          retention-days: 7

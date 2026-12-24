@@ -1,15 +1,14 @@
 """Check both downloads against the browser suite's prepared module tree."""
 import hashlib
-import json
 from pathlib import Path
-import subprocess
 import tarfile
 import tempfile
 import unittest
 from unittest.mock import patch
 from zipfile import ZipFile
 
-from prepare import CLIENT, ROOT, TSC, prepare
+from consumer import check_consumer
+from prepare import CLIENT, ROOT, prepare
 
 
 class BrowserDistribution(unittest.TestCase):
@@ -54,36 +53,7 @@ class BrowserDistribution(unittest.TestCase):
             self.assertNotIn(b'VERSION', web.read('README.md'))
 
     def test_application_installs_offline_and_uses_public_exports(self):
-        app = self.root / 'consumer'
-        app.mkdir()
-        (app / 'package.json').write_text('{"private":true,"type":"module"}')
-        subprocess.run(['npm', 'install', '--offline', '--ignore-scripts', '--no-audit',
-                        '--no-fund', '--cache', self.root / 'cache', self.package],
-                       cwd=app, check=True)
-        installed = app / 'node_modules/@zooglass/browser'
-        metadata = json.loads((installed / 'package.json').read_text())
-        self.assertEqual(metadata['name'], '@zooglass/browser')
-        self.assertEqual(metadata['version'], '0.0.0')
-        self.assertFalse(metadata.get('private'))
-        self.assertFalse({'dependencies', 'scripts', 'devDependencies'} & metadata.keys())
-        (app / 'consumer.ts').write_text("""
-import { createViewer, type Viewer } from '@zooglass/browser';
-const makeViewer = (): Viewer => createViewer({
-  access: 'open', resources: [{viewId: 'orders', entityId: '42'}],
-});
-const version = (v: Viewer): bigint | undefined =>
-  v.getState().resources[0].current?.version;
-// @ts-expect-error A protected screen needs a clearing hook.
-createViewer({access: 'protected', resources: [], endpoint: 'wss://example.org'});
-""")
-        subprocess.run(['node', TSC, '--strict', '--target', 'es2023', '--module',
-                        'nodenext', '--noEmit', 'consumer.ts'], cwd=app, check=True)
-        subprocess.run(['node', '--input-type=module', '--eval', """
-import { createViewer, Decimal, toSafeInteger } from '@zooglass/browser';
-if (typeof createViewer !== 'function' || toSafeInteger(new Decimal('42')) !== 42) {
-  throw new Error('Broken browser exports');
-}
-"""], cwd=app, check=True)
+        check_consumer(self.root / 'consumer', self.package, '0.0.0')
 
     def test_failed_pack_leaves_no_partial_download(self):
         output = self.root / 'failed'

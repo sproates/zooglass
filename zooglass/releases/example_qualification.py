@@ -25,6 +25,10 @@ PENDING = ['remaining-ha-release-byte-admission', 'public-consumers',
 
 
 def verify_test_log(path, name):
+    verify_tap(path, TEST_NAMES[name])
+
+
+def verify_tap(path, names):
     if path.is_symlink() or not path.is_file() or path.stat().st_size > 16 * 1024 * 1024:
         raise ValueError('Missing, unsafe or oversized example test log')
     raw = path.read_text()
@@ -33,13 +37,13 @@ def verify_test_log(path, name):
         if key in observed:
             raise ValueError('Duplicate example test summary')
         observed[key] = int(count)
-    expected = {'tests': TEST_COUNTS[name], 'pass': TEST_COUNTS[name],
+    expected = {'tests': len(names), 'pass': len(names),
                 'fail': 0, 'cancelled': 0, 'skipped': 0, 'todo': 0}
     if observed != expected:
         raise ValueError('Example did not execute every required test')
     results = re.findall(r'^(?:not )?ok .*$', raw, re.MULTILINE)
-    required = [f'ok {index} - {title}' for index, title in enumerate(TEST_NAMES[name], 1)]
-    if (results != required or re.findall(r'^1\.\..*$', raw, re.MULTILINE) != [f'1..{TEST_COUNTS[name]}']
+    required = [f'ok {index} - {title}' for index, title in enumerate(names, 1)]
+    if (results != required or re.findall(r'^1\.\..*$', raw, re.MULTILINE) != [f'1..{len(names)}']
             or re.findall(r'^TAP version .*$', raw, re.MULTILINE) != ['TAP version 13']
             or re.search(r'^Bail out!', raw, re.MULTILINE)):
         raise ValueError('Example TAP results do not match the required tests')

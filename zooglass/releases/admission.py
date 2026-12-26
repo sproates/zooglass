@@ -37,6 +37,7 @@ class Admission:
     fingerprint: str
     embedded_manifest_sha256: str
     input_paths: tuple[Path, ...]
+    browser_directory: Path | None = None
 
 
 def require(condition, message):
@@ -166,10 +167,11 @@ print(json.dumps(asdict(inspect_admission(Path(sys.argv[2]), sys.argv[3])), defa
                                 env=verification_environment())
         value = decode(result.stdout)
         fields(value, ('summary', 'package', 'package_sha256', 'keyring', 'fingerprint',
-                       'embedded_manifest_sha256', 'input_paths'))
+                       'embedded_manifest_sha256', 'input_paths', 'browser_directory'))
         return Admission(value['summary'], Path(value['package']), value['package_sha256'],
                          Path(value['keyring']), value['fingerprint'], value['embedded_manifest_sha256'],
-                         tuple(Path(item) for item in value['input_paths']))
+                         tuple(Path(item) for item in value['input_paths']),
+                         Path(value['browser_directory']) if value['browser_directory'] else None)
     return _inspect_admission(request_path, request_sha256)
 
 
@@ -228,10 +230,10 @@ def _inspect_admission(request_path, request_sha256):
     require(verified == {name: bound for name in reports},
             'Qualification reports name different candidate inputs')
 
-    browser = None
+    browser_directory = browser = None
     if request['format'] == 2:
         from browser_admission import admit
-        browser = admit(request['browser'], reference, bound, p['sha256'], p['fingerprint'])
+        browser_directory, browser = admit(request['browser'], reference, bound, p['sha256'], p['fingerprint'])
 
     docs = request['documentation']
     fields(docs, ('handoff', 'website'))
@@ -294,9 +296,10 @@ def _inspect_admission(request_path, request_sha256):
                'releaseNotesSha256': notes_pin, 'qualificationSha256': qualification_pin,
                'pending': PENDING.copy()}
     if browser:
-        require(admit(request['browser'], reference, bound, p['sha256'], p['fingerprint']) == browser,
+        require(admit(request['browser'], reference, bound, p['sha256'], p['fingerprint'])
+                == (browser_directory, browser),
                 'Browser evidence changed during admission')
         summary.update(format=2, browser=browser)
         summary['pending'].extend(['npm-publication', 'npm-public-verification', 'npm-latest'])
     return Admission(summary, package, p['sha256'], keyring, p['fingerprint'],
-                     signed['embeddedManifestSha256'], tuple(dict.fromkeys(paths)))
+                     signed['embeddedManifestSha256'], tuple(dict.fromkeys(paths)), browser_directory)

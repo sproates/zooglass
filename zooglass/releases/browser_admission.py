@@ -1,7 +1,8 @@
 """Offline checks binding browser qualification to the signed release package."""
+from hashlib import sha256
 from pathlib import Path
 
-from admission import decode, fields, pinned, require
+from admission import decode, fields, pinned, read, require
 from browser_candidate import RELEASE, verify
 from compatibility_manifest import inventory
 from example_qualification import verify_tap
@@ -46,11 +47,14 @@ def admit(references, reference, bound, package_pin, fingerprint):
     fields(references, ('candidate', 'qualification'))
     directory, manifest_pin = reference(references['candidate'])
     output, report_pin = reference(references['qualification'])
+    signature = directory / 'manifest.json.asc'
+    signature_pin = sha256(read(signature)).hexdigest()
     value = verify(directory, manifest_pin, purpose=RELEASE)
     require(value['primaryFingerprint'] == fingerprint and value['signedPackageSha256'] == package_pin
             and all(value[k] == bound[k] for k in
                     ('version', 'sourceCommit', 'combinedManifestSha256', 'serviceSha256')),
             'Browser distribution belongs to another signer, package or service')
     verify_results(output, report_pin, value, manifest_pin)
-    return {'manifestSha256': manifest_pin, 'qualificationSha256': report_pin,
-            'package': value['package'], 'files': value['files']}
+    pinned(signature, signature_pin)
+    return directory, {'manifestSha256': manifest_pin, 'signatureSha256': signature_pin,
+                       'qualificationSha256': report_pin, 'package': value['package'], 'files': value['files']}

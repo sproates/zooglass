@@ -75,7 +75,7 @@ def verify_local(assets, pin):
     require(digest(manifest_path) == pin, 'Prepared asset manifest differs from pin')
     require(set(value) == {'format', 'version', 'sourceCommit', 'packageSha256', 'releaseNotesSha256', 'files'}
             and type(value['format']) is int and value['format'] == 1, 'Invalid prepared asset manifest')
-    common_version(value['version'])
+    require(common_version(value['version']) == '0.1.4', 'Browser publication is not enabled')
     require(isinstance(value['sourceCommit'], str) and re.fullmatch('[0-9a-f]{40}', value['sourceCommit']),
             'Invalid release source commit')
     check_pin(value['packageSha256'])

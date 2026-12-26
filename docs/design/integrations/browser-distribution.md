@@ -69,6 +69,8 @@ publication is wrong, issue a corrected coordinated version.
 
 ## Website
 
+The [offline asset builder](../../../zooglass/releases/README.md#prepare-browser-release-assets-offline)
+checks the same ZIP and tarball hashes as the numbered documentation.
 The [edition tool](../../publishing/README.md#add-a-browser-edition) adds a
 service chapter to future editions. The chapter covers the versioned install command, ZIP and checksum, a working order page,
 public recovery, protected clearing and the tested browser matrix. It retains the

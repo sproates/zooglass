@@ -43,6 +43,7 @@ jobs:
           python3 releases/test_admission.py
           python3 releases/test_coordinated_publish.py
           python3 releases/test_release_assets.py
+          python3 releases/test_browser_assets.py
           python3 releases/test_github_client.py
           python3 releases/test_github_publication.py
           python3 releases/test_release_page.py

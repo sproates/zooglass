@@ -1095,6 +1095,17 @@ and never retries mutations. `public_service.py` gives its standalone check chil
 a copied environment without publisher credentials or the HA-only fault-agent
 selector; the parent admission environment and release-JAR pins remain intact.
 
+The public browser check reuses the downloaded release and the three-engine
+test harness. Coordinated release command integration remains pending.
+
+```mermaid
+flowchart LR
+  browser["releases/public_browser.py"] -->|pinned downloads| service["public_service_evidence.py"]
+  browser -->|fresh npm install and file comparison| exports["clients/browser/release/consumer.py"]
+  browser -->|downloaded ZIP and JAR| engines["browser_qualification.check_static"]
+  fixture["test_browser_install.py"] -->|loopback registry| browser
+```
+
 Public service evidence keeps `releaseReady: false`. Numbered documentation
 activation/public verification, website-latest then GitHub-latest promotion and
 closeout remain separate gates. The documentation ZIP's original candidate/preview

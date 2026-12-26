@@ -49,6 +49,7 @@ jobs:
           python3 releases/test_coordinated_gates.py
           python3 releases/test_public_service.py
           python3 releases/test_public_service_evidence.py
+          python3 releases/test_public_browser.py
           python3 releases/test_activation.py
           python3 releases/test_site_evidence.py
           python3 releases/test_pages_evidence.py
@@ -329,7 +330,9 @@ jobs:
         working-directory: zooglass
         env:
           BROWSER_PIN: ${{ needs.test-and-build.outputs.browser-sha256 }}
-        run: python3 releases/browser_qualification.py --directory target/browser-rehearsal --pin "$BROWSER_PIN" --previous target/browser-baseline/service.jar --output target/browser-qualification
+        run: |
+          python3 releases/browser_qualification.py --directory target/browser-rehearsal --pin "$BROWSER_PIN" --previous target/browser-baseline/service.jar --output target/browser-qualification
+          python3 releases/test_browser_install.py target/browser-rehearsal "$BROWSER_PIN"
       - uses: actions/upload-artifact@v6
         with:
           name: browser-qualification

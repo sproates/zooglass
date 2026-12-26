@@ -136,6 +136,7 @@ jobs:
         run: |
           python3 releases/test_signed_package.py
           python3 releases/test_coordination.py
+          python3 releases/test_browser_recovery.py
       - name: Prepare frozen embedded compatibility evidence
         run: python3 embedded/prepare_compatibility.py --candidate embedded/target/release-candidate/first --output embedded/target/compatibility
       - name: Verify frozen consumer and store compatibility

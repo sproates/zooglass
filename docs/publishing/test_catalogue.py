@@ -10,7 +10,9 @@ from unittest.mock import patch
 import warnings
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
+import browser_edition
 import catalogue
+import export
 import prepare
 
 
@@ -44,6 +46,12 @@ class CatalogueTests(unittest.TestCase):
             catalogue.check_record(changed)
         for version in ('0.1.4', '0.1.10', '1.0.0'):
             future = json.loads(json.dumps(candidate).replace('0.1.4', version))
+            if version != '0.1.4':
+                for extension in ('zip', 'tgz'):
+                    with self.assertRaises(ValueError):
+                        catalogue.check_record(future)
+                    name = f'zooglass-browser-{version}.{extension}'
+                    future['artifacts'][name] = {'path': 'browser/downloads/' + name, 'sha256': 'b' * 64}
             self.assertEqual(catalogue.check_record(future), future)
 
     def test_new_version_cannot_be_admitted_as_historical_embedded_release(self):
@@ -110,10 +118,13 @@ class PreparationTests(unittest.TestCase):
         self.enterContext(patch.object(prepare, 'urlopen', side_effect=AssertionError('Unexpected network access')))
         self.configure()
 
-    def configure(self, candidate=False):
+    def configure(self, candidate=False, version="0.1.4"):
         if candidate:
             cat = catalogue.load(Path(__file__).with_name('catalogue.json'))
-            self.record = deepcopy(catalogue.edition(cat, '0.1.4'))
+            self.record = json.loads(json.dumps(catalogue.edition(cat, '0.1.4')).replace('0.1.4', version))
+            for name in catalogue.browser_names(version):
+                self.record['artifacts'][name] = {'path': 'browser/downloads/' + name,
+                                                  'sha256': catalogue.digest(name.encode())}
         version = self.record['version']
         jar_name = f'zooglass-embedded-{version}-javadoc.jar'
         self.record['artifacts'][jar_name]['sha256'] = catalogue.digest(self.jar)
@@ -160,6 +171,46 @@ class PreparationTests(unittest.TestCase):
     def run_prepare(self):
         kwargs = {'candidate': self.input} if self.record['status'] == 'candidate' else {'cache': self.input}
         return prepare.prepare(self.record, self.output, **kwargs)
+
+    def test_browser_edition_binds_inventory_candidate_and_both_downloads(self):
+        self.configure(candidate=True, version='0.1.5')
+        transfer = self.root / 'browser'
+        downloads = transfer / 'downloads'
+        downloads.mkdir(parents=True)
+        files = {}
+        for name in catalogue.browser_names('0.1.5'):
+            (downloads / name).write_bytes(name.encode())
+            files[name] = {'sha256': self.record['artifacts'][name]['sha256']}
+        inventory = {'format': 1, 'version': '0.1.5', 'tag': 'v0.1.5', 'package': '@zooglass/browser',
+                     'purpose': 'browser-release-candidate', 'releaseReady': False, 'files': files,
+                     'combinedManifestSha256': catalogue.digest(encoded(self.other)),
+                     'serviceSha256': self.other['service']['sha256'], 'sourceCommit': self.record['sourceCommit']}
+        raw = encoded(inventory)
+        (transfer / 'manifest.json').write_bytes(raw)
+        previous = Path(__file__).with_name('plans') / '0.1.4.json'
+        def derive(pin):
+            return browser_edition.edition(self.input, transfer, pin, previous, 'e' * 40)
+        with self.assertRaisesRegex(ValueError, 'retained pin'):
+            derive('a' * 64)
+        record, plan = derive(catalogue.digest(raw))
+        self.assertEqual(record, self.record)
+        self.assertEqual(1, sum(t['id'] == 'browser-client' for t in plan['topics']))
+        with patch.object(export, 'git_file', return_value=b'{{version}}'):
+            self.assertEqual(export.edition_file(None, plan, 'guide.md'), b'0.1.5')
+            self.assertEqual(export.edition_file(None, plan, 'asset.svg'), b'{{version}}')
+        with self.assertRaisesRegex(ValueError, 'browser transfer'):
+            self.run_prepare()
+        prepare.prepare(record, self.output, candidate=self.input, browser=transfer)
+        prepare.verify(self.output, record)
+        for name in files:
+            (self.output / name).write_bytes(b'changed')
+            with self.assertRaises(ValueError):
+                prepare.verify(self.output, record)
+            (self.output / name).write_bytes(name.encode())
+        raw = encoded(inventory | {'combinedManifestSha256': 'a' * 64})
+        (transfer / 'manifest.json').write_bytes(raw)
+        with self.assertRaisesRegex(ValueError, 'candidate differ'):
+            derive(catalogue.digest(raw))
 
     def test_published_preparation_preserves_original_and_downloads_no_binary(self):
         report = self.run_prepare()

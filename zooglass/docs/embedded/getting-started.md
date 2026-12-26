@@ -5,7 +5,7 @@ lifecycle. It runs the same reconciliation and storage implementation as the ser
 inside your JVM. Your application supplies publications and reads snapshots or a
 bounded stream of updates.
 
-This manual describes ZooGlass 0.1.4. Use the matching Maven dependency for the
+This manual describes ZooGlass {{version}}. Use the matching Maven dependency for the
 published release; when reviewing an unpublished candidate, use its prepared
 library. Existing published versions have their own documentation. Use Java 25
 and the ordinary classpath.
@@ -18,7 +18,7 @@ Add this dependency to your application's Maven POM:
 <dependency>
   <groupId>io.zooglass</groupId>
   <artifactId>zooglass-embedded</artifactId>
-  <version>0.1.4</version>
+  <version>{{version}}</version>
 </dependency>
 ```
 

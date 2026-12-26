@@ -1,9 +1,39 @@
 # Versioned documentation inputs
 
-This directory prepares the content that the website will render as numbered
-editions. The catalogue identifies published artifacts separately from the state
-of their documentation. All editions currently remain incomplete, and
-`latestComplete` is deliberately unset.
+The [checked catalogue](catalogue.json) is a historical preview fixture.
+For a new release start from the retained handoff inputs for the last
+published edition. The website selects Latest separately during activation.
+
+## Add a browser edition
+
+From 0.1.5 the service guide includes the [browser client](../../zooglass/docs/service/browser-client.md)
+as well as the direct WebSocket example. Start with the verified coordinated
+candidate and its separate browser transfer. Take the browser manifest SHA-256
+from the independently retained release reference. Use the previous edition's
+reviewed plan and pin the commit containing the new manuals.
+
+```sh
+python3 docs/publishing/browser_edition.py --candidate "$candidate" \
+  --browser "$browser" --pin "$browserManifestSha256" \
+  --previous-plan "$previousPlan" --guide-commit "$(git rev-parse HEAD)" \
+  --output "$work/new"
+python3 docs/publishing/prepare.py --catalogue "$work/new/catalogue.json" \
+  --version "$version" --candidate "$candidate" --browser "$browser" \
+  --output "$work/prepared/$version"
+```
+
+Review the generated plan. Append the single new catalogue entry to a copy
+of the retained catalogue and save the plan as `plans/<version>.json`.
+Update the catalogue hash and append the plan path, hash, prepared directory
+and reviewed source references in the handoff request. Preserve all previous
+inputs and compare their exported hashes with the published bundles.
+
+Export substitutes `{{version}}` in the new edition's Markdown with its exact
+version. Preparation verifies the ZIP and npm tarball. Only their names and
+hashes travel in the bundle. Admission checks those hashes against the signed
+release. Preview does not publish downloads or move Latest.
+
+## Original preview fixture
 
 The 0.1.4 edition contains service and embedded tutorials, runnable browser/Java
 examples, configuration-profile guidance and detailed runtime references. Its
@@ -11,7 +41,7 @@ examples, configuration-profile guidance and detailed runtime references. Its
 prepared-example execution and independent technical review. Contributor designs
 and qualification evidence remain pinned source links.
 
-The preview uses an unpublished 0.1.4 combined candidate. Its Javadoc now receives
+The original preview used an unpublished 0.1.4 combined candidate. Its Javadoc now receives
 and verifies the release version during preparation. The downloaded CI candidate
 passed the complete release and fourteen-case HA checks in
 [validation run 48579791954](https://github.com/sproates/zooglass/actions/runs/48579791954).
@@ -21,8 +51,7 @@ it remains a preview candidate, not a public release.
 Published 0.1.0–0.1.3 now have retrospective embedded-only guides, with exact setup
 coordinates, shared historical references and a separate 0.1.3 registration chapter.
 The [historical audit](historical/qualification.md) records source comparisons,
-example execution and known original-Javadoc inconsistencies. Public delivery,
-activation and final preview approval remain open; no edition is marked complete.
+example execution and known original-Javadoc inconsistencies. The fixture keeps every edition in preview.
 
 ## Provenance
 

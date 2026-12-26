@@ -1,6 +1,6 @@
 # ZooGlass roadmap
 
-Last reviewed: 23 December 2026.
+Last reviewed: 26 December 2026.
 
 We are building configurable ways to maintain useful live views when events
 arrive late, go missing, conflict or are corrected, and when services or clients
@@ -140,9 +140,11 @@ for progress, or [CI runs](https://github.com/sproates/zooglass/actions) for che
 The [browser client design](docs/design/integrations/browser-viewer.md) is
 accepted. The experimental [browser module](clients/browser/README.md) covers
 exact snapshots, bounded recovery for public views and clearing for protected
-sessions. Order and Sports use it for their public views. Fleet and wider
-browser qualification remain ahead.
-The [browser guide](zooglass/docs/service/browser.md) uses native WebSockets.
+sessions. Order and Sports use it for their public views. The [qualification report](docs/verification/2026-12-23-browser-viewer.md)
+covers Fleet recovery and three browser engines. The [release rehearsal](https://github.com/sproates/zooglass/pull/348)
+checks packaged downloads against two service versions. The [numbered guide](zooglass/docs/service/browser-client.md)
+is in review. Public distribution is still ahead. The [direct WebSocket guide](zooglass/docs/service/browser.md)
+remains available for applications implementing the protocol themselves.
 
 The [category designs and support comparison](docs/design/integrations/support-priorities.md)
 cover seven incoming system categories and three consumer roles. They are accepted

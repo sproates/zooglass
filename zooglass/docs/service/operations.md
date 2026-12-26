@@ -2,7 +2,7 @@
 
 A deployment owns the ZooGlass process, its configuration and its storage. Keep
 these together so that a restart uses the intended view definitions and database.
-This guide uses the extracted 0.1.4 distribution and a local SQLite example; the
+This guide uses the extracted {{version}} distribution and a local SQLite example; the
 [HA operator guide](../ha-operations.md) covers PostgreSQL ownership and failover.
 
 ## Choose storage deliberately
@@ -25,7 +25,7 @@ From the extracted distribution directory, create a new directory for this examp
 
 ```sh
 mkdir state
-java --enable-native-access=ALL-UNNAMED -jar zooglass-0.1.4.jar \
+java --enable-native-access=ALL-UNNAMED -jar zooglass-{{version}}.jar \
   --server.address=127.0.0.1 --server.port=8080 \
   --zooglass.config="file:$PWD/examples/sales-sqlite.json" \
   --zooglass.database="$PWD/state/sales.sqlite"

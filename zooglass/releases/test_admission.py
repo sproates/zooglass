@@ -86,26 +86,38 @@ class AdmissionFixture(unittest.TestCase):
         return a.inspect_admission(self.root / 'request.json', pin)
 
 
-class BrowserAdmissionTests(AdmissionFixture):
+class BrowserFixture(AdmissionFixture):
     def setUp(self):
         # Synthetic future version and simulated upstream verifiers.
         self.prepare('0.1.5')
-        files = {f'zooglass-browser-0.1.5.{ext}': {'sha256': char * 64, 'bytes': 123}
-                 for ext, char in [('zip', 'a'), ('tgz', 'b')]}
+        (self.root / 'browser/downloads').mkdir(parents=True)
+        files = {}
+        for ext in ('zip', 'tgz'):
+            name = f'zooglass-browser-0.1.5.{ext}'
+            files[name] = {'sha256': self.write('browser/downloads/' + name, ext), 'bytes': len(ext)}
+        (self.root / 'package/service').mkdir()
+        service = 'zooglass-0.1.5.jar'
+        service_pin = self.write('package/service/' + service, 'jar')
+        self.bound['serviceSha256'] = self.bound['distributionFiles'][service] = service_pin
+        self.signed['files']['service/' + service] = service_pin
+        self.signed['files']['combined-candidate.json'] = self.pin
+        self.content['release']['artifacts'][service]['sha256'] = service_pin
         self.content['release']['artifacts'].update(files)
         self.bundle()
         self.review['bundleSha256'] = self.edition['sha256']
         self.request['qualification']['sha256'] = self.write('qualification.json', self.review)
-        self.request.update(format=2, browser={
-            'candidate': {'path': 'browser', 'sha256': '9' * 64},
-            'qualification': {'path': 'results', 'sha256': self.pin}})
-        (self.root / 'browser').mkdir()
+        self.signature_pin = self.write('browser/manifest.json.asc', 'signature')
         self.results = self.root / 'results'
         self.results.mkdir()
-        identity = {'version': '0.1.5', 'sourceCommit': self.commit, 'serviceSha256': 'd' * 64,
+        identity = {'version': '0.1.5', 'sourceCommit': self.commit, 'serviceSha256': service_pin,
                     'signedPackageSha256': self.pin, 'purpose': 'browser-release-candidate'}
         self.transfer = {**identity, 'primaryFingerprint': 'A' * 40, 'combinedManifestSha256': self.pin,
                          'files': files, 'package': '@zooglass/browser'}
+        self.transfer['keySha256'] = self.write('package/embedded/evidence/public-key.asc', 'fixture public key')
+        self.manifest_pin = self.write('browser/manifest.json', self.transfer)
+        self.request.update(format=2, browser={
+            'candidate': {'path': 'browser', 'sha256': self.manifest_pin},
+            'qualification': {'path': 'results', 'sha256': self.pin}})
         self.browser_check = self.enterContext(patch.object(browser, 'verify', return_value=self.transfer))
         for service in ('candidate', 'published'):
             for case, title in browser.CASES.items():
@@ -113,7 +125,7 @@ class BrowserAdmissionTests(AdmissionFixture):
                            f'TAP version 13\nok 1 - chromium: {title}\nok 2 - firefox: {title}\n'
                            f'ok 3 - webkit: {title}\n1..3\n# tests 3\n# pass 3\n# fail 0\n'
                            '# cancelled 0\n# skipped 0\n# todo 0\n')
-        self.report = {**identity, 'format': 1, 'releaseReady': False, 'browserManifestSha256': '9' * 64,
+        self.report = {**identity, 'format': 1, 'releaseReady': False, 'browserManifestSha256': self.manifest_pin,
                        'previous': deepcopy(browser.PREVIOUS), 'engines': ['chromium', 'firefox', 'webkit'],
                        'checks': list(browser.CASES)}
         self.repin_results()
@@ -122,13 +134,17 @@ class BrowserAdmissionTests(AdmissionFixture):
         self.report['logs'] = inventory(self.results, {'report.json'})
         self.request['browser']['qualification']['sha256'] = self.write('results/report.json', self.report)
 
+
+class BrowserAdmissionTests(BrowserFixture):
     def test_browser_admission_binds_both_downloads_and_rechecks_the_transfer(self):
         result = self.inspect()
+        self.assertEqual(result.browser_directory, self.root / 'browser')
+        self.assertEqual(result.summary['browser']['signatureSha256'], self.signature_pin)
         self.assertEqual(result.summary['browser']['files'], self.transfer['files'])
         self.assertIn('npm-publication', result.summary['pending'])
         self.assertIn(self.results, result.input_paths)
         self.assertEqual(self.browser_check.call_count, 2)
-        self.browser_check.assert_called_with(self.root / 'browser', '9' * 64, purpose='browser-release-candidate')
+        self.browser_check.assert_called_with(self.root / 'browser', self.manifest_pin, purpose='browser-release-candidate')
         self.browser_check.side_effect = [self.transfer, dict(self.transfer, primaryFingerprint='C' * 40)]
         with self.assertRaisesRegex(ValueError, 'another signer'):
             self.inspect()
@@ -320,12 +336,13 @@ def verify_report(output, pin, candidate, prepared, prepared_pin):
     def test_token_owning_caller_isolates_entire_admission_without_mutation(self):
         value = {'summary': {'status': 'admitted-for-staging'}, 'package': '/fixture/package',
                  'package_sha256': 'a' * 64, 'keyring': '/fixture/keyring', 'fingerprint': 'A' * 40,
-                 'embedded_manifest_sha256': 'b' * 64, 'input_paths': ['/fixture/request']}
+                 'embedded_manifest_sha256': 'b' * 64, 'input_paths': ['/fixture/request'], 'browser_directory': '/fixture/browser'}
         for token in ('ZOOGLASS_CENTRAL_TOKEN', 'ZOOGLASS_GITHUB_TOKEN', 'NPM_TOKEN', 'NODE_AUTH_TOKEN'):
             with self.subTest(token=token), patch.dict(os.environ, {token: 'fixture-not-a-secret'}, clear=True), \
                     patch.object(a.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, json.dumps(value))) as run:
                 admitted = a.inspect_admission('/fixture/request', 'c' * 64)
                 self.assertEqual(admitted.package, Path('/fixture/package'))
+                self.assertEqual(admitted.browser_directory, Path('/fixture/browser'))
                 self.assertNotIn('ZOOGLASS_CENTRAL_TOKEN', run.call_args.kwargs['env'])
                 self.assertNotIn('ZOOGLASS_GITHUB_TOKEN', run.call_args.kwargs['env'])
                 self.assertNotIn(token, run.call_args.kwargs['env'])

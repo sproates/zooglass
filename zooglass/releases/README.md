@@ -869,6 +869,21 @@ flowchart TD
   downloads --> verify["browser_qualification.py"]
 ```
 
-Format 2 remains offline. Use the [browser edition instructions](../../docs/publishing/README.md#add-a-browser-edition)
-to prepare a numbered documentation preview. Publication remains pending. The current Central and GitHub asset tools reject browser releases.
-Leave the 0.1.4 evidence unchanged.
+### Prepare browser release assets offline
+
+Use the [browser edition instructions](../../docs/publishing/README.md#add-a-browser-edition)
+to prepare a numbered documentation preview. Once the complete format 2
+request passes admission, use `coordinated_publication.py prepare-assets`
+with that same request and retained hash. This step runs offline before
+any staging or publication.
+
+The format 2 index adds a `browser` section naming the npm package, ZIP,
+tarball, versioned browser manifest and detached manifest signature. Look
+up each filename in `assets` for its exact URL, byte count and SHA-256.
+Verify the manifest signature with the coordinated release signing key,
+then compare each download with the signed `files` entries. The service
+checksum file still covers only the service distribution.
+
+Preparation rechecks the key, service JAR, signed package and browser inputs
+on resume. Keep the original directories intact. The live Central and GitHub
+publishers still reject browser releases. The 0.1.4 asset format is unchanged.

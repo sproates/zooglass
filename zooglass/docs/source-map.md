@@ -1071,6 +1071,10 @@ flowchart TD
   cli["releases/coordinated_publication.py"] -->|reuse admission and journal| staging
   cli -->|freeze or reverify exact asset index| assets["releases/release_assets.py"]
   assets -->|recheck original signed bytes| package
+  admission -->|signed inputs and qualification| browserGate["releases/browser_admission.py"]
+  assets -->|offline format 2| browserAssets["releases/browser_assets.py"]
+  browserAssets -->|same signed transfer and downloads| browserCandidate["releases/browser_candidate.py"]
+  browserGate --> browserCandidate
   cli -->|draft assets and publication without latest| github["releases/github_publication.py"]
   editorial["releases/edit_release_page.py"] -->|locked original asset checks before and after body edit| github
   editorial -->|explicit pinned old/new bodies and release identity| body["releases/release_page.py"]

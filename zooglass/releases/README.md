@@ -801,6 +801,28 @@ CI runs this check alongside candidate HA without a Maven build. A successful
 report covers these examples only. It confers no registry rights and leaves
 release admission, publication and versioned documentation pending.
 
+## Browser registry adapter
+
+`npm_publication.py` is an internal adapter. No release command invokes it
+yet. The coordinated publisher still needs to verify the upstream evidence
+for each operation and supply an independently approved digest.
+
+The plan binds the owner, complete previous tag map, signed browser transfer,
+coordinated package, prepared asset manifest and exact tarball. The first
+write makes the version public under `candidate`. Moving `latest` requires
+a separate approval and the recorded publication result.
+
+Both steps take the shared promotion lock. They check ownership and public
+state, save the intent, attempt one CLI write and verify the result through
+anonymous HTTPS. The registry must report the expected SHA-512 integrity
+and serve the exact tarball. An interrupted operation can record a matching
+result on resume. If the intent exists but the expected state is missing,
+stop and reconcile with npm. Keep the journal intact.
+
+The CLI uses the operator’s normal home login and runs without a terminal.
+Interactive authentication challenges remain unresolved until the live
+operator workflow is qualified. CI uses fixtures for all registry operations.
+
 ## Browser release checks
 
 Run the read-only owner check from a machine signed in to npm. Supply the

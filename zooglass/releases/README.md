@@ -869,6 +869,6 @@ flowchart TD
   downloads --> verify["browser_qualification.py"]
 ```
 
-Format 2 remains offline. Versioned website packaging and publication are
-pending. The current Central and GitHub asset tools reject browser releases.
+Format 2 remains offline. Use the [browser edition instructions](../../docs/publishing/README.md#add-a-browser-edition)
+to prepare a numbered documentation preview. Publication remains pending. The current Central and GitHub asset tools reject browser releases.
 Leave the 0.1.4 evidence unchanged.

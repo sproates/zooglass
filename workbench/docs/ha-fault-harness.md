@@ -25,7 +25,7 @@ using that checkout:
 ```sh
 ./mvnw --batch-mode -DskipTests package
 python3 scripts/prepare-ha-fault-agent.py
-./mvnw --batch-mode dependency:build-classpath -Dmdep.includeScope=test -Dmdep.outputFile=target/ha-test-classpath.txt
+./mvnw --batch-mode org.apache.maven.plugins:maven-dependency-plugin:3.9.0:build-classpath -Dmdep.includeScope=test -Dmdep.outputFile=target/ha-test-classpath.txt
 python3 scripts/prepare-ha-controls.py --test-classpath target/ha-test-classpath.txt
 ```
 

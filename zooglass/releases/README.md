@@ -8,7 +8,7 @@ Use a clean committed checkout and the same JDK 25 for Java, javac, Javadoc and 
 From the repository root:
 
 ```sh
-python3 zooglass/releases/prepare_candidate.py --version 0.1.4 \
+python3 zooglass/releases/prepare_candidate.py --version 0.1.5 \
   --seed "$HOME/.m2/repository" --output zooglass/target/coordinated-candidate
 ```
 
@@ -115,12 +115,14 @@ by the local qualification command below.
 
 ## Qualify against a published predecessor
 
-For the first combined 0.1.4 candidate, the required predecessor is published
-embedded 0.1.3. Preparation reads its committed release record, downloads the exact
-indexed compatibility archive once into a hash-addressed cache, verifies the archive
-and baseline pins, and compiles the frozen consumer against the candidate. It does
-not rebuild the service. The narrowly classified 0.1.2-to-0.1.3 API addition remains
-separate from recognising published baseline identities.
+CI rehearses a compatible 0.1.5 patch against the published 0.1.4 library.
+This does not schedule a release. The historical 0.1.4 candidate still
+requires embedded 0.1.3. Later versions need an explicit policy decision.
+
+Preparation reads the predecessor record, downloads the pinned compatibility
+archive once into a hash-addressed cache and compiles the frozen consumer
+against the candidate. It verifies the archive and baseline manifest before
+using the library. It does not rebuild the service.
 
 ```sh
 python3 zooglass/releases/prepare_qualification.py \
@@ -130,11 +132,7 @@ python3 zooglass/releases/prepare_qualification.py \
   --baseline-cache zooglass/target/published-baselines
 ```
 
-### Rehearse the first browser patch
-
-Use `--version 0.1.5` in the initial preparation to rehearse a compatible
-patch. This choice does not schedule a release. The required predecessor
-for this candidate is 0.1.4. Later versions need an explicit policy decision.
+### Where the 0.1.4 baseline comes from
 
 The 0.1.4 release did not ship a compatibility archive. A maintainer froze
 the original consumer, class files, API and SQLite store using the retained
@@ -144,20 +142,10 @@ and the library matched the JAR read back from Maven Central. The
 [coordinated baseline record](../embedded/coordinated-baselines/0.1.4.json)
 pins those bytes separately from the historical release indexes.
 
-Until the archive is hosted, obtain the retained `compatibility-baseline.tar.gz`
-from the release maintainer. Seed the cache before running
-`prepare_qualification.py` with the same arguments as above.
-
-```sh
-cache=zooglass/target/published-baselines
-pin=$(python3 -c 'import json; print(json.load(open("zooglass/embedded/coordinated-baselines/0.1.4.json"))["assets"]["compatibility-baseline.tar.gz"]["sha256"])')
-mkdir -p "$cache"
-cp -n /path/to/compatibility-baseline.tar.gz "$cache/$pin.tar.gz"
-```
-
-Preparation checks the archive digest before extraction, then the manifest,
-candidate and library pins. It stops if the archive is missing or changed.
-Generating a fresh database can change its bytes even with the same inputs.
+The [evidence archive](https://github.com/sproates/zooglass/releases/tag/embedded-baseline-0.1.4)
+is separate from the product release. Preparation verifies the candidate
+and library hashes as well as the archive and manifest. Keep the frozen
+database intact. Recreating it can change its bytes even with the same inputs.
 
 ### Check the prepared candidate
 
@@ -770,8 +758,8 @@ records the new body and unchanged publication identity.
 ## Rehearse browser downloads
 
 The [browser distribution](../../docs/design/integrations/browser-distribution.md)
-is experimental. The current CI rehearsal uses the candidate's version, even
-when it is 0.1.4. The published 0.1.4 release has no browser distribution.
+is experimental. CI runs the 0.1.5 fixture against the candidate service
+and published 0.1.4 service. The published 0.1.4 release has no browser distribution.
 Do not publish rehearsal packages or use them as an npm version reservation.
 
 From the same clean checkout, install Workbench dependencies with

@@ -145,7 +145,7 @@ if __name__ == "__main__":
             verify()
         else:
             if not args.test_classpath:
-                parser.error("Preparation requires --test-classpath FILE; create it with Maven dependency:build-classpath -Dmdep.includeScope=test -Dmdep.outputFile=target/ha-test-classpath.txt")
+                parser.error("Preparation requires --test-classpath FILE; create it with Maven org.apache.maven.plugins:maven-dependency-plugin:3.9.0:build-classpath -Dmdep.includeScope=test -Dmdep.outputFile=target/ha-test-classpath.txt")
             entries = [entry for entry in args.test_classpath.read_text().strip().split(os.pathsep) if entry]
             if not entries or any(not Path(entry).is_file() or Path(entry).suffix != ".jar" for entry in entries):
                 raise ValueError("Test dependency classpath must contain existing JARs only")

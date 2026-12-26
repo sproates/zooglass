@@ -3,11 +3,12 @@ import json
 from pathlib import Path
 
 RECORDS = Path(__file__).with_name('releases')
+COORDINATED = Path(__file__).with_name('coordinated-baselines')
 
 
 def published_baseline(previous, baseline_sha256):
     matches = []
-    for path in sorted(RECORDS.glob('*.json')):
+    for path in sorted([*RECORDS.glob('*.json'), *COORDINATED.glob('*.json')]):
         record = json.loads(path.read_text())
         if record.get('baselineManifestSha256') == baseline_sha256:
             matches.append(record)

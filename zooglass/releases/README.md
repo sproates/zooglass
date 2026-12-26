@@ -130,6 +130,37 @@ python3 zooglass/releases/prepare_qualification.py \
   --baseline-cache zooglass/target/published-baselines
 ```
 
+### Rehearse the first browser patch
+
+Use `--version 0.1.5` in the initial preparation to rehearse a compatible
+patch. This choice does not schedule a release. The required predecessor
+for this candidate is 0.1.4. Later versions need an explicit policy decision.
+
+The 0.1.4 release did not ship a compatibility archive. A maintainer froze
+the original consumer, class files, API and SQLite store using the retained
+candidate and the tagged 0.1.4 checkout. The candidate manifest matched the
+signed [release package](https://github.com/sproates/zooglass/releases/tag/v0.1.4)
+and the library matched the JAR read back from Maven Central. The
+[coordinated baseline record](../embedded/coordinated-baselines/0.1.4.json)
+pins those bytes separately from the historical release indexes.
+
+Until the archive is hosted, obtain the retained `compatibility-baseline.tar.gz`
+from the release maintainer. Seed the cache before running
+`prepare_qualification.py` with the same arguments as above.
+
+```sh
+cache=zooglass/target/published-baselines
+pin=$(python3 -c 'import json; print(json.load(open("zooglass/embedded/coordinated-baselines/0.1.4.json"))["assets"]["compatibility-baseline.tar.gz"]["sha256"])')
+mkdir -p "$cache"
+cp -n /path/to/compatibility-baseline.tar.gz "$cache/$pin.tar.gz"
+```
+
+Preparation checks the archive digest before extraction, then the manifest,
+candidate and library pins. It stops if the archive is missing or changed.
+Generating a fresh database can change its bytes even with the same inputs.
+
+### Check the prepared candidate
+
 Retain the reference independently of the prepared evidence. Take its
 `preparedManifestSha256` value for the next command:
 
@@ -155,7 +186,7 @@ Failure produces a failed report with the phase and retained logs; use a new out
 path for another attempt. A cached baseline with the wrong hash is rejected rather
 than silently replaced. No caller-supplied record or self-baseline can replace the
 committed published predecessor. A later release version requires an explicit
-predecessor-policy update; this first gate does not guess the next baseline.
+predecessor-policy update.
 
 A successful report has `releaseReady: false`. Protected deployment, PostgreSQL/HA,
 remaining operational qualification, signatures, staged/public consumers, website
@@ -820,7 +851,36 @@ A rehearsal signature cannot qualify a release. The release inventory must
 carry the signed purpose `browser-release-candidate`. The qualification
 command requires the same explicit `--purpose` and defaults to rehearsal.
 
-Format 2 is an offline contract under development. The predecessor policy
-still blocks preparing the next Java release. The current Central and GitHub
-asset tools reject browser releases until the complete publication path is
-available. Leave the 0.1.4 evidence unchanged.
+### Sign the browser downloads
+
+After verifying the coordinated Java package, use the same signing identity
+and clean checkout. Prepare the Workbench dependencies first. Keep registry
+credentials out of this environment. Supply the independently retained Java
+package manifest hash, trusted public key and full primary fingerprint.
+
+```sh
+python3 zooglass/releases/prepare_browser_release.py \
+  --package "$PACKAGE" --package-sha256 "$PACKAGE_SHA256" \
+  --public-keyring "$PUBLIC_KEY" --primary-fingerprint "$FINGERPRINT" \
+  --signing-home "$SIGNING_HOME" --output "$BROWSER_OUTPUT"
+```
+
+Retain the printed manifest hash separately. Use it as `--pin` with
+`browser_qualification.py`, passing `--directory "$BROWSER_OUTPUT"` and
+`--purpose browser-release-candidate`. Keep the report hash separately too.
+The trust decision rests on the operator's independently verified signing
+identity. A successful local run with a disposable key is only a rehearsal.
+
+```mermaid
+flowchart TD
+  record["Pinned predecessor"] --> prepare["prepare_qualification.py"]
+  prepare --> checks["Binary and source checks"]
+  checks --> package["Signed Java package"]
+  package --> signing["prepare_browser_release.py"]
+  signing --> downloads["Signed browser inventory"]
+  downloads --> verify["browser_qualification.py"]
+```
+
+Format 2 remains offline. Versioned website packaging and publication are
+pending. The current Central and GitHub asset tools reject browser releases.
+Leave the 0.1.4 evidence unchanged.

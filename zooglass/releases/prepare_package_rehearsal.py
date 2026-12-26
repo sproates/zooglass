@@ -9,12 +9,12 @@ import tempfile
 from signed_package import freeze_package, verify_package
 from compatibility_manifest import digest, write_json
 from prepare_publication_rehearsal import validate_destination
+from publisher_environment import PUBLISHER_TOKENS
 from release_bundle import freeze_bundle, gpg
 
 
 def prepare(candidate, prepared, prepared_sha256, qualification, qualification_sha256, release_notes, output, browser=False):
-    if any(os.environ.get(key) for key in (
-            'ZOOGLASS_CENTRAL_TOKEN', 'ZOOGLASS_GITHUB_TOKEN', 'NPM_TOKEN', 'NODE_AUTH_TOKEN')):
+    if any(os.environ.get(key) for key in PUBLISHER_TOKENS):
         raise ValueError('Unset publisher credentials before local rehearsal')
     candidate, prepared, qualification, release_notes, output = (
         Path(p).resolve() for p in (candidate, prepared, qualification, release_notes, output))

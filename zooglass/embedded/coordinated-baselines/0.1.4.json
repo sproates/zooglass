@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "coordinates": "io.zooglass:zooglass-embedded:0.1.4",
+  "sourceCommit": "269add5790936fb581f28a21723a5cbb4c82d2a3",
+  "candidateManifestSha256": "511a08ec821f5c7c586305a8047a567da4c27f5843bcc8304a1b91bdb718506c",
+  "librarySha256": "bca1405fc00214fb8634fbd61e6a276dce8bc3d7f15ca6d93096b8665ce02514",
+  "baselineManifestSha256": "e18616e1140ee0ca8323aea50a0de470d012bf73c7bcab142e7ef8f5ec3aa6b7",
+  "assets": {
+    "compatibility-baseline.tar.gz": {
+      "sha256": "3e917731c3598f74ea3ab2d82854417ecdead4dfb4b821b34628b33854003bb9"
+    }
+  }
+}

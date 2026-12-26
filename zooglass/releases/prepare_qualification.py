@@ -20,10 +20,12 @@ def baseline_archive(cache, record):
     cache = Path(cache)
     cache.mkdir(parents=True, exist_ok=True)
     path = cache / (asset['sha256'] + '.tar.gz')
-    if path.exists():
+    if path.is_symlink() or path.exists():
         if path.is_symlink() or sha256(path.read_bytes()).hexdigest() != asset['sha256']:
             raise ValueError('Cached published baseline archive hash differs')
         return path
+    if 'url' not in asset:
+        raise ValueError(f'Place the retained archive for {record["coordinates"]} at {path}')
     with urlopen(Request(asset['url'], headers={'User-Agent': 'ZooGlass-release-preparation/1'}), timeout=30) as response:
         data = response.read(LIMIT + 1)
     if len(data) > LIMIT or sha256(data).hexdigest() != asset['sha256']:
@@ -80,7 +82,7 @@ def main():
         result = prepare_compatibility(root / 'first', output, baseline, record['baselineManifestSha256'])
     reference.parent.mkdir(parents=True, exist_ok=True)
     reference.write_text(json.dumps(result, indent=2, sort_keys=True) + '\n')
-    print('Prepared compatibility against published 0.1.3; no service build or publication')
+    print(f'Prepared compatibility against {record["coordinates"]}')
 
 
 if __name__ == '__main__':

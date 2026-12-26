@@ -33,7 +33,32 @@ class BaselineTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'identity differs'):
             recognised(previous, record['baselineManifestSha256'])
         with self.assertRaisesRegex(ValueError, 'predecessor policy'):
-            published_baseline.required_record('0.1.5')
+            published_baseline.required_record('0.1.6')
+
+    def test_first_browser_patch_requires_the_coordinated_predecessor(self):
+        record = published_baseline.required_record('0.1.5')
+        previous = {'coordinates': {'groupId': 'io.zooglass', 'artifactId': 'zooglass-embedded', 'version': '0.1.4'},
+                    'source': {'commit': '269add5790936fb581f28a21723a5cbb4c82d2a3'}}
+        pin = record['baselineManifestSha256']
+        self.assertTrue(recognised(previous, pin))
+        self.assertNotEqual(pin, published_baseline.required_record('0.1.4')['baselineManifestSha256'])
+        jar = 'zooglass-embedded-0.1.4.jar'
+        previous['payload'] = {jar: record['librarySha256']}
+        manifest = {'candidateManifestSha256': record['candidateManifestSha256']}
+        with patch.object(published_baseline, 'verify_baseline', return_value=(manifest, previous)) as verify:
+            self.assertEqual(published_baseline.require_baseline(Path('fixture'), '0.1.5'), record)
+            verify.assert_called_once_with(Path('fixture'), pin)
+            for target, key in ((manifest, 'candidateManifestSha256'), (previous['payload'], jar)):
+                with self.subTest(key=key), patch.dict(target, {key: '0' * 64}), \
+                        self.assertRaisesRegex(ValueError, 'published bytes'):
+                    published_baseline.require_baseline(Path('fixture'), '0.1.5')
+
+    def test_missing_retained_archive_never_falls_back_to_an_older_download(self):
+        record = published_baseline.required_record('0.1.5')
+        with tempfile.TemporaryDirectory() as cache, patch('prepare_qualification.urlopen') as network:
+            with self.assertRaisesRegex(ValueError, 'retained archive'):
+                baseline_archive(cache, record)
+            network.assert_not_called()
 
     def test_unpinned_archive_is_rejected_without_using_network(self):
         with tempfile.TemporaryDirectory() as temporary:

@@ -170,8 +170,10 @@ class PreparedPackageTests(unittest.TestCase):
             yield lambda path: None
         candidate_path = self.package / 'combined-candidate.json'
         original = json.loads(candidate_path.read_text())
+        series, patch_number = original['version'].rsplit('.', 1)
+        other_version = f'{series}.{int(patch_number) + 1}'
         for change in ({**original, 'source': {**original['source'], 'commit': 'f' * 40}},
-                       {**original, 'version': '0.1.5'},
+                       {**original, 'version': other_version},
                        {**original, 'embeddedManifestSha256': '0' * 64}):
             write_json(candidate_path, change)
             with self.subTest(change=change['version']), patch.object(signed_package, 'verifier', signature_fixture), \

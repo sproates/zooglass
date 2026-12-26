@@ -9,7 +9,7 @@ from candidate import verify as verify_candidate
 from compatibility import verify_compatibility
 from compatibility_manifest import digest, inventory, verify_preparation, write_json
 from distribution import verify as verify_distribution
-from published_baseline import RECORD, require_baseline
+from published_baseline import baseline_bindings, require_baseline
 from service_checks import run_checks
 
 SCOPE = 'local-service-and-published-embedded-compatibility'
@@ -30,15 +30,12 @@ def bindings(root, prepared, prepared_sha256):
     return {'version': value['version'], 'sourceCommit': value['source']['commit'],
             'combinedManifestSha256': digest(root / 'combined/manifest.json'),
             'embeddedManifestSha256': embedded_sha256,
-            'baseline': {'coordinates': {'groupId': 'io.zooglass', 'artifactId': 'zooglass-embedded',
-                                         'version': '0.1.3'}, 'sourceCommit': record['sourceCommit']},
-            'distributionFiles': files, 'publishedRecordSha256': digest(RECORD),
-            'baselineManifestSha256': record['baselineManifestSha256'],
+            **baseline_bindings(value['version'], record), 'distributionFiles': files,
             'preparedManifestSha256': prepared_sha256, 'tools': value['tools']}
 
 
 def validate_embedded(evidence, bound):
-    # This first combined release admits exact 0.1.3 API compatibility only.
+    # Both coordinated transitions require exact public signatures.
     # Future policies must be classified explicitly, not inferred from a passed label.
     probe = {'mode': 'reopen', 'assertionsPassed': True, 'baselineVersion': 7, 'finalVersion': 13}
     expected = {

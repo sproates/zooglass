@@ -1,29 +1,50 @@
-"""The published predecessor required by this coordinated release qualification."""
+"""Explicit predecessor policy shared by preparation, qualification and package verification."""
 import json
-from pathlib import Path
 
 from candidate import common_version
-from compatibility_manifest import verify_baseline
-from published_baselines import published_baseline
+from compatibility_manifest import digest, verify_baseline
+from coordinates import GROUP, NAME, artifact_name
+from published_baselines import COORDINATED, RECORDS, published_baseline
 
-RECORD = Path(__file__).resolve().parents[1] / 'embedded/releases/0.1.3.json'
+PREDECESSORS = {
+    '0.1.4': (RECORDS, '0.1.3'),
+    '0.1.5': (COORDINATED, '0.1.4'),
+}
+
+
+def predecessor(version):
+    if common_version(version) not in PREDECESSORS:
+        raise ValueError('Classify the predecessor policy before qualifying another release version')
+    directory, previous = PREDECESSORS[version]
+    return directory / f'{previous}.json'
 
 
 def required_record(version):
-    common_version(version)
-    if version != "0.1.4":
-        raise ValueError("Classify the predecessor policy before qualifying another release version")
-    record = json.loads(RECORD.read_text())
-    if record['coordinates'] != 'io.zooglass:zooglass-embedded:0.1.3':
-        raise ValueError('Expected the committed published 0.1.3 baseline record')
+    path = predecessor(version)
+    record = json.loads(path.read_text())
+    if record['coordinates'] != f'{GROUP}:{NAME}:{path.stem}':
+        raise ValueError('Expected the committed published predecessor coordinates')
     return record
+
+
+def baseline_bindings(version, record):
+    path = predecessor(version)
+    return {'baseline': {'coordinates': {'groupId': GROUP, 'artifactId': NAME, 'version': path.stem},
+                         'sourceCommit': record['sourceCommit']},
+            'publishedRecordSha256': digest(path),
+            'baselineManifestSha256': record['baselineManifestSha256']}
 
 
 def require_baseline(directory, version):
     record = required_record(version)
-    _, previous = verify_baseline(directory, record['baselineManifestSha256'])
+    manifest, previous = verify_baseline(directory, record['baselineManifestSha256'])
     if not published_baseline(previous, record['baselineManifestSha256']):
         raise ValueError('A published predecessor is required, not a self-baseline')
-    if previous['coordinates']['version'] != '0.1.3' or previous['source']['commit'] != record['sourceCommit']:
+    path = predecessor(version)
+    if previous['coordinates']['version'] != path.stem or previous['source']['commit'] != record['sourceCommit']:
         raise ValueError('Baseline differs from the required published predecessor')
+    if path.parent == COORDINATED and (
+            manifest.get('candidateManifestSha256') != record['candidateManifestSha256']
+            or previous['payload'][artifact_name(path.stem)] != record['librarySha256']):
+        raise ValueError('Baseline differs from the coordinated release published bytes')
     return record

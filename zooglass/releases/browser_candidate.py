@@ -81,6 +81,7 @@ def freeze(package, signed, home, primary, output, *, purpose=PURPOSE):
     version = common_version(signed['version'])
     check_purpose(version, purpose)
     identity = source_identity()
+    package_pin = digest(package / 'manifest.json')
     combined = package / 'combined-candidate.json'
     candidate = json.loads(combined.read_text())
     if (identity != candidate['source'] or identity['commit'] != signed['sourceCommit']
@@ -105,6 +106,11 @@ def freeze(package, signed, home, primary, output, *, purpose=PURPOSE):
         key = staged / 'public-key.asc'
         shutil.copyfile(package / 'embedded/evidence/public-key.asc', key)
         shutil.copyfile(package / 'service' / f'zooglass-{version}.jar', staged / 'service.jar')
+        if (digest(package / 'manifest.json') != package_pin
+                or digest(combined) != signed['files']['combined-candidate.json']
+                or digest(key) != signed['files']['embedded/evidence/public-key.asc']
+                or digest(staged / 'service.jar') != candidate['service']['sha256']):
+            raise ValueError('Package changed before browser signing')
         manifest = staged / 'manifest.json'
         write_json(manifest, {
             'format': 1, 'purpose': purpose, 'releaseReady': False,
@@ -113,7 +119,7 @@ def freeze(package, signed, home, primary, output, *, purpose=PURPOSE):
             'primaryFingerprint': primary, 'keySha256': digest(key),
             'serviceSha256': candidate['service']['sha256'],
             'combinedManifestSha256': digest(combined),
-            'signedPackageSha256': digest(package / 'manifest.json'),
+            'signedPackageSha256': package_pin,
         })
         sign(manifest, home, primary)
         pin = digest(manifest)

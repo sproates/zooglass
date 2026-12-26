@@ -1,4 +1,5 @@
 """Offline negative controls for the disposable browser transfer and evidence."""
+import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -6,6 +7,7 @@ from unittest.mock import patch
 
 import browser_candidate as browser
 import browser_qualification as checks
+import prepare_browser_release as release
 from compatibility_manifest import digest, write_json
 
 
@@ -101,6 +103,66 @@ class BrowserTransfer(unittest.TestCase):
                 checks.qualify(self.folder, self.pin, self.root / 'prior', self.root / 'out')
             run.assert_called_once()
             self.assertFalse((self.root / 'out').exists())
+
+
+class BrowserSigning(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory())).resolve()
+        self.pin = '1' * 64
+        self.primary = 'A' * 40
+        self.output = self.root / 'out'
+        self.signed = {'version': '0.1.5', 'sourceCommit': '2' * 40}
+        self.enterContext(patch.dict(os.environ, {}, clear=True))
+        self.package = self.enterContext(patch.object(release, 'verify_package', return_value=self.signed))
+        self.enterContext(patch.object(release, 'source_identity', return_value={'commit': '2' * 40}))
+        self.transfer = self.enterContext(patch.object(release, 'verify', return_value={'signedPackageSha256': self.pin}))
+        self.freeze = self.enterContext(patch.object(release, 'freeze', side_effect=self.stage))
+
+    @staticmethod
+    def stage(package, signed, home, primary, path, *, purpose):
+        path.mkdir()
+        return '3' * 64
+
+    def prepare(self):
+        return release.prepare(self.root / 'package', self.pin, self.root / 'public.asc',
+                               self.primary, self.root / 'key', self.output)
+
+    def test_release_uses_retained_pins_and_explicit_purpose(self):
+        self.assertEqual(self.prepare(), '3' * 64)
+        self.assertTrue(self.output.is_dir())
+        self.assertEqual(self.package.call_count, 2)
+        self.package.assert_called_with(self.root / 'package', self.pin, self.root / 'public.asc', self.primary)
+        self.assertEqual(self.freeze.call_args.kwargs['purpose'], 'browser-release-candidate')
+        self.assertEqual(self.transfer.call_args.kwargs['purpose'], 'browser-release-candidate')
+
+    def test_old_package_bad_signature_or_credentials_block_signing(self):
+        self.signed['version'] = '0.1.4'
+        with self.assertRaisesRegex(ValueError, 'No public browser'):
+            self.prepare()
+        self.package.side_effect = ValueError('invalid signature')
+        with self.assertRaisesRegex(ValueError, 'invalid signature'):
+            self.prepare()
+        with patch.dict(os.environ, {'NODE_AUTH_TOKEN': 'fixture'}), self.assertRaisesRegex(ValueError, 'Unset'):
+            self.prepare()
+        self.freeze.assert_not_called()
+
+    def test_existing_or_unsafe_output_fails_before_verification(self):
+        for path in (self.root, self.root / 'key/out', self.root / 'package/out', self.root / 'public.asc'):
+            self.output = path
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                self.prepare()
+        self.package.assert_not_called()
+
+    def test_moving_inputs_discard_the_staged_transfer(self):
+        self.package.side_effect = [self.signed, dict(self.signed, sourceCommit='4' * 40)]
+        with self.assertRaisesRegex(ValueError, 'changed during'):
+            self.prepare()
+        self.assertEqual(list(self.root.iterdir()), [])
+        self.package.side_effect = None
+        self.transfer.return_value = {'signedPackageSha256': '5' * 64}
+        with self.assertRaisesRegex(ValueError, 'changed during'):
+            self.prepare()
+        self.assertFalse(self.output.exists())
 
 
 if __name__ == '__main__':

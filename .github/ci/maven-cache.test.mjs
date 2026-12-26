@@ -486,3 +486,14 @@ test("RabbitMQ standalone preparation reuses the shared verified seed", () => {
     /python3 adapters\/rabbitmq\/qualification\/test_prepare.py/,
   );
 });
+
+test("HA preparation uses the warmed dependency plugin without prefix discovery", () => {
+  const workflow = file("../workflows/zooglass.yml");
+  const goal = workflow.match(
+    /(\S+:build-classpath)\s+-Dmdep.includeScope=test/,
+  );
+  assert.equal(
+    goal?.[1],
+    "org.apache.maven.plugins:maven-dependency-plugin:3.9.0:build-classpath",
+  );
+});

@@ -171,7 +171,7 @@ jobs:
         run: python3 scripts/test-ha-preparation.py
       - name: Prepare capture-fence negative controls explicitly
         run: |
-          ./mvnw --batch-mode dependency:build-classpath -Dmdep.includeScope=test -Dmdep.outputFile=target/ha-test-classpath.txt
+          ./mvnw --batch-mode org.apache.maven.plugins:maven-dependency-plugin:3.9.0:build-classpath -Dmdep.includeScope=test -Dmdep.outputFile=target/ha-test-classpath.txt
           python3 scripts/prepare-ha-controls.py --test-classpath target/ha-test-classpath.txt
       - name: Verify real-read fence controls using prepared classes
         run: python3 scripts/test-postgresql.py --ha-controls

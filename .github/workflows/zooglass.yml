@@ -10,6 +10,8 @@ jobs:
   test-and-build:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      REHEARSAL_VERSION: 0.1.5
     outputs:
       browser-sha256: ${{ steps.browser.outputs.pin }}
       transfer-sha256: ${{ steps.transfer.outputs.transfer-sha256 }}
@@ -60,12 +62,12 @@ jobs:
           python3 releases/test_ha_qualification.py
           python3 scripts/test-postgresql-artifact.py
       - name: Prepare unsigned coordinated candidates from two clean builds
-        run: python3 releases/prepare_candidate.py --version 0.1.4 --output embedded/target/release-candidate --seed "$GITHUB_WORKSPACE/.ci-maven/repository"
+        run: python3 releases/prepare_candidate.py --version "$REHEARSAL_VERSION" --output embedded/target/release-candidate --seed "$GITHUB_WORKSPACE/.ci-maven/repository"
       - name: Restore pinned published compatibility baseline
         uses: actions/cache@v4
         with:
           path: zooglass/target/published-baselines
-          key: published-baseline-0.1.3-1e0cfef3cc072ebca2f74db0ad3a4b9b777a07dcb95779a57335b2f39fb5f73f
+          key: published-baseline-${{ hashFiles('zooglass/embedded/coordinated-baselines/0.1.4.json') }}
       - name: Prepare compatibility against the published library
         run: python3 releases/prepare_qualification.py --candidate embedded/target/release-candidate --output target/published-compatibility --reference target/published-compatibility-reference.json --baseline-cache target/published-baselines
       - name: Qualify service and published embedded compatibility
@@ -107,7 +109,7 @@ jobs:
           python3 releases/example_qualification.py --candidate embedded/target/release-candidate --prepared target/operational-inputs --prepared-sha256 "$prepared_sha" --output target/release-example-qualification
       - name: Verify unsigned embedded candidate and retained consumers
         env:
-          ZOOGLASS_RELEASE_VERSION: 0.1.4
+          ZOOGLASS_RELEASE_VERSION: ${{ env.REHEARSAL_VERSION }}
         run: |
           python3 embedded/release.py embedded/target/release-candidate/first --compare embedded/target/release-candidate/second
           python3 embedded/verify.py --prepared embedded/target/release-candidate/first/proof --inputs embedded/target/release-candidate/first/inputs
@@ -202,7 +204,7 @@ jobs:
             zooglass/embedded/target/compatibility/manifest.json
             zooglass/embedded/target/compatibility/baseline/manifest.json
             zooglass/embedded/target/release-candidate/combined/manifest.json
-            zooglass/embedded/target/release-candidate/distribution/zooglass-0.1.4-distribution.json
+            zooglass/embedded/target/release-candidate/distribution/zooglass-${{ env.REHEARSAL_VERSION }}-distribution.json
             zooglass/embedded/target/release-candidate/distribution/SHA256SUMS
             zooglass/target/published-compatibility-reference.json
             zooglass/target/release-example-qualification/

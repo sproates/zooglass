@@ -53,8 +53,28 @@ class BaselineTests(unittest.TestCase):
                         self.assertRaisesRegex(ValueError, 'published bytes'):
                     published_baseline.require_baseline(Path('fixture'), '0.1.5')
 
+    def test_first_browser_patch_downloads_only_the_pinned_archive(self):
+        record = published_baseline.required_record('0.1.5')
+        asset = record['assets']['compatibility-baseline.tar.gz']
+        url = ('https://github.com/sproates/zooglass/releases/download/'
+               'embedded-baseline-0.1.4/compatibility-baseline.tar.gz')
+        with tempfile.TemporaryDirectory() as cache, patch('prepare_qualification.urlopen') as network:
+            network.return_value = BytesIO(b'changed archive')
+            with self.assertRaisesRegex(ValueError, 'Downloaded published baseline archive hash'):
+                baseline_archive(cache, record)
+            self.assertEqual(network.call_args.args[0].full_url, url)
+            self.assertEqual(list(Path(cache).iterdir()), [])
+            data = b'fixture archive'
+            asset['sha256'] = sha256(data).hexdigest()
+            network.return_value = BytesIO(data)
+            archive = baseline_archive(cache, record)
+            self.assertEqual(archive.read_bytes(), data)
+            self.assertEqual(baseline_archive(cache, record), archive)
+            self.assertEqual(network.call_count, 2)
+
     def test_missing_retained_archive_never_falls_back_to_an_older_download(self):
         record = published_baseline.required_record('0.1.5')
+        record['assets']['compatibility-baseline.tar.gz'].pop('url', None)
         with tempfile.TemporaryDirectory() as cache, patch('prepare_qualification.urlopen') as network:
             with self.assertRaisesRegex(ValueError, 'retained archive'):
                 baseline_archive(cache, record)

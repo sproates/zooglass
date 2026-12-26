@@ -7,7 +7,8 @@
   "baselineManifestSha256": "e18616e1140ee0ca8323aea50a0de470d012bf73c7bcab142e7ef8f5ec3aa6b7",
   "assets": {
     "compatibility-baseline.tar.gz": {
-      "sha256": "3e917731c3598f74ea3ab2d82854417ecdead4dfb4b821b34628b33854003bb9"
+      "sha256": "3e917731c3598f74ea3ab2d82854417ecdead4dfb4b821b34628b33854003bb9",
+      "url": "https://github.com/sproates/zooglass/releases/download/embedded-baseline-0.1.4/compatibility-baseline.tar.gz"
     }
   }
 }

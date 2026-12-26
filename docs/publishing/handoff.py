@@ -113,8 +113,8 @@ def verified_export(path, record, plan, repository):
     # Rehashed partial outputs are not authority: compare the actual pinned Git blobs.
     with ZipFile(path / 'content.zip') as archive:
         for source in exporter.check_plan(plan, record):
-            catalogue.require(archive.read('content/' + source) == exporter.git_file(
-                repository, plan['guideSourceCommit'], source), 'Export content differs from pinned source')
+            catalogue.require(archive.read('content/' + source) == exporter.edition_file(
+                repository, plan, source), 'Export content differs from pinned source')
     return pin
 
 

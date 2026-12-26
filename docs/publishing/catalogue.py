@@ -61,6 +61,12 @@ def embedded_names(version):
     return {base + suffix for suffix in ('.jar', '.pom', '-sources.jar', '-javadoc.jar')}
 
 
+def browser_names(version):
+    if tuple(map(int, version.split('.'))) < (0, 1, 5):
+        return set()
+    return {f'zooglass-browser-{version}.{extension}' for extension in ('tgz', 'zip')}
+
+
 def check_record(record):
     keys(record, ('version', 'status', 'profiles', 'tag', 'publishedAt', 'sourceCommit',
                   'coordinates', 'artifacts', 'evidence', 'documentation'), 'edition')
@@ -89,7 +95,7 @@ def check_record(record):
                 'Combined candidates start at version 0.1.4')
         require(record['profiles'] == ['service', 'embedded'], 'Candidate requires both release profiles')
         require(record['tag'] is None and record['publishedAt'] is None, 'Candidate is not published')
-        names = names | {'zooglass-' + version + '.jar'}
+        names |= {'zooglass-' + version + '.jar'} | browser_names(version)
         expected_evidence = {'candidate.json', 'combined.json'}
     keys(record['artifacts'], names, 'artifact inventory')
     keys(record['evidence'], expected_evidence, 'evidence inventory')
@@ -104,6 +110,7 @@ def check_record(record):
             else:
                 expected = ({'candidate.json': 'first/manifest.json', 'combined.json': 'combined/manifest.json'}[name]
                             if group == 'evidence' else ('first/payload/' if name in embedded_names(version)
+                                                        else 'browser/downloads/' if name in browser_names(version)
                                                         else 'combined/') + name)
                 require(pin['path'] == expected, 'Unexpected candidate input path')
     return record

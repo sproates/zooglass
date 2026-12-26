@@ -5,7 +5,7 @@ walkthrough an order, its payment and two couriers contribute to one order summa
 The configuration decides when that summary becomes visible and which courier to
 trust. Your application sends publications and reads the resulting view.
 
-These instructions describe the 0.1.4 service distribution. Use that version's
+These instructions describe the {{version}} service distribution. Use that version's
 published archive; when reviewing an unpublished candidate, use its prepared
 archive. You need Java 25, Node 26 for the example client, and `curl`. The service
 itself needs only Java. Commands below use a POSIX shell; PowerShell alternatives
@@ -30,7 +30,7 @@ command. A hash match detects changed bytes; the verified signing identity estab
 who signed them. An unsigned preview candidate cannot pass the release-signature
 step and must not be treated as a published release.
 
-Extract `zooglass-0.1.4-service.zip` and open a terminal in its `zooglass-0.1.4`
+Extract `zooglass-{{version}}-service.zip` and open a terminal in its `zooglass-{{version}}`
 directory. It contains the executable JAR, examples, licence and third-party notices.
 No source checkout, Maven installation or build is required.
 
@@ -59,7 +59,7 @@ staleness does not remove the delivery value.
 Check the configuration before opening the service:
 
 ```sh
-java -jar zooglass-0.1.4.jar config check examples/orders-memory.json
+java -jar zooglass-{{version}}.jar config check examples/orders-memory.json
 ```
 
 Exit 0 means the configuration is valid. This checks the document, not whether a
@@ -70,7 +70,7 @@ explain authored templates and explicit expansion into runtime JSON.
 Start the service in this terminal:
 
 ```sh
-java --enable-native-access=ALL-UNNAMED -jar zooglass-0.1.4.jar \
+java --enable-native-access=ALL-UNNAMED -jar zooglass-{{version}}.jar \
   --server.address=127.0.0.1 --server.port=8080 \
   --zooglass.config="file:$PWD/examples/orders-memory.json"
 ```
@@ -139,4 +139,4 @@ The [configuration reference](../configuration.md) explains the choices behind
 these examples, including limits, ordering, required contributions and freshness.
 
 To connect your application, continue with [event sources](sources.md) and
-[showing a live view in a browser](browser.md).
+[using the browser client](browser-client.md) or [handling WebSocket messages directly](browser.md).

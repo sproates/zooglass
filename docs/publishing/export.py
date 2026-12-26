@@ -54,6 +54,9 @@ def check_plan(plan, record):
         if key in seen:
             raise ValueError('Duplicate topic within a profile')
         seen.add(key)
+    client = ('service', 'browser-client')
+    if (client in seen) != bool(catalogue.browser_names(record['version'])):
+        raise ValueError('Browser chapter must match the release inventory')
     sources = {t['source'] for t in plan['topics']}
     for source in plan['assets']:
         safe_path(source)
@@ -72,6 +75,13 @@ def git_file(repository, commit, path):
     return subprocess.check_output(['git', '-C', str(repository), 'show', commit + ':' + path], timeout=15)
 
 
+def edition_file(repository, plan, path):
+    raw = git_file(repository, plan['guideSourceCommit'], path)
+    if path.endswith('.md') and catalogue.browser_names(plan['version']):
+        return raw.replace(b'{{version}}', plan['version'].encode('ascii'))
+    return raw
+
+
 def write_zip(path, files):
     with ZipFile(path, 'x', compression=ZIP_DEFLATED, compresslevel=9) as archive:
         for name, raw in sorted(files.items()):
@@ -88,7 +98,7 @@ def export(record, plan, prepared, output, repository=ROOT):
     if prepared.is_relative_to(output) or output.is_relative_to(prepared):
         raise ValueError("Export output must be separate from prepared inputs")
     prepare.verify(prepared, record)
-    content = {'content/' + path: git_file(repository, plan['guideSourceCommit'], path) for path in sources}
+    content = {'content/' + path: edition_file(repository, plan, path) for path in sources}
     javadoc_name = f"zooglass-embedded-{record['version']}-javadoc.jar"
     content['api/javadoc.jar'] = (prepared / javadoc_name).read_bytes()
     if sum(map(len, content.values())) > MAX_BYTES:

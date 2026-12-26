@@ -104,7 +104,7 @@ It uses the page's own origin so that no cross-origin exception is required.
 Stop the previous local service before starting this fresh memory instance:
 
 ```sh
-java --enable-native-access=ALL-UNNAMED -jar zooglass-0.1.4.jar \
+java --enable-native-access=ALL-UNNAMED -jar zooglass-{{version}}.jar \
   --server.address=127.0.0.1 --server.port=8080 \
   --zooglass.config="file:$PWD/examples/orders-memory.json" \
   --spring.web.resources.static-locations="file:$PWD/viewer/"

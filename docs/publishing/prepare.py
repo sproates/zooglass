@@ -14,6 +14,7 @@ from catalogue import require, keys, digest, decode, read, sha, MAX_BYTES, MAX_J
 def selected(record):
     return {f'zooglass-embedded-{record["version"]}-javadoc.jar':
             record['artifacts'][f'zooglass-embedded-{record["version"]}-javadoc.jar'],
+            **{name: record['artifacts'][name] for name in catalogue.browser_names(record['version'])},
             **{'evidence/' + name: pin for name, pin in record['evidence'].items()}}
 
 
@@ -126,13 +127,15 @@ def validate_blobs(record, blobs):
     check_evidence(record, blobs)
 
 
-def prepare(record, output, cache=None, candidate=None):
+def prepare(record, output, cache=None, candidate=None, browser=None):
     catalogue.check_record(record)
     published = record['status'] == 'published'
     require((candidate is None) if published else (candidate is not None and cache is None),
             'Use explicit candidate inputs only for candidate editions')
     output = Path(output).absolute()
-    for source in (cache, candidate):
+    downloads = catalogue.browser_names(record['version'])
+    require(bool(downloads) == (browser is not None), 'Supply a browser transfer only for browser editions')
+    for source in (cache, candidate, browser):
         if source is not None:
             source = Path(source).resolve()
             require(not output.resolve().is_relative_to(source) and not source.is_relative_to(output.resolve()),
@@ -141,7 +144,9 @@ def prepare(record, output, cache=None, candidate=None):
     blobs = {}
     for name, pin in selected(record).items():
         limit = MAX_JSON_BYTES if name.startswith('evidence/') else MAX_BYTES
-        if candidate is not None:
+        if name in downloads:
+            raw = read(local_input(browser, pin['path'].removeprefix('browser/')), limit)
+        elif candidate is not None:
             raw = read(local_input(candidate, pin['path']), limit)
         elif cache is not None:
             raw = read(local_input(cache, name.rsplit('/', 1)[-1]), limit)
@@ -194,6 +199,7 @@ if __name__ == '__main__':
     parser.add_argument('--output', required=True, type=Path)
     parser.add_argument('--cache', type=Path)
     parser.add_argument('--candidate', type=Path)
+    parser.add_argument('--browser', type=Path, help='Verified browser transfer containing downloads/')
     args = parser.parse_args()
-    prepare(catalogue.edition(catalogue.load(args.catalogue), args.version), args.output, args.cache, args.candidate)
+    prepare(catalogue.edition(catalogue.load(args.catalogue), args.version), args.output, args.cache, args.candidate, args.browser)
     print('Prepared pinned documentation inputs; edition remains incomplete')

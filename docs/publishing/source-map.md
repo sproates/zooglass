@@ -6,6 +6,9 @@ repository owns layout, navigation, Markdown rendering and Javadoc presentation.
 ```mermaid
 flowchart TD
   catalogue["catalogue.json"] -->|edition identities and explicit incomplete status| schema["catalogue.py"]
+  browser["browser_edition.py"] -->|browser archive pins and service chapter| schema
+  browser -->|derived candidate plan| export
+  transferBrowser["Verified browser transfer"] -->|ZIP and npm tarball| prepare
   prepare["prepare.py"] -->|validate selected edition| schema
   prepare -->|explicit download or pinned local candidate| inputs["prepared evidence and original Javadoc"]
   handoff["handoff.py"] -->|pinned request and resumable edition exports| export
@@ -13,7 +16,7 @@ flowchart TD
   transfer -->|explicit verified import| website
   plans["plans/version.json"] -->|topic IDs, profiles and exact guide revision| export["export.py"]
   export -->|offline revalidation| prepare
-  export -->|read only listed committed blobs| git["pinned Git source"]
+  export -->|pinned blobs and Markdown version expansion| git["pinned Git source"]
   manuals["zooglass/docs/service/*.md"] -->|service walkthrough, operations and integrations| git
   references["zooglass/docs/{protocol,storage,access,HA} guides"] -->|versioned detailed references and applicability| git
   profiles["zooglass/docs/configuration-profiles.md"] -->|profile applicability and shared strategy inventory| git

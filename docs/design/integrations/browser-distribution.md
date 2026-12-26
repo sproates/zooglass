@@ -3,8 +3,7 @@
 The [viewer](../../../clients/browser/README.md) is experimental. Local packaging
 is available. The [signed rehearsal](../../../zooglass/releases/README.md#rehearse-browser-downloads)
 checks a coordinated candidate. [Offline release checks](../../../zooglass/releases/README.md#browser-release-checks)
-define the evidence required for the first browser version. Registry publication, public release assets
-and website integration remain proposed. No browser package was part of ZooGlass 0.1.4.
+define the evidence required for the first browser version. A numbered documentation preview is available locally. Registry publication and public release assets remain planned. No browser package was part of ZooGlass 0.1.4.
 
 ## Two ways to use the same code
 
@@ -70,9 +69,9 @@ publication is wrong, issue a corrected coordinated version.
 
 ## Website
 
-Add a browser chapter under the standalone service in the numbered edition.
-Show the versioned install command, ZIP and checksum, a working order page,
-public recovery, protected clearing and the tested browser matrix. Keep the
+The [edition tool](../../publishing/README.md#add-a-browser-edition) adds a
+service chapter to future editions. The chapter covers the versioned install command, ZIP and checksum, a working order page,
+public recovery, protected clearing and the tested browser matrix. It retains the
 direct WebSocket walkthrough for readers implementing the protocol themselves.
 Only editions that ship the client should offer its downloads. Switching to
 an older edition should take readers to its service guide or edition overview.

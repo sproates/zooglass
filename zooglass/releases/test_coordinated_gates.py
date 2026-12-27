@@ -12,7 +12,7 @@ class GateTests(unittest.TestCase):
         self.central, self.github = Mock(), Mock()
         self.central.manifest = {'fixture': True}
         self.central.status.return_value = {'deploymentState': 'PUBLISHED'}
-        self.admitted = SimpleNamespace(package_sha256='a' * 64)
+        self.admitted = SimpleNamespace(browser_directory=None, package_sha256='a' * 64)
         self.enterContext(patch.object(commands, 'context', return_value=(self.admitted, self.central, self.github)))
         self.args = (Path('request'), 'b' * 64, Path('assets'), 'c' * 64, Path('journal'))
 

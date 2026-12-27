@@ -8,8 +8,7 @@ import npm_registry as registry
 from admission import read, require
 from compatibility_manifest import check_pin
 from coordinates import validate_version
-from documentation_closeout import promotion_lock
-from github_publication import read_json, write_new
+from github_publication import promotion_lock, read_json, write_new
 from npm_owner import check_owner
 from release_assets import encoded
 
@@ -109,3 +108,11 @@ def advance(journal, *, directory, browser_pin, package_pin, assets_pin, account
 def _result(identity, tags, intent):
     return {'intentSha256': sha256(encoded(intent)).hexdigest(), 'tags': tags,
             'integrity': identity['integrity']}
+
+
+def verify_completed(journal, identity, operation, tags, evidence_pin):
+    intent = {'operation': operation, 'plan': identity,
+              'approvalSha256': approval_digest(operation, identity, evidence_pin)}
+    require(_matches(journal / f'{operation}.intent.json', intent)
+            and _matches(journal / f'{operation}.result.json', _result(identity, tags, intent)),
+            'Missing completed npm operation')

@@ -5,6 +5,7 @@ from http.client import HTTPSConnection
 from io import BytesIO
 from pathlib import Path
 import subprocess
+import sys
 import tarfile
 import tempfile
 
@@ -57,7 +58,7 @@ def _get(path, limit, *, allow_missing=False):
         connection.close()
 
 
-def observe(version, raw):
+def observe(version, raw=None):
     """Return the complete tag map and whether the exact public bytes exist."""
     validate_version(version, release=True)
     metadata = _get('/@zooglass%2fbrowser', 16 * 1024 * 1024, allow_missing=True)
@@ -74,6 +75,7 @@ def observe(version, raw):
         require(tuple(map(int, existing.split('.'))) <= target, 'Newer npm release exists')
     if version not in versions:
         return tags, False
+    require(raw is not None, 'Browser version already published')
     record = versions[version]
     path = f'/{NAME}/-/browser-{version}.tgz'
     require(isinstance(record, dict) and record.get('name') == NAME and record.get('version') == version
@@ -81,6 +83,11 @@ def observe(version, raw):
             and record['dist'].get('tarball') == REGISTRY + path[1:], 'Unexpected npm version or integrity')
     require(_get(path, len(raw)) == raw, 'Downloaded npm archive differs')
     return tags, True
+
+
+def require_terminal():
+    require(sys.stdin.isatty() and sys.stdout.isatty() and sys.stderr.isatty(),
+            'Run npm publication in an interactive terminal for two-factor authentication')
 
 
 def _write(arguments, raw=None):
@@ -93,9 +100,8 @@ def _write(arguments, raw=None):
             (root / 'browser.tgz').write_bytes(raw)
         try:
             subprocess.run(['npm', *arguments, f'--registry={REGISTRY}', '--ignore-scripts',
-                            '--fetch-retries=0', '--loglevel=silent', '--logs-max=0', '--no-force'],
-                           env=cli_environment(), cwd=root, check=True, timeout=120,
-                           stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                            '--fetch-retries=0', '--loglevel=notice', '--logs-max=0', '--no-force'],
+                           env=cli_environment(), cwd=root, check=True, timeout=300, stdout=sys.stderr)
         except (OSError, subprocess.SubprocessError):
             raise ValueError('npm write unconfirmed. Inspect the registry before proceeding.') from None
 

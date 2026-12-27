@@ -79,7 +79,27 @@ class BrowserAssetTests(BrowserFixture):
         with self.assertRaisesRegex(ValueError, 'inventory'):
             self.freeze()
 
-    def test_live_publisher_rejects_even_downgraded_manifest_before_client_creation(self):
+    def test_browser_draft_rechecks_npm_after_verifying_remote_bytes(self):
+        from test_github_publication import GitHubFixture
+        client = GitHubFixture()
+        publisher = github_publication.GitHubPublication(
+            self.output, self.freeze(), self.root / 'journal', client=client, browser=True)
+        publisher.prepare_draft()
+        with self.assertRaisesRegex(ValueError, 'Missing npm'):
+            publisher.publish()
+
+        def refuse(draft):
+            self.assertEqual(set(draft['assets']), set(client.assets))
+            raise ValueError('npm drift')
+
+        with self.assertRaisesRegex(ValueError, 'npm drift'):
+            publisher.publish(registry_check=refuse)
+        self.assertNotIn('publish', client.calls)
+        self.assertFalse((self.root / 'journal/publish.intent.json').exists())
+        publisher.publish(registry_check=lambda draft: self.assertTrue(draft['draft']))
+        self.assertEqual(client.calls.count('publish'), 1)
+
+    def test_java_only_publisher_rejects_even_downgraded_manifest_before_client_creation(self):
         pin = self.freeze()
         with patch.object(github_publication, 'GitHubClient') as client:
             with self.assertRaises(ValueError):

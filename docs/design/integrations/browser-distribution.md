@@ -63,7 +63,9 @@ Older releases keep their original manifests and downloads.
 
 The [offline recovery rehearsal](../../../zooglass/releases/README.md#rehearse-browser-publication-and-recovery)
 models interrupted operations and checks the two browser downloads. Its
-external observations are synthetic. Live publication remains pending.
+external observations are synthetic. The [publication procedure](../../../zooglass/releases/README.md#publish-a-browser-release)
+uses separate approvals for the public version and latest tag. The first
+public browser release remains pending.
 
 Publication across registries cannot be atomic. On interruption, inspect the
 actual version and tags before retrying. Resume a matching publication.

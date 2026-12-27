@@ -67,15 +67,28 @@ def write_new(path, value):
     sync_directory(path.parent)
 
 
-def verify_local(assets, pin):
+@contextmanager
+def promotion_lock(journal):
+    # All release journals share this parent, so different versions cannot promote concurrently.
+    durable_directory(journal)
+    lock = journal.parent / '.latest-promotion.lock'
+    with lock.open('x') as stream:
+        stream.write('Inspect interrupted latest promotion before removing this lock.\n')
+    try:
+        yield
+    finally:
+        lock.unlink()
+
+
+def verify_local(assets, pin, *, browser=False):
     check_pin(pin)
     require(assets.is_dir() and not assets.is_symlink(), 'Expected regular prepared asset directory')
     manifest_path = assets / 'manifest.json'
     value = read_json(manifest_path)
     require(digest(manifest_path) == pin, 'Prepared asset manifest differs from pin')
     require(set(value) == {'format', 'version', 'sourceCommit', 'packageSha256', 'releaseNotesSha256', 'files'}
-            and type(value['format']) is int and value['format'] == 1, 'Invalid prepared asset manifest')
-    require(common_version(value['version']) == '0.1.4', 'Browser publication is not enabled')
+            and type(value['format']) is int and value['format'] == (2 if browser else 1), 'Invalid prepared asset manifest')
+    require((common_version(value['version']) != '0.1.4') == browser, 'Browser publication is not enabled')
     require(isinstance(value['sourceCommit'], str) and re.fullmatch('[0-9a-f]{40}', value['sourceCommit']),
             'Invalid release source commit')
     check_pin(value['packageSha256'])
@@ -99,12 +112,13 @@ def verify_local(assets, pin):
 
 
 class GitHubPublication:
-    def __init__(self, assets, manifest_sha256, journal, *, client=None):
+    def __init__(self, assets, manifest_sha256, journal, *, client=None, browser=False):
         supplied = Path(assets).absolute()
         require(not supplied.is_symlink(), 'Symlink asset directory')
         self.assets = supplied.resolve()
         self.manifest_pin = manifest_sha256
-        self.manifest = verify_local(self.assets, manifest_sha256)
+        self.browser = browser
+        self.manifest = verify_local(self.assets, manifest_sha256, browser=browser)
         self.journal = Path(journal).absolute()
         require(not self.journal.is_symlink(), 'Symlink publication journal')
         self.journal = self.journal.resolve()
@@ -124,7 +138,7 @@ class GitHubPublication:
 
     @contextmanager
     def _locked(self):
-        require(verify_local(self.assets, self.manifest_pin) == self.manifest, 'Prepared assets changed')
+        require(verify_local(self.assets, self.manifest_pin, browser=self.browser) == self.manifest, 'Prepared assets changed')
         durable_directory(self.journal)
         lock = self.journal / '.lock'
         try:
@@ -243,7 +257,7 @@ class GitHubPublication:
         require(self._release(self.client.get_release(release_id), draft, body) == release_id,
                 'GitHub release changed during verification')
         require(self._assets(release_id) == assets, 'GitHub asset inventory changed during verification')
-        require(verify_local(self.assets, self.manifest_pin) == self.manifest, 'Prepared assets changed')
+        require(verify_local(self.assets, self.manifest_pin, browser=self.browser) == self.manifest, 'Prepared assets changed')
         return {'repository': REPOSITORY, 'releaseId': release_id, 'tag': self.tag,
                 'sourceCommit': self.manifest['sourceCommit'], 'packageSha256': self.manifest['packageSha256'],
                 'assetsManifestSha256': self.manifest_pin, 'assets': result, 'draft': draft}
@@ -278,19 +292,25 @@ class GitHubPublication:
         with self._locked():
             return self._verify(True)
 
-    def publish(self):
+    def publish(self, *, registry_check=None):
         """Caller must gate this with actual Central public verification and approval."""
         with self._locked():
             expected = {'assetsManifestSha256': self.manifest_pin,
                         'releaseId': read_json(self.journal / 'draft.result.json')['releaseId']}
+            if self.browser:
+                require(registry_check is not None, 'Missing npm publication gate')
             self._check_intent('publish', expected)
             release = self.client.get_release(expected['releaseId'])
             if release.get('draft') is False:
                 require((self.journal / 'publish.intent.json').exists(),
                         'Release was published outside this journal; explicit reconciliation required')
                 receipt = self._verify(False)
+                if self.browser:
+                    registry_check(receipt)
             else:
-                self._verify(True)
+                draft = self._verify(True)
+                if self.browser:
+                    registry_check(draft)
                 self._intent('publish', expected)
                 self.client.publish_release(expected['releaseId'])
                 receipt = self._verify(False)

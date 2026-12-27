@@ -1,4 +1,9 @@
-# Coordinated release preparation
+# Coordinated releases
+
+For a release after 0.1.4, read the [browser publication sequence](#publish-a-browser-release)
+before staging. The Java, browser and documentation commands share a release journal.
+
+## Prepare the unsigned candidate
 
 Prepare an unsigned service and embedded candidate from the same committed source
 and version. This is the packaging foundation for [coordinated releases](../../docs/design/service-releases.md).
@@ -513,7 +518,7 @@ become unavailable, recover using the existing embedded publisher against the
 same frozen embedded bundle and the journal's `central/` directory. Do not make a
 new journal to bypass an ambiguous upload.
 
-## Prepare the GitHub draft and publish both distributions
+## Prepare the GitHub draft and publish the release
 
 `coordinated_publication.py` continues the same admitted release and journal. Its
 commands are maintainer operations for an explicitly approved release; test fixtures
@@ -645,7 +650,7 @@ admission and public service verification.
 
 ## Public browser verification
 
-The internal `public_browser.py` check requires the pinned public service
+The `verify-public-browser` command requires the pinned public service
 report and its verified GitHub downloads. It installs the exact npm version
 in an empty project with a fresh cache and no operator login. Before running
 any exports, it compares the resolved URL, SHA-512 integrity and every
@@ -658,8 +663,7 @@ checks. Retain the report digest separately. Reverification checks the service
 evidence, release identity, downloads and all six recorded results.
 
 CI rehearses installation against a temporary local registry using the
-signed test package. The existing release commands do not invoke this
-public check yet. Rehearsal cannot establish public availability.
+signed test package. Rehearsal cannot establish public availability.
 
 ## Documentation activation and closeout
 
@@ -719,6 +723,7 @@ The full-handoff review is separate from the original target-edition admission:
 It records the actual reviewed manual scope for every retained edition. Do not
 create this record until that review has occurred.
 
+For browser releases include the [additional evidence fields and npm steps](#publish-a-browser-release).
 Run the sequence in this order:
 
 1. Prepare activation after real public Central and service verification. It
@@ -740,8 +745,9 @@ Run the sequence in this order:
    `--approved-activation-sha256 APPROVED_ACTIVATION_HASH`. This is the only CLI
    operation that can change GitHub latest. It revalidates both deployments,
    approval and current pointers and records durable mutation intent.
-7. Run `closeout` to recheck the already completed promotion and both public
-   pointers. Only the completed closeout sets `releaseReady: true`.
+7. For browser releases, prepare and approve npm latest after GitHub latest.
+8. Run `closeout` to recheck every public pointer. Only completed closeout
+   sets `releaseReady: true`.
 
 Authenticated GitHub evidence and promotion use `ZOOGLASS_GITHUB_TOKEN`;
 activation's Central status uses `ZOOGLASS_CENTRAL_TOKEN`. Neither belongs in a
@@ -846,9 +852,8 @@ release admission, publication and versioned documentation pending.
 
 ## Browser registry adapter
 
-`npm_publication.py` is an internal adapter. No release command invokes it
-yet. The coordinated publisher still needs to verify the upstream evidence
-for each operation and supply an independently approved digest.
+For releases after 0.1.4 follow the [browser publication sequence](#publish-a-browser-release)
+alongside the Java and documentation steps. Keep one journal for the entire release.
 
 The plan binds the owner, complete previous tag map, signed browser transfer,
 coordinated package, prepared asset manifest and exact tarball. The first
@@ -862,9 +867,10 @@ and serve the exact tarball. An interrupted operation can record a matching
 result on resume. If the intent exists but the expected state is missing,
 stop and reconcile with npm. Keep the journal intact.
 
-The CLI uses the operator’s normal home login and runs without a terminal.
-Interactive authentication challenges remain unresolved until the live
-operator workflow is qualified. CI uses fixtures for all registry operations.
+Use an interactive terminal with the operator’s npm home login. Both npm writes
+let the installed CLI handle two-factor challenges directly. Never put a code
+or token into a release request or journal. An interactive session is required
+before reserving a write. CI uses fixtures for all registry operations.
 
 ## Browser release checks
 
@@ -950,5 +956,66 @@ then compare each download with the signed `files` entries. The service
 checksum file still covers only the service distribution.
 
 Preparation rechecks the key, service JAR, signed package and browser inputs
-on resume. Keep the original directories intact. The live Central and GitHub
-publishers still reject browser releases. The 0.1.4 asset format is unchanged.
+on resume. Keep the original directories intact. The 0.1.4 asset format
+is unchanged.
+
+
+## Publish a browser release
+
+Keep the admission request, prepared assets, original journal and independent
+digests available throughout. The commands below extend the existing service
+and embedded release procedure. Use the same `--request`, `--request-sha256`,
+`--assets`, `--assets-sha256` and `--journal` arguments as for `prepare-draft`.
+A computed digest identifies a proposal. Obtain approval before using it for
+a write.
+
+1. Stage Central and prepare the GitHub draft as usual. Run
+   `coordinated_publication.py` with `prepare-npm-plan --account USERNAME`.
+   Check the owner, version, hashes and all prior tags. Pass the approved
+   `planSha256` to `promote-central` as `--approved-npm-plan-sha256` alongside
+   its existing approvals. Any change to the observed tags stops promotion.
+2. After the public Central consumer passes, run `prepare-npm-publication`
+   with the same `--public-central-report` and `--public-central-report-sha256`
+   as `publish-github`. Review the returned plan. Run `publish-npm` with these
+   arguments and `--approved-npm-sha256` set to the approved `approvalSha256`.
+   **This publishes the version publicly.** If the response is lost, rerun
+   the identical approved operation to reconcile its intent. Never delete
+   the intent to force a retry.
+3. Run `publish-github`. After checking the draft assets it rechecks the npm
+   publication against that release ID, public Central report and package.
+   Run `verify-public-service` followed by `verify-public-browser` with
+   `--public-service DIR --public-service-sha256 REPORT_HASH --output NEW_DIR`.
+   Keep the returned consumer report digest separately.
+4. Add `publicBrowser` to the `prepare-activation` request. Its `path` names
+   the consumer directory and `sha256` pins its report. The previous website
+   version and GitHub release must match the retained activation and both
+   live pointers. Deploy and verify the numbered edition before preparing
+   latest.
+5. Include this additional field in each subsequent latest preparation,
+   promotion and closeout request. Paths are relative to the request file.
+   Use the same evidence and journal throughout.
+
+```json
+{
+  "browser": {
+    "admission": "admission.json",
+    "assets": "release-assets",
+    "service": "public-service",
+    "consumer": {"path": "public-browser", "sha256": "CONSUMER_REPORT_HASH"},
+    "journal": "release-journal"
+  }
+}
+```
+
+Run `prepare-latest` and retain its approval digest. The private journal binds
+that digest to the browser evidence and prior tags. The website receives
+the existing public approval format. Deploy and verify website latest, then
+run `promote-github-latest` with its activation approval.
+
+Use the same request fields as `closeout` for `prepare-npm-latest` and
+`promote-npm-latest`, changing the `command` field and retaining each request
+digest. Run both with `documentation_publication.py`. The latter requires
+`--approved-npm-sha256` naming the approved `approvalSha256` from the former.
+It rechecks the completed GitHub promotion and current website before
+moving npm latest. Finally run `closeout`. All three pointers and the
+downloaded package must still match. Only this result marks the release ready.

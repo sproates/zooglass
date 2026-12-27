@@ -58,8 +58,10 @@ def handoff_archive(root, manifest, manifest_pin):
 
 
 def material(admitted, handoff):
-    if 'browser' in admitted.summary:
-        raise ValueError('Browser publication is not enabled')
+    browser = 'browser' in admitted.summary
+    require(browser == (admitted.summary['version'] != '0.1.4')
+            and admitted.summary.get('format', 1) == (2 if browser else 1),
+            'Browser publication inventory differs from release version')
     signed = verify_package(admitted.package, admitted.package_sha256,
                             admitted.keyring, admitted.fingerprint)
     require(signed['version'] == admitted.summary['version']
@@ -88,6 +90,11 @@ def material(admitted, handoff):
     files['release-notes.md'] = package_bytes['embedded/evidence/release-notes.md']
     files['release-signing-key.asc'] = package_bytes['embedded/evidence/public-key.asc']
     require(pin(files['release-notes.md']) == admitted.summary['releaseNotesSha256'], 'Release notes changed')
+    browser_index = None
+    if browser:
+        from browser_assets import collect
+        browser_index, downloads = collect(admitted, signed, files['release-signing-key.asc'], MAX_ASSET)
+        files.update(downloads)
     embedded = decode(package_bytes['embedded/manifest.json'])
     base = f'https://github.com/{REPOSITORY}/releases/download/v{version}/'
     index = {'format': 1, 'version': version, 'tag': 'v' + version,
@@ -98,11 +105,13 @@ def material(admitted, handoff):
                                'handoffSha256': docs['handoffSha256'], 'handoffAsset': handoff_name},
              'releaseNotesSha256': admitted.summary['releaseNotesSha256'],
              'assets': {name: {'sha256': pin(raw), 'size': len(raw), 'url': base + name} for name, raw in files.items()}}
+    if browser_index:
+        index.update(format=2, browser=browser_index)
     files['release-index.json'] = encoded(index)
     require(all(0 < len(raw) <= MAX_ASSET for raw in files.values()), 'Release asset exceeds size bound')
     require(verify_package(admitted.package, admitted.package_sha256,
                            admitted.keyring, admitted.fingerprint) == signed, 'Signed package changed')
-    value = {'format': 1, 'version': version, 'sourceCommit': signed['sourceCommit'],
+    value = {'format': index['format'], 'version': version, 'sourceCommit': signed['sourceCommit'],
              'packageSha256': admitted.package_sha256,
              'releaseNotesSha256': admitted.summary['releaseNotesSha256'],
              'files': {name: {'sha256': pin(raw), 'size': len(raw)} for name, raw in files.items()}}

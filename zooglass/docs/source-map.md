@@ -1031,13 +1031,18 @@ flowchart LR
 
 ## Browser registry adapter
 
-The internal npm steps share the latest promotion lock. No release command
-invokes them yet. The coordinated caller must supply approved evidence.
+The npm steps share the promotion lock. Browser publication binds the approved
+plan to Central verification and the GitHub release ID.
 
 ```mermaid
 flowchart LR
+  command["coordinated_publication.py"] --> publish["browser_publication.py"]
+  publish --> step
+  docs["documentation_closeout.py"] --> latest["browser_closeout.py"]
+  latest --> publish
+  latest --> step
   step["releases/npm_publication.py"] -->|verify signed transfer| candidate["browser_candidate.py"]
-  step -->|serialise writers| lock["documentation_closeout.promotion_lock"]
+  step -->|serialise writers| lock["github_publication.promotion_lock"]
   step -->|persist intent and result| journal["github_publication.write_new"]
   step -->|check account and role| owner["npm_owner.py"]
   step --> registry["npm_registry.py"]
@@ -1120,10 +1125,12 @@ a copied environment without publisher credentials or the HA-only fault-agent
 selector; the parent admission environment and release-JAR pins remain intact.
 
 The public browser check reuses the downloaded release and the three-engine
-test harness. Coordinated release command integration remains pending.
+test harness. Its report gates documentation activation and latest promotion.
 
 ```mermaid
 flowchart LR
+  cli["coordinated_publication.py"] --> browser
+  close["browser_closeout.py"] --> browser
   browser["releases/public_browser.py"] -->|pinned downloads| service["public_service_evidence.py"]
   browser -->|fresh npm install and file comparison| exports["clients/browser/release/consumer.py"]
   browser -->|downloaded ZIP and JAR| engines["browser_qualification.check_static"]
@@ -1131,7 +1138,7 @@ flowchart LR
 ```
 
 Public service evidence keeps `releaseReady: false`. Numbered documentation
-activation/public verification, website-latest then GitHub-latest promotion and
+activation/public verification, website, GitHub and browser npm latest promotion and
 closeout remain separate gates. The documentation ZIP's original candidate/preview
 metadata stays unchanged; a verified activation overlay supplies publication state
 without replacing the content asset. All retained combined editions keep their

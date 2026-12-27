@@ -83,12 +83,20 @@ class RegistryTests(unittest.TestCase):
                     registry.publish('0.1.5', archive(**change))
             run.assert_not_called()
 
+    def test_unattended_terminal_cannot_start_an_interactive_write(self):
+        with patch.object(registry.sys.stdin, 'isatty', return_value=False):
+            with self.assertRaisesRegex(ValueError, 'interactive'):
+                registry.require_terminal()
+
     def test_isolated_cli(self):
         def inspect(args, *, cwd, env, **options):
             self.assertEqual((cwd / '.npmrc').read_text(), '@zooglass:registry=https://registry.npmjs.org/\n')
             self.assertIn('--registry=https://registry.npmjs.org/', args)
             self.assertIn('--fetch-retries=0', args)
             self.assertIn('--ignore-scripts', args)
+            self.assertIs(options['stdout'], registry.sys.stderr)
+            self.assertNotIn('stdin', options)
+            self.assertNotIn('stderr', options)
             self.assertNotIn('npm_config_registry', env)
             self.assertNotIn('ZOOGLASS_CENTRAL_TOKEN', env)
             if args[1] == 'publish':

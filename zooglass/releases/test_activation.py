@@ -160,6 +160,23 @@ class ActivationTests(unittest.TestCase):
         self.previous = {'websiteLatest': '0.1.4', 'githubLatest': {'id': 7, 'tag': 'v0.1.4'}}
         return previous, previous_pin, old
 
+    def test_browser_activation_requires_public_consumer_and_previous_live_pointers(self):
+        previous, previous_pin, _ = self.next_release()
+        self.admitted.summary['browser'] = {'package': '@zooglass/browser'}
+        options = dict(previous_activation=previous, previous_activation_pin=previous_pin)
+        with self.assertRaisesRegex(ValueError, 'Missing public browser'):
+            self.prepare(**options)
+        self.client.get_latest.return_value = {'id': 7, 'tag_name': 'v0.1.4', 'draft': False, 'prerelease': False}
+        with patch('public_browser.verify_report', return_value={'releaseId': 8}), \
+                patch('browser_publication.BrowserRelease.load') as load, patch('site_evidence.download') as site:
+            site.return_value = b'{"latestComplete":"0.1.3"}'
+            with self.assertRaisesRegex(ValueError, 'Previous release'):
+                self.prepare(**options, public_browser=(self.root / 'consumer', 'a'*64))
+            self.assertFalse(self.output.exists())
+            site.return_value = b'{"latestComplete":"0.1.4"}'
+            self.prepare(**options, public_browser=(self.root / 'consumer', 'a'*64))
+            load.return_value.confirm.assert_called_with(self.central_pin, 8)
+
     def test_next_release_retains_prior_combined_identity_and_exact_docs(self):
         previous, previous_pin, old = self.next_release()
         self.prepare(previous_activation=previous, previous_activation_pin=previous_pin)

@@ -230,7 +230,7 @@ def prepare_activation(request, request_pin, assets, assets_pin, journal,
                        public_central_report, public_central_report_pin,
                        public_service_dir, public_service_report_pin, renderer_commit,
                        previous_state, output, *, handoff_review, handoff_review_pin,
-                       github=None, central=None, previous_activation=None, previous_activation_pin=None, body=None):
+                       github=None, central=None, previous_activation=None, previous_activation_pin=None, body=None, public_browser=None):
     previous_state = decode(encoded(previous_state))
     admitted, central_publisher, github_publisher = context(request, request_pin, assets, assets_pin, journal,
                                                           github=github, central=central)
@@ -297,6 +297,26 @@ def prepare_activation(request, request_pin, assets, assets_pin, journal,
              'previous': previous_state, 'previousActivationSha256': previous_activation_pin,
              'retainedPublications': retained}
     validate_activation_record(value)
+    if 'browser' in admitted.summary:
+        from browser_publication import BrowserRelease
+        from public_browser import verify_report
+        from documentation_closeout import latest_identity
+        from site_evidence import download
+        require(public_browser is not None, 'Missing public browser consumer evidence')
+        report = verify_report(admitted, handoff, assets, assets_pin, Path(public_service_dir),
+                               public_service_report_pin, *public_browser)
+        require(report['releaseId'] == service['releaseId'], 'Browser consumer belongs to another release')
+        browser = BrowserRelease.load(admitted, assets_pin, journal)
+        browser.confirm(public_central_report_pin, service['releaseId'])
+        prior = previous_state['websiteLatest']
+        require(prior in retained and version_tuple(prior) < version_tuple(version)
+                and previous_state['githubLatest'] == {'tag': 'v' + prior,
+                    'id': retained[prior]['publication']['releaseId']}
+                and latest_identity(client) == previous_state['githubLatest']
+                and decode(download('site-deployment.json'))['latestComplete'] == prior,
+                'Previous release pointers differ')
+    else:
+        require(public_browser is None, 'Unexpected browser evidence')
     # Recheck movable local references before freezing the request. Public outputs
     # remain independently pinned; no deployment or future hash is invented here.
     verify_assets(admitted, handoff, assets, assets_pin)

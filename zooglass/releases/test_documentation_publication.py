@@ -93,6 +93,20 @@ class Requests(unittest.TestCase):
                 'assets': self.ref, 'journal': 'journal', 'hostingReport': self.ref}), 'complete')
             run.assert_called_once()
 
+    def test_npm_latest_uses_separate_approval_and_typed_evidence(self):
+        browser = {'admission': 'request.json', 'assets': 'assets', 'service': 'service',
+                   'consumer': self.ref, 'journal': 'journal'}
+        body = {'activation': self.ref, 'numbered': self.deployment, 'latest': self.deployment,
+                'approval': self.ref, 'assets': self.ref, 'journal': 'journal',
+                'hostingReport': self.ref, 'browser': browser}
+        with patch.object(cli, 'complete', return_value='prepared') as run:
+            self.run_request('prepare-npm-latest', body)
+            self.assertEqual(run.call_args.kwargs['npm_operation'], 'prepare-npm-latest')
+            self.assertEqual(run.call_args.kwargs['browser'].consumer_pin, 'a'*64)
+            with self.assertRaisesRegex(ValueError, 'npm approval'):
+                self.run_request('promote-npm-latest', body)
+            run.assert_called_once()
+
     def test_activation_wires_review_and_prior_authority(self):
         body = {'admission': self.ref, 'assets': self.ref, 'journal': 'journal',
                 'publicCentralReport': self.ref, 'publicService': self.ref, 'rendererCommit': 'b' * 40,

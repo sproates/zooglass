@@ -1,12 +1,12 @@
 """Ordered documentation/latest gates; website deployment is explicitly performed separately."""
-from contextlib import contextmanager
 from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
 
+from browser_closeout import require_browser
 from admission import decode, pinned, require
 from github_client import GitHubClient, observe_after_write
-from github_publication import GitHubPublication, durable_directory, read_json, write_new
+from github_publication import GitHubPublication, promotion_lock, durable_directory, read_json, write_new
 from pages_evidence import verify_deployment
 from release_assets import encoded
 from site_evidence import activation_value, verify_report, check_public, download
@@ -49,13 +49,17 @@ def approval_value(activation, activation_pin, numbered, hosting_pin):
 
 
 def prepare_latest(activation, activation_pin, numbered, output, hosting_report, hosting_pin, *,
-                   github=None, pages=None, hosting=None, fetch=download):
+                   github=None, pages=None, hosting=None, fetch=download, browser=None):
     client = github or GitHubClient()
     value = activation_value(activation, activation_pin)
     deployed = numbered.verify(activation, activation_pin, 'numbered', pages=pages, fetch=fetch)
     verify_hosting(hosting_report, hosting_pin, deployed['sourceCommit'], client=hosting)
     require(latest_identity(client) == value['previous']['githubLatest'], 'GitHub latest changed before approval')
     record = approval_value(value, activation_pin, numbered, hosting_pin)
+    require_browser(value, browser)
+    if browser:
+        with promotion_lock(browser.journal):
+            browser.before_latest(value, sha256(encoded(record)).hexdigest(), prepare=True)
     output = Path(output)
     for source in (Path(activation), numbered.site, numbered.report, numbered.receipt):
         require(not output.resolve().is_relative_to(source.resolve())
@@ -68,22 +72,14 @@ def prepare_latest(activation, activation_pin, numbered, output, hosting_report,
     return sha256(encoded(record)).hexdigest()
 
 
-@contextmanager
-def promotion_lock(journal):
-    # All release journals share this parent, so different versions cannot promote concurrently.
-    durable_directory(journal)
-    lock = journal.parent / '.latest-promotion.lock'
-    with lock.open('x') as stream:
-        stream.write('Inspect interrupted latest promotion before removing this lock.\n')
-    try:
-        yield
-    finally:
-        lock.unlink()
-
-
 def promote_github(activation, activation_pin, numbered, latest, approval, approval_pin,
-                   assets, assets_pin, journal, hosting_report, hosting_pin, *, github=None, pages=None, hosting=None, fetch=download, body=None):
+                   assets, assets_pin, journal, hosting_report, hosting_pin, *, github=None, pages=None, hosting=None, fetch=download, body=None,
+                   browser=None, recheck_only=False):
     value = activation_value(activation, activation_pin)
+    require_browser(value, browser)
+    if browser:
+        require(browser.journal.resolve() == Path(journal).resolve() and browser.assets.resolve() == Path(assets).resolve(),
+                'Browser evidence paths differ from promotion')
     require(value['assetsManifestSha256'] == assets_pin, 'Assets differ from activation')
     require(decode(pinned(Path(approval), approval_pin)) == approval_value(value, activation_pin, numbered, hosting_pin),
             'Latest approval differs from numbered evidence')
@@ -103,18 +99,21 @@ def promote_github(activation, activation_pin, numbered, latest, approval, appro
     with promotion_lock(journal):
         observed_site = latest.verify(activation, activation_pin, 'latest', pages=pages, fetch=fetch)
         verify_hosting(hosting_report, hosting_pin, observed_site['sourceCommit'], client=hosting)
-        published = GitHubPublication(Path(assets), assets_pin, journal / 'github', client=client).verify_published(**({} if body is None else {'body': body}))
+        published = GitHubPublication(Path(assets), assets_pin, journal / 'github', client=client, browser=browser is not None).verify_published(**({} if body is None else {'body': body}))
         require(published['releaseId'] == target['id'] and published['tag'] == target['tag']
                 and published['sourceCommit'] == value['sourceCommit'], 'Published release differs from activation')
         marker = journal / 'github-latest.intent.json'
         present = marker.exists() or marker.is_symlink()
         if present:
             require(read_json(marker) == intent, 'Latest mutation belongs to another activation')
+        if browser and not recheck_only:
+            browser.before_latest(value, approval_pin)
         current = latest_identity(client)
         if current == target:
             require(present, 'Latest changed outside this journal; reconcile explicitly')
         else:
             require(current == intent['previous'], 'GitHub latest changed; refusing stale promotion')
+            require(not recheck_only, 'Cannot repeat GitHub promotion')
             require(not present, 'Ambiguous latest mutation; inspect before retrying')
             write_new(marker, intent)
             client.promote_latest(target['id'])
@@ -126,7 +125,7 @@ def promote_github(activation, activation_pin, numbered, latest, approval, appro
         result = {'format': 1, 'status': 'latest-promoted', 'releaseReady': False,
                   'activationSha256': activation_pin, 'githubLatest': target,
                   'websiteLatest': value['version'], 'website': observed_site,
-                  'hostingQualificationSha256': hosting_pin, 'pending': ['closeout']}
+                  'hostingQualificationSha256': hosting_pin, 'pending': ['npm-latest', 'closeout'] if browser else ['closeout']}
         path = journal / 'github-latest.result.json'
         if path.exists():
             require(read_json(path) == result, 'Latest result differs from retained evidence')
@@ -136,7 +135,7 @@ def promote_github(activation, activation_pin, numbered, latest, approval, appro
 
 
 def complete(activation, activation_pin, numbered, latest, approval, approval_pin,
-             assets, assets_pin, journal, hosting_report, hosting_pin, **clients):
+             assets, assets_pin, journal, hosting_report, hosting_pin, *, npm_operation=None, approved_npm_pin=None, **clients):
     journal = Path(journal).resolve()
     require((journal / 'github-latest.result.json').is_file(), 'Complete latest promotion before closeout')
     value = activation_value(activation, activation_pin)
@@ -154,8 +153,23 @@ def complete(activation, activation_pin, numbered, latest, approval, approval_pi
             'Closeout requires matching completed promotion evidence')
     # Existing intent/result are mandatory: this recheck cannot start another promotion.
     result = promote_github(activation, activation_pin, numbered, latest, approval, approval_pin,
-                           assets, assets_pin, journal, hosting_report, hosting_pin, **clients)
+                           assets, assets_pin, journal, hosting_report, hosting_pin, recheck_only=True, **clients)
     value = activation_value(activation, activation_pin)
+    browser = clients.get('browser')
+    client = clients.get('github') or GitHubClient()
+    fetch = clients.get('fetch', download)
+
+    def recheck():
+        require(latest_identity(client) == result['githubLatest']
+                and sha256(fetch('site-deployment.json')).hexdigest() == latest.site_pin,
+                'Official pointers changed before closeout')
+
+    if npm_operation:
+        require(browser is not None and npm_operation in ('prepare-npm-latest', 'promote-npm-latest'),
+                'Expected browser promotion')
+        require((npm_operation == 'prepare-npm-latest') == (approved_npm_pin is None),
+                'npm promotion requires its own approval')
+        return browser.promote(value, approval_pin, result, approved_npm_pin, recheck)
     closed = {'format': 1, 'status': 'complete', 'releaseReady': True,
               'version': value['version'], 'sourceCommit': value['sourceCommit'],
               'packageSha256': value['packageSha256'], 'activationSha256': activation_pin,
@@ -163,12 +177,12 @@ def complete(activation, activation_pin, numbered, latest, approval, approval_pi
               'githubLatest': result['githubLatest'], 'latestSiteManifestSha256': latest.site_pin,
               'latestPublicReportSha256': latest.report_pin, 'hostingQualificationSha256': hosting_pin}
     with promotion_lock(journal):
-        # Observe both pointers again while recording the final state.
-        client = clients.get('github') or GitHubClient()
-        fetch = clients.get('fetch', download)
-        require(latest_identity(client) == result['githubLatest']
-                and sha256(fetch('site-deployment.json')).hexdigest() == latest.site_pin,
-                'Official pointers changed before closeout')
+        if browser:
+            release, evidence = browser.promotion(value, approval_pin, result)
+            publication = value['publication']
+            tags = release.confirm(publication['centralReportSha256'], publication['releaseId'], latest_pin=evidence)
+            closed.update(npmLatest=tags['latest'], browserReportSha256=browser.consumer_pin)
+        recheck()
         path = journal / 'closeout.json'
         if path.exists():
             require(read_json(path) == closed, 'Closeout belongs to another release')

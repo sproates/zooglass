@@ -196,6 +196,10 @@ flowchart TD
   package -->|sign outer manifest and service checksums| signatures["releases/package_signatures.py"]
   signatures -->|reuse primary-key policy and bounded GPG| embedded
   rehearsal["releases/coordination.py"] -->|injected verifier rechecks immutable identity| package
+  recovery["releases/browser_recovery.py"] -->|journal and ordered promotion| rehearsal
+  recovery -->|signed browser transfer| browser["releases/browser_candidate.py"]
+  scenarios["releases/test_browser_recovery.py"] -->|registry readback and interrupted writes| recovery
+  scenarios -->|offline install from observed bytes| consumer["clients/browser/release/consumer.py"]
   tests["releases/test_coordination.py"] -->|synthetic external observations and crash controls| rehearsal
 ```
 

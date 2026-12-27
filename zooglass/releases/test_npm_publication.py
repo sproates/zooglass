@@ -1,6 +1,8 @@
 """Exercise the real on-disk journal with a simulated registry and signed inputs."""
 from hashlib import sha256
 import json
+import os
+import subprocess
 from pathlib import Path
 import tempfile
 import unittest
@@ -79,6 +81,30 @@ class PublicationTests(unittest.TestCase):
         path = self.journal / f'{operation}.auth-recovery.json'
         path.write_text(json.dumps({**decision, **changes}))
         return sha256(path.read_bytes()).hexdigest()
+
+    def test_recovery_reads_override_a_conflicting_home_registry(self):
+        home = self.journal.parent
+        (home / '.npmrc').write_text('@zooglass:registry=https://example.invalid/\n')
+        run = subprocess.run
+        checked = []
+
+        def inspect(command, *, cwd, env, **kwargs):
+            if command[1] == 'profile':
+                output = '{"tfa":{"mode":"auth-and-writes"}}'
+            else:
+                self.assertEqual(command[1:3], ['view', '@zooglass/browser'])
+                # Ask the installed CLI to resolve configuration without sending a request.
+                scope = run(['npm', 'config', 'get', '@zooglass:registry', '--offline',
+                             '--registry=https://registry.npmjs.org/'], cwd=cwd, env=env,
+                            capture_output=True, text=True, check=True)
+                self.assertEqual(scope.stdout.strip(), 'https://registry.npmjs.org/')
+                checked.append(command[3])
+                output = '["0.1.4"]' if command[3] == 'versions' else '{"latest":"0.1.4"}'
+            return subprocess.CompletedProcess(command, 0, output)
+
+        with patch.dict(os.environ, HOME=str(home)), patch.object(subprocess, 'run', side_effect=inspect):
+            npm.npm_recovery.check_account({'operation': 'npm-publish', 'plan': self.identity})
+        self.assertEqual(checked, ['versions', 'dist-tags'])
 
     def test_failed_auth_needs_a_reviewed_decision_and_cannot_repeat(self):
         self.publish.side_effect = npm.registry.UnconfirmedWrite()

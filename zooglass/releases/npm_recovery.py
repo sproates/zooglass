@@ -1,13 +1,12 @@
 """One reviewed authentication recovery per operation, never a timeout retry."""
 from hashlib import sha256
 import secrets
-import tempfile
 
 from admission import decode, fields, pinned, require
 from github_publication import write_new
 from compatibility_manifest import check_pin
 from release_assets import encoded
-from npm_owner import query
+from npm_owner import query, registry_directory
 
 
 def add_options(parser):
@@ -21,7 +20,7 @@ def add_options(parser):
 def check_account(intent):
     """Reject owner-visible processing or tag drift even while public reads lag."""
     plan = intent['plan']
-    with tempfile.TemporaryDirectory() as directory:
+    with registry_directory() as directory:
         profile = decode(query(directory, 'profile', 'get', 'tfa', '--json'))
         require(isinstance(profile, dict) and isinstance(profile.get('tfa'), dict)
                 and profile['tfa'].get('mode') == 'auth-and-writes',

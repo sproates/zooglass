@@ -4,16 +4,14 @@ from hashlib import sha256, sha512
 import json
 from http.client import HTTPSConnection
 from io import BytesIO
-from pathlib import Path
 import subprocess
 import sys
 import tarfile
-import tempfile
 
 from admission import decode, require
 from browser_candidate import NAME
 from coordinates import validate_version
-from npm_owner import REGISTRY, cli_environment
+from npm_owner import REGISTRY, cli_environment, registry_directory
 
 TAG = 'candidate'
 # npm retained this exact metadata record alongside the first public package.
@@ -103,11 +101,7 @@ class UnconfirmedWrite(ValueError):
 
 
 def _write(arguments, raw=None):
-    with tempfile.TemporaryDirectory() as directory:
-        root = Path(directory)
-        # A scoped user registry takes precedence over --registry alone.
-        (root / 'package.json').write_text('{"private":true}')
-        (root / '.npmrc').write_text(f'@zooglass:registry={REGISTRY}\n')
+    with registry_directory() as root:
         if raw is not None:
             (root / 'browser.tgz').write_bytes(raw)
         try:

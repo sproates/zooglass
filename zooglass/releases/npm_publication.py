@@ -2,8 +2,10 @@
 from hashlib import sha256
 from pathlib import Path
 import re
+import time
 
 import browser_candidate
+import npm_recovery
 import npm_registry as registry
 from admission import read, require
 from compatibility_manifest import check_pin
@@ -51,14 +53,27 @@ def approval_digest(operation, identity, evidence_pin):
     return sha256(encoded(value)).hexdigest()
 
 
+def _readback(version, raw, prior, expected):
+    # A successful CLI exit can precede registry visibility. Never repeat the write.
+    for delay in (0, 2, 4, 8, 16, 30, 30, 30):
+        if delay:
+            time.sleep(delay)
+        observed = registry.observe(version, raw)
+        if observed == expected:
+            return
+        require(observed == prior, 'Unconfirmed npm write. Unexpected registry change.')
+    raise ValueError('Unconfirmed npm write. Use read-only reconciliation after processing.')
+
+
 def advance(journal, *, directory, browser_pin, package_pin, assets_pin, account, previous_tags,
-            operation, approval_pin, verify_prerequisites):
+            operation, approval_pin, verify_prerequisites, observe_only=False, recovery_pin=None):
     """Reconcile a single approved step. Never repeat a write with an unresolved intent.
 
     The caller supplies an independently approved digest. Its callback rechecks
     upstream evidence under the shared lock and returns its digest, even on resume.
     """
     require(operation in ('npm-publish', 'npm-latest'), 'Unknown npm operation')
+    require(not (observe_only and recovery_pin is not None), 'Conflicting recovery options')
     check_pin(approval_pin)
     journal = Path(journal).resolve()
     require(not journal.is_relative_to(directory.resolve()) and not directory.resolve().is_relative_to(journal),
@@ -87,19 +102,31 @@ def advance(journal, *, directory, browser_pin, package_pin, assets_pin, account
         started = _matches(marker, intent)
         completed = _matches(result, expected)
         require(not completed or started, 'Missing npm intent')
+        require(started or not observe_only, 'Missing npm intent to reconcile')
+        if recovery_pin is not None:
+            require(started and not completed, 'Expected an unresolved npm intent')
         check_owner(account)
+        prior = (before, operation == 'npm-latest')
         observed = registry.observe(version, raw)
-        if started:
+        if started and (recovery_pin is None or observed == (after, True)):
             require(observed == (after, True), 'Unresolved npm intent. Inspect without retrying.')
         else:
-            require(observed == (before, operation == 'npm-latest'), 'Unexpected prior npm state')
-            write_new(marker, intent)
-            if operation == 'npm-publish':
-                registry.publish(version, raw)
+            require(observed == prior, 'Unexpected prior npm state')
+            if started:
+                npm_recovery.reserve(journal, intent, recovery_pin)
             else:
-                registry.promote(version)
+                write_new(marker, intent)
+            try:
+                if operation == 'npm-publish':
+                    registry.publish(version, raw)
+                else:
+                    registry.promote(version)
+            except registry.UnconfirmedWrite:
+                if not started:
+                    npm_recovery.record_failure(journal, intent)
+                raise
             check_owner(account)
-            require(registry.observe(version, raw) == (after, True), 'Unconfirmed npm write')
+            _readback(version, raw, prior, (after, True))
         if not completed:
             write_new(result, expected)
         return expected

@@ -3,6 +3,7 @@ import argparse
 import json
 from pathlib import Path
 
+import npm_recovery
 from admission import decode, fields, pinned, require
 from compatibility_manifest import check_pin
 from browser_closeout import BrowserEvidence
@@ -38,7 +39,10 @@ def deployment(base, value):
                               *reference(base, value['receipt']), value['runId'], value['deploymentId'])
 
 
-def execute(command, request_path, request_pin, approved_activation_pin=None, approved_npm_pin=None):
+def execute(command, request_path, request_pin, approved_activation_pin=None, approved_npm_pin=None,
+            *, observe_only=False, recovery_pin=None):
+    require(command == 'promote-npm-latest' or (not observe_only and recovery_pin is None),
+            'npm recovery only applies to npm latest promotion')
     require(command in COMMANDS, 'Unknown documentation operation')
     request_path = Path(request_path)
     value = decode(pinned(request_path, request_pin))
@@ -66,7 +70,7 @@ def execute(command, request_path, request_pin, approved_activation_pin=None, ap
         fields(browser, ('admission', 'assets', 'service', 'consumer', 'journal'))
         browser_args['browser'] = BrowserEvidence(
             path(base, browser['admission']), path(base, browser['assets']), path(base, browser['service']),
-            *reference(base, browser['consumer']), path(base, browser['journal']))
+            *reference(base, browser['consumer']), path(base, browser['journal']), observe_only, recovery_pin)
     require((command == 'promote-npm-latest') == (approved_npm_pin is not None),
             'Explicit npm approval applies only to npm promotion')
     editorial = {'pageRevision'} if 'pageRevision' in value else set()
@@ -122,8 +126,11 @@ def main(argv=None):
     parser.add_argument('--request-sha256', required=True)
     parser.add_argument('--approved-activation-sha256')
     parser.add_argument('--approved-npm-sha256')
+    npm_recovery.add_options(parser)
     args = parser.parse_args(argv)
-    result = execute(args.command, args.request, args.request_sha256, args.approved_activation_sha256, args.approved_npm_sha256)
+    result = execute(args.command, args.request, args.request_sha256, args.approved_activation_sha256,
+                     args.approved_npm_sha256, observe_only=args.observe_only,
+                     recovery_pin=args.approved_auth_recovery_sha256)
     print(json.dumps(result, sort_keys=True))
 
 

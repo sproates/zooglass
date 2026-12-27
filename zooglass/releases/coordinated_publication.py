@@ -3,6 +3,7 @@ import argparse
 import json
 from pathlib import Path
 
+import npm_recovery
 from admission import inspect_admission, pinned, decode, require
 from browser_publication import BrowserRelease, preflight
 from central_publication import publication, admission_record, verify_record
@@ -83,6 +84,7 @@ def main():
         if command == 'prepare-npm-plan':
             child.add_argument('--account', required=True)
         if command == 'publish-npm':
+            npm_recovery.add_options(child)
             child.add_argument('--approved-npm-sha256', required=True)
         if command == 'verify-public-browser':
             child.add_argument('--public-service', type=Path, required=True)
@@ -117,7 +119,9 @@ def main():
             else:
                 browser = BrowserRelease.load(admitted, args.assets_sha256, args.journal)
                 result = browser.publish(central, github, args.public_central_report,
-                    args.public_central_report_sha256, getattr(args, 'approved_npm_sha256', None))
+                    args.public_central_report_sha256, getattr(args, 'approved_npm_sha256', None),
+                    observe_only=getattr(args, 'observe_only', False),
+                    recovery_pin=getattr(args, 'approved_auth_recovery_sha256', None))
         elif args.command == 'prepare-draft':
             result = draft(*common, args.approved_assets_sha256)
         elif args.command == 'promote-central':

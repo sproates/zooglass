@@ -1045,7 +1045,10 @@ flowchart LR
   step -->|serialise writers| lock["github_publication.promotion_lock"]
   step -->|persist intent and result| journal["github_publication.write_new"]
   step -->|check account and role| owner["npm_owner.py"]
-  step --> registry["npm_registry.py"]
+  step -->|reviewed authentication recovery| recovery["npm_recovery.py"]
+  recovery -->|owner inventory| owner
+  recovery -->|reserve one attempt| journal
+  step -->|bounded public checks| registry["npm_registry.py"]
   registry -->|publish or tag| cli["npm CLI"]
   registry -->|anonymous readback| npm["registry.npmjs.org"]
 ```

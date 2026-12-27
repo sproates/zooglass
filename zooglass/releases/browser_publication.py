@@ -11,6 +11,10 @@ from release_assets import encoded, pin
 from remote_consumer import verify_remote_report
 
 
+# The historical observation must never relax the checks for a subsequent plan.
+FIRST_PLAN = '8ed3df16019b9b4915c09e59645b9c05536fbd8e0e9170c5f467254f44c78aaf'
+
+
 def retain(path, record):
     if path.exists() or path.is_symlink():
         require(encoded(read_json(path)) == encoded(record), 'Conflicting browser journal: ' + path.name)
@@ -70,7 +74,7 @@ class BrowserRelease:
                 'Unexpected approved npm plan')
         return identity, raw
 
-    def publish(self, central, github, report, report_pin, approved_pin):
+    def publish(self, central, github, report, report_pin, approved_pin, *, observe_only=False, recovery_pin=None):
         def prerequisites(operation):
             verify_remote_report(Path(report), report_pin, central.manifest, None, 'published')
             require(central.status()['deploymentState'] == 'PUBLISHED', 'Central publication is not confirmed')
@@ -81,9 +85,10 @@ class BrowserRelease:
             evidence_pin = prerequisites('npm-publish')
             return {'operation': 'npm-publish', 'plan': identity, 'prerequisitesSha256': evidence_pin,
                     'approvalSha256': npm.approval_digest('npm-publish', identity, evidence_pin)}
-        registry.require_terminal()
+        if not observe_only:
+            registry.require_terminal()
         return npm.advance(self.journal, **self.inputs(), operation='npm-publish', approval_pin=approved_pin,
-                           verify_prerequisites=prerequisites)
+                           verify_prerequisites=prerequisites, observe_only=observe_only, recovery_pin=recovery_pin)
 
     def confirm(self, central_pin, release_id, *, latest_pin=None):
         """Observation only. Never create an intent or repair a missing result."""
@@ -91,6 +96,8 @@ class BrowserRelease:
         version = identity['version']
         candidate = {**self.tags, registry.TAG: version}
         evidence = publication_digest(central_pin, {'releaseId': release_id})
+        if pin(encoded(identity)) == FIRST_PLAN:
+            return self._confirm_first_release(identity, raw, evidence, latest_pin)
         npm.verify_completed(self.journal, identity, 'npm-publish', candidate, evidence)
         expected = candidate
         if latest_pin is not None:
@@ -99,6 +106,23 @@ class BrowserRelease:
         check_owner(self.account)
         require(registry.observe(version, raw) == (expected, True), 'Unexpected public npm state')
         return expected
+
+    def _confirm_first_release(self, identity, raw, evidence, latest_pin):
+        """Read the original 0.1.5 journal. npm attached latest on first publish."""
+        tags = {'candidate': '0.1.5', 'latest': '0.1.5'}
+        require(read_json(self.journal / 'npm-first-publication.json') == {
+            'observedTags': tags, 'placeholderSha256': registry.STUB_SHA256,
+            'planSha256': FIRST_PLAN, 'requestedTag': 'candidate'}, 'Unexpected first npm publication')
+        npm.verify_completed(self.journal, identity, 'npm-publish', tags, evidence)
+        if latest_pin is not None:
+            require(read_json(self.journal / 'npm-latest.observed.json') == {
+                'operation': 'confirm-existing-npm-latest', 'planSha256': FIRST_PLAN,
+                'prerequisitesSha256': latest_pin, 'tags': tags,
+                'approvalSha256': npm.approval_digest('npm-latest', identity, latest_pin)},
+                'Missing first npm latest observation')
+        check_owner(self.account)
+        require(registry.observe(identity['version'], raw) == (tags, True), 'Unexpected public npm state')
+        return tags
 
 
 def publication_digest(central_pin, draft):

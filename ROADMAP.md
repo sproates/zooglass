@@ -1,6 +1,6 @@
 # ZooGlass roadmap
 
-Last reviewed: 26 December 2026.
+Last reviewed: 27 December 2026.
 
 We are building configurable ways to maintain useful live views when events
 arrive late, go missing, conflict or are corrected, and when services or clients
@@ -142,8 +142,9 @@ accepted. The experimental [browser module](clients/browser/README.md) covers
 exact snapshots, bounded recovery for public views and clearing for protected
 sessions. Order and Sports use it for their public views. The [qualification report](docs/verification/2026-12-23-browser-viewer.md)
 covers Fleet recovery and three browser engines. The [release rehearsal](https://github.com/sproates/zooglass/pull/348)
-checks packaged downloads against two service versions. The [numbered guide](zooglass/docs/service/browser-client.md)
-has merged. Public distribution is still ahead. The [direct WebSocket guide](zooglass/docs/service/browser.md)
+checks packaged downloads against two service versions. Version 0.1.5 ships the first
+[npm package](https://www.npmjs.com/package/@zooglass/browser) and
+[static browser download](https://zooglass.io/documentation/0.1.5/service/browser-client/). The [direct WebSocket guide](zooglass/docs/service/browser.md)
 remains available for applications implementing the protocol themselves.
 
 The [category designs and support comparison](docs/design/integrations/support-priorities.md)
@@ -211,10 +212,10 @@ actual-service parity qualification were delivered in PR #290.
 The [accepted embedded release design](docs/design/embedded-release.md) describes Maven
 Central distribution, compatibility checks and an explicitly approved publication
 process. PR #291 accepted the design; PRs #292 and #293 delivered candidate packaging
-and compatibility qualification. The current [0.1.4 release](https://github.com/sproates/zooglass/releases/tag/v0.1.4)
-is published to Maven Central as `io.zooglass:zooglass-embedded:0.1.4`, together with
+and compatibility qualification. The current [0.1.5 release](https://github.com/sproates/zooglass/releases/tag/v0.1.5)
+is published to Maven Central as `io.zooglass:zooglass-embedded:0.1.5`, together with
 the standalone service. The [coordinated publication procedure](zooglass/releases/README.md)
-covers both distributions and their verification gates.
+covers the service, Java library and browser client.
 
 ## Dynamic embedded view registration
 
@@ -233,7 +234,7 @@ Maven Central share one version and source revision. The service ZIP includes th
 executable JAR, runnable memory/SQLite examples, operating instructions and notices.
 Historical 0.1.0–0.1.3 releases remain embedded-only.
 
-The [versioned documentation](https://zooglass.io/documentation/0.1.4/) brings together
+The [versioned documentation](https://zooglass.io/documentation/0.1.5/) brings together
 service installation, operations and integration guides, embedded application and
 configuration guides, and hosted Javadoc. Immutable documentation bundles retain
 their source and artifact identities; deployment and latest promotion are separate,

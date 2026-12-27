@@ -1,6 +1,6 @@
 """Exercise public readback and the CLI boundary without contacting npm."""
 from base64 import b64encode
-from hashlib import sha512
+from hashlib import sha256, sha512
 from io import BytesIO
 import json
 import os
@@ -64,6 +64,26 @@ class RegistryTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'Newer'):
                 registry.observe('0.1.4', self.raw)
 
+    def test_staging_stub_is_metadata_only_and_never_a_tag_target(self):
+        stub = {'name': self.record['name'], 'version': '0.0.0-stage', 'stub': True}
+        versions = self.package['versions']
+        versions['0.0.0-stage'] = stub
+        digest = sha256(json.dumps(stub, sort_keys=True).encode()).hexdigest()
+        with patch.object(registry, 'STUB_SHA256', digest, create=True), patch.object(
+                registry, '_get', side_effect=lambda *_a, **_kw: json.dumps(self.package)):
+            self.assertEqual(registry.observe('0.1.6'), (self.tags, False))
+            for change in ({'stub': False}, {'scripts': {'install': 'unexpected'}}):
+                with patch.dict(stub, change), self.assertRaises(ValueError):
+                    registry.observe('0.1.6')
+            with patch.dict(self.tags, latest='0.0.0-stage'), self.assertRaises(ValueError):
+                registry.observe('0.1.6')
+            with patch.dict(versions, {'0.1.6-beta': stub}), self.assertRaises(ValueError):
+                registry.observe('0.1.6')
+            del versions['0.1.5']
+            self.tags.clear()
+            with self.assertRaises(ValueError):
+                registry.observe('0.1.6')
+
     def test_reject_other_origins_wrong_hashes_and_changed_bytes(self):
         for field, value in [('tarball', 'https://example.org' + self.path), ('integrity', 'sha512-X')]:
             with patch.dict(self.dist, {field: value}), patch.object(
@@ -94,6 +114,7 @@ class RegistryTests(unittest.TestCase):
             self.assertIn('--registry=https://registry.npmjs.org/', args)
             self.assertIn('--fetch-retries=0', args)
             self.assertIn('--ignore-scripts', args)
+            self.assertIn('--no-progress', args)
             self.assertIs(options['stdout'], registry.sys.stderr)
             self.assertNotIn('stdin', options)
             self.assertNotIn('stderr', options)

@@ -25,6 +25,8 @@ class BrowserEvidence:
     consumer: Path
     consumer_pin: str
     journal: Path
+    observe_only: bool = False
+    recovery_pin: str | None = None
 
     def __post_init__(self):
         journal = self.journal.resolve()
@@ -84,6 +86,8 @@ class BrowserEvidence:
             release.confirm(publication['centralReportSha256'], publication['releaseId'])
             return {'operation': 'npm-latest', 'plan': plan, 'prerequisitesSha256': evidence,
                     'approvalSha256': npm.approval_digest('npm-latest', plan, evidence)}
-        registry.require_terminal()
+        if not self.observe_only:
+            registry.require_terminal()
         return npm.advance(self.journal, **release.inputs(), operation='npm-latest',
-                           approval_pin=approved_pin, verify_prerequisites=prerequisites)
+                           approval_pin=approved_pin, verify_prerequisites=prerequisites, observe_only=self.observe_only,
+                           recovery_pin=self.recovery_pin)

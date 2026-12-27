@@ -7,7 +7,7 @@ import browser_publication as publication
 from browser_closeout import BrowserEvidence
 import coordinated_publication as commands
 import documentation_closeout as closeout
-from release_assets import pin
+from release_assets import encoded, pin
 import test_documentation_closeout as fixtures
 from test_npm_registry import archive
 
@@ -115,6 +115,48 @@ class BrowserPublicationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'public npm state'):
             commands.publish_github(*self.common, approved_assets_pin=self.assets_pin,
                 public_central_report=self.report, public_central_report_pin=self.central_pin)
+
+    def test_historical_early_latest_requires_the_exact_plan_and_observation(self):
+        self.publish_candidate()
+        self.tags.update(latest='0.1.5')
+        identity, _ = self.release.approved()
+        result = self.journal / 'npm-publish.result.json'
+        recorded = publication.read_json(result)
+        recorded['tags'] = self.tags
+        result.write_bytes(encoded(recorded))
+        latest = '3'*64
+        first = self.journal / 'npm-first-publication.json'
+        first.write_bytes(encoded({'observedTags': self.tags, 'planSha256': self.plan_pin,
+                                   'placeholderSha256': publication.registry.STUB_SHA256,
+                                   'requestedTag': 'candidate'}))
+        observed = self.journal / 'npm-latest.observed.json'
+        observed.write_bytes(encoded({'operation': 'confirm-existing-npm-latest', 'planSha256': self.plan_pin,
+                                      'prerequisitesSha256': latest, 'tags': self.tags,
+                                      'approvalSha256': publication.npm.approval_digest('npm-latest', identity, latest)}))
+        with self.assertRaises(ValueError):
+            self.release.confirm(self.central_pin, 2, latest_pin=latest)
+        with patch.object(publication, 'FIRST_PLAN', self.plan_pin):
+            self.assertEqual(self.release.confirm(self.central_pin, 2, latest_pin=latest), self.tags)
+            with self.assertRaises(ValueError):
+                self.release.confirm(self.central_pin, 2, latest_pin='4'*64)
+            with self.assertRaises(ValueError):
+                self.release.confirm(self.central_pin, 3)
+            first.write_bytes(b'{}')
+            with self.assertRaises(ValueError):
+                self.release.confirm(self.central_pin, 2)
+        self.latest_write.assert_not_called()
+
+    def test_observe_only_after_lost_response_never_needs_a_terminal(self):
+        self.central_step(self.plan_pin)
+        approval = self.npm()['approvalSha256']
+        self.publish.side_effect = TimeoutError()
+        with self.assertRaises(TimeoutError):
+            self.npm(approval)
+        self.tags.update(candidate='0.1.5')
+        self.terminal.reset_mock()
+        self.release.publish(self.central, self.github, self.report, self.central_pin, approval, observe_only=True)
+        self.terminal.assert_not_called()
+        self.publish.assert_called_once()
 
     def test_latest_approval_must_leave_consumer_inventory_intact(self):
         self.publish_candidate()

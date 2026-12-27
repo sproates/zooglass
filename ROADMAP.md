@@ -143,7 +143,7 @@ exact snapshots, bounded recovery for public views and clearing for protected
 sessions. Order and Sports use it for their public views. The [qualification report](docs/verification/2026-12-23-browser-viewer.md)
 covers Fleet recovery and three browser engines. The [release rehearsal](https://github.com/sproates/zooglass/pull/348)
 checks packaged downloads against two service versions. The [numbered guide](zooglass/docs/service/browser-client.md)
-is in review. Public distribution is still ahead. The [direct WebSocket guide](zooglass/docs/service/browser.md)
+has merged. Public distribution is still ahead. The [direct WebSocket guide](zooglass/docs/service/browser.md)
 remains available for applications implementing the protocol themselves.
 
 The [category designs and support comparison](docs/design/integrations/support-priorities.md)

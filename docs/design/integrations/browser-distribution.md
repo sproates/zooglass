@@ -61,6 +61,10 @@ Older releases keep their original manifests and downloads.
    advance the latest pointers. Check the observed previous value before each
    change. Record and verify every change separately.
 
+The [offline recovery rehearsal](../../../zooglass/releases/README.md#rehearse-browser-publication-and-recovery)
+models interrupted operations and checks the two browser downloads. Its
+external observations are synthetic. Live publication remains pending.
+
 Publication across registries cannot be atomic. On interruption, inspect the
 actual version and tags before retrying. Resume a matching publication.
 Stop on different bytes, changed ownership or an unexpected tag. Never
@@ -69,6 +73,8 @@ publication is wrong, issue a corrected coordinated version.
 
 ## Website
 
+The [offline asset builder](../../../zooglass/releases/README.md#prepare-browser-release-assets-offline)
+checks the same ZIP and tarball hashes as the numbered documentation.
 The [edition tool](../../publishing/README.md#add-a-browser-edition) adds a
 service chapter to future editions. The chapter covers the versioned install command, ZIP and checksum, a working order page,
 public recovery, protected clearing and the tested browser matrix. It retains the

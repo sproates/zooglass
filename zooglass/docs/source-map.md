@@ -196,6 +196,10 @@ flowchart TD
   package -->|sign outer manifest and service checksums| signatures["releases/package_signatures.py"]
   signatures -->|reuse primary-key policy and bounded GPG| embedded
   rehearsal["releases/coordination.py"] -->|injected verifier rechecks immutable identity| package
+  recovery["releases/browser_recovery.py"] -->|journal and ordered promotion| rehearsal
+  recovery -->|signed browser transfer| browser["releases/browser_candidate.py"]
+  scenarios["releases/test_browser_recovery.py"] -->|registry readback and interrupted writes| recovery
+  scenarios -->|offline install from observed bytes| consumer["clients/browser/release/consumer.py"]
   tests["releases/test_coordination.py"] -->|synthetic external observations and crash controls| rehearsal
 ```
 
@@ -1025,6 +1029,22 @@ flowchart LR
   test -->|reopen / inspect / retry after death| api
 ```
 
+## Browser registry adapter
+
+The internal npm steps share the latest promotion lock. No release command
+invokes them yet. The coordinated caller must supply approved evidence.
+
+```mermaid
+flowchart LR
+  step["releases/npm_publication.py"] -->|verify signed transfer| candidate["browser_candidate.py"]
+  step -->|serialise writers| lock["documentation_closeout.promotion_lock"]
+  step -->|persist intent and result| journal["github_publication.write_new"]
+  step -->|check account and role| owner["npm_owner.py"]
+  step --> registry["npm_registry.py"]
+  registry -->|publish or tag| cli["npm CLI"]
+  registry -->|anonymous readback| npm["registry.npmjs.org"]
+```
+
 ## Embedded publication procedure
 
 These Python tools are maintainer commands, not production runtime modules. Paths
@@ -1071,6 +1091,10 @@ flowchart TD
   cli["releases/coordinated_publication.py"] -->|reuse admission and journal| staging
   cli -->|freeze or reverify exact asset index| assets["releases/release_assets.py"]
   assets -->|recheck original signed bytes| package
+  admission -->|signed inputs and qualification| browserGate["releases/browser_admission.py"]
+  assets -->|offline format 2| browserAssets["releases/browser_assets.py"]
+  browserAssets -->|same signed transfer and downloads| browserCandidate["releases/browser_candidate.py"]
+  browserGate --> browserCandidate
   cli -->|draft assets and publication without latest| github["releases/github_publication.py"]
   editorial["releases/edit_release_page.py"] -->|locked original asset checks before and after body edit| github
   editorial -->|explicit pinned old/new bodies and release identity| body["releases/release_page.py"]

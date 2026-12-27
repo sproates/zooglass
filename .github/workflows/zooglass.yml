@@ -36,6 +36,8 @@ jobs:
           python3 releases/test_candidate.py
           python3 releases/test_browser_candidate.py
           python3 releases/test_npm_owner.py
+          python3 releases/test_npm_registry.py
+          python3 releases/test_npm_publication.py
           python3 releases/test_distribution.py
           python3 releases/test_qualification.py
           python3 releases/test_signed_package.py
@@ -43,6 +45,7 @@ jobs:
           python3 releases/test_admission.py
           python3 releases/test_coordinated_publish.py
           python3 releases/test_release_assets.py
+          python3 releases/test_browser_assets.py
           python3 releases/test_github_client.py
           python3 releases/test_github_publication.py
           python3 releases/test_release_page.py
@@ -137,6 +140,7 @@ jobs:
         run: |
           python3 releases/test_signed_package.py
           python3 releases/test_coordination.py
+          python3 releases/test_browser_recovery.py
       - name: Prepare frozen embedded compatibility evidence
         run: python3 embedded/prepare_compatibility.py --candidate embedded/target/release-candidate/first --output embedded/target/compatibility
       - name: Verify frozen consumer and store compatibility

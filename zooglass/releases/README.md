@@ -1,4 +1,9 @@
-# Coordinated release preparation
+# Coordinated releases
+
+For a release after 0.1.4, read the [browser publication sequence](#publish-a-browser-release)
+before staging. The Java, browser and documentation commands share a release journal.
+
+## Prepare the unsigned candidate
 
 Prepare an unsigned service and embedded candidate from the same committed source
 and version. This is the packaging foundation for [coordinated releases](../../docs/design/service-releases.md).
@@ -513,7 +518,7 @@ become unavailable, recover using the existing embedded publisher against the
 same frozen embedded bundle and the journal's `central/` directory. Do not make a
 new journal to bypass an ambiguous upload.
 
-## Prepare the GitHub draft and publish both distributions
+## Prepare the GitHub draft and publish the release
 
 `coordinated_publication.py` continues the same admitted release and journal. Its
 commands are maintainer operations for an explicitly approved release; test fixtures
@@ -645,7 +650,7 @@ admission and public service verification.
 
 ## Public browser verification
 
-The `verify-public-browser` command in `coordinated_publication.py` requires the pinned public service
+The `verify-public-browser` command requires the pinned public service
 report and its verified GitHub downloads. It installs the exact npm version
 in an empty project with a fresh cache and no operator login. Before running
 any exports, it compares the resolved URL, SHA-512 integrity and every
@@ -718,6 +723,7 @@ The full-handoff review is separate from the original target-edition admission:
 It records the actual reviewed manual scope for every retained edition. Do not
 create this record until that review has occurred.
 
+For browser releases include the [additional evidence fields and npm steps](#publish-a-browser-release).
 Run the sequence in this order:
 
 1. Prepare activation after real public Central and service verification. It
@@ -739,8 +745,9 @@ Run the sequence in this order:
    `--approved-activation-sha256 APPROVED_ACTIVATION_HASH`. This is the only CLI
    operation that can change GitHub latest. It revalidates both deployments,
    approval and current pointers and records durable mutation intent.
-7. Run `closeout` to recheck the already completed promotion and both public
-   pointers. Only the completed closeout sets `releaseReady: true`.
+7. For browser releases, prepare and approve npm latest after GitHub latest.
+8. Run `closeout` to recheck every public pointer. Only completed closeout
+   sets `releaseReady: true`.
 
 Authenticated GitHub evidence and promotion use `ZOOGLASS_GITHUB_TOKEN`;
 activation's Central status uses `ZOOGLASS_CENTRAL_TOKEN`. Neither belongs in a

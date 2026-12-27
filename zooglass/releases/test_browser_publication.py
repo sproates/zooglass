@@ -116,6 +116,15 @@ class BrowserPublicationTests(unittest.TestCase):
             commands.publish_github(*self.common, approved_assets_pin=self.assets_pin,
                 public_central_report=self.report, public_central_report_pin=self.central_pin)
 
+    def test_latest_approval_must_leave_consumer_inventory_intact(self):
+        self.publish_candidate()
+        self.browser.consumer.mkdir()
+        self.approval = self.browser.consumer / 'approval.json'
+        with self.assertRaisesRegex(ValueError, 'overlap'):
+            self.numbered_gate()
+        self.assertEqual(list(self.browser.consumer.iterdir()), [])
+        self.assertFalse((self.journal / 'browser-latest.json').exists())
+
     def test_public_evidence_required_before_either_latest_move(self):
         self.publish_candidate()
         self.consumer.side_effect = ValueError('incomplete browser evidence')

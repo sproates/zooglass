@@ -14,6 +14,14 @@ FIELDS = {'format', 'status', 'releaseReady', 'scope', 'version', 'sourceCommit'
           'assetsManifestSha256', 'repository', 'pending', 'releaseId', 'assets', 'checks', 'files'}
 
 
+def pending_checks(version):
+    if version == '0.1.4':
+        return PENDING.copy()
+    return ['central-public-verification', 'browser-public-verification',
+            'documentation-activation', 'documentation-public-verification',
+            'website-latest', 'github-latest', 'npm-latest', 'closeout']
+
+
 def regular_inventory(root):
     require(stat.S_ISDIR(root.lstat().st_mode), 'Expected regular public evidence directory')
     result, directories = {}, set()
@@ -42,7 +50,7 @@ def verify_report(admitted, handoff, assets, assets_pin, output, report_pin):
     identity = {'format': 1, 'status': 'passed', 'releaseReady': False,
                 'scope': 'public-github-service-download', 'version': manifest['version'],
                 'sourceCommit': manifest['sourceCommit'], 'packageSha256': admitted.package_sha256,
-                'assetsManifestSha256': assets_pin, 'repository': 'sproates/zooglass', 'pending': PENDING,
+                'assetsManifestSha256': assets_pin, 'repository': 'sproates/zooglass', 'pending': pending_checks(manifest['version']),
                 'checks': [{'name': name, 'status': 'passed'} for name in CHECKS]}
     require(all(type(report[key]) is type(value) and report[key] == value for key, value in identity.items()),
             'Public service report identity, scope or completed checks differ')

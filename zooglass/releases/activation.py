@@ -248,6 +248,7 @@ def prepare_activation(request, request_pin, assets, assets_pin, journal,
     check_previous(previous_state, version, {entry['version'] for entry in editions})
     for input_path in (*admitted.input_paths, assets, handoff, Path(journal), Path(public_central_report),
                        Path(public_service_dir), Path(handoff_review), reader,
+                       *((Path(public_browser[0]),) if public_browser is not None else ()),
                        *((Path(previous_activation),) if previous_activation is not None else ())):
         protected = input_path.resolve()
         require(not output.resolve().is_relative_to(protected) and not protected.is_relative_to(output.resolve()),

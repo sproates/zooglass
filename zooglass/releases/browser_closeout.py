@@ -26,6 +26,12 @@ class BrowserEvidence:
     consumer_pin: str
     journal: Path
 
+    def __post_init__(self):
+        journal = self.journal.resolve()
+        for source in (self.request, self.assets, self.consumer, self.service):
+            require(not journal.is_relative_to(source.resolve()) and not source.resolve().is_relative_to(journal),
+                    'Browser journal overlaps evidence')
+
     def verify(self, value):
         publication = value['publication']
         request_pin = value['admissionRequestSha256']

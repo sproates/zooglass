@@ -57,13 +57,16 @@ def prepare_latest(activation, activation_pin, numbered, output, hosting_report,
     require(latest_identity(client) == value['previous']['githubLatest'], 'GitHub latest changed before approval')
     record = approval_value(value, activation_pin, numbered, hosting_pin)
     require_browser(value, browser)
+    output = Path(output)
+    sources = [Path(activation), numbered.site, numbered.report, numbered.receipt, Path(hosting_report)]
+    if browser:
+        sources.extend((browser.request, browser.assets, browser.consumer, browser.service, browser.journal))
+    for source in sources:
+        require(not output.resolve().is_relative_to(source.resolve())
+                and not source.resolve().is_relative_to(output.resolve()), 'Latest approval overlaps evidence')
     if browser:
         with promotion_lock(browser.journal):
             browser.before_latest(value, sha256(encoded(record)).hexdigest(), prepare=True)
-    output = Path(output)
-    for source in (Path(activation), numbered.site, numbered.report, numbered.receipt):
-        require(not output.resolve().is_relative_to(source.resolve())
-                and not source.resolve().is_relative_to(output.resolve()), 'Latest approval overlaps evidence')
     if output.exists():
         require(output.read_bytes() == encoded(record), 'Existing latest approval differs')
     else:

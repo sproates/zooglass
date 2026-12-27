@@ -160,6 +160,21 @@ class ActivationTests(unittest.TestCase):
         self.previous = {'websiteLatest': '0.1.4', 'githubLatest': {'id': 7, 'tag': 'v0.1.4'}}
         return previous, previous_pin, old
 
+    def test_activation_cannot_add_a_file_to_verified_browser_evidence(self):
+        previous, previous_pin, _ = self.next_release()
+        self.admitted.summary['browser'] = {'package': '@zooglass/browser'}
+        evidence = self.root / 'consumer'
+        evidence.mkdir()
+        self.output = evidence / 'activation.json'
+        self.client.get_latest.return_value = {'id': 7, 'tag_name': 'v0.1.4', 'draft': False, 'prerelease': False}
+        with patch('public_browser.verify_report', return_value={'releaseId': 8}), \
+                patch('browser_publication.BrowserRelease.load'), \
+                patch('site_evidence.download', return_value=b'{"latestComplete":"0.1.4"}'), \
+                self.assertRaisesRegex(ValueError, 'separate'):
+            self.prepare(previous_activation=previous, previous_activation_pin=previous_pin,
+                         public_browser=(evidence, 'a'*64))
+        self.assertEqual(list(evidence.iterdir()), [])
+
     def test_browser_activation_requires_public_consumer_and_previous_live_pointers(self):
         previous, previous_pin, _ = self.next_release()
         self.admitted.summary['browser'] = {'package': '@zooglass/browser'}

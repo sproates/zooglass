@@ -8,6 +8,7 @@ from admission import decode, require, verification_environment
 from compatibility_manifest import inventory
 from notices import checked_entries
 from qualification import CHECKS
+from public_service_evidence import pending_checks
 from release_page import expected_body
 from release_assets import encoded, pin, verify_assets
 
@@ -85,8 +86,7 @@ def verify_public_service(admitted, handoff, assets, assets_sha256, output, *, g
               'scope': 'public-github-service-download', 'version': manifest['version'],
               'sourceCommit': manifest['sourceCommit'], 'packageSha256': admitted.package_sha256,
               'assetsManifestSha256': assets_sha256, 'repository': 'sproates/zooglass',
-              'pending': ['central-public-verification', 'documentation-activation', 'documentation-public-verification',
-                          'website-latest', 'github-latest', 'closeout']}
+              'pending': pending_checks(manifest['version'])}
     phase = 'public-identity'
     try:
         identity = public_identity(github, manifest, notes, assets_pin=assets_sha256, body=body)

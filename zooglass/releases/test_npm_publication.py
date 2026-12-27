@@ -1,5 +1,8 @@
 """Exercise the real on-disk journal with a simulated registry and signed inputs."""
 from hashlib import sha256
+import json
+import os
+import subprocess
 from pathlib import Path
 import tempfile
 import unittest
@@ -33,13 +36,141 @@ class PublicationTests(unittest.TestCase):
         self.promote = self.enterContext(patch.object(npm.registry, 'promote'))
         self.identity, _ = npm.plan(**self.inputs)
 
-    def advance(self, operation='npm-publish', evidence='e'*64):
+    def advance(self, operation='npm-publish', evidence='e'*64, **options):
         def verify(stage):
             self.assertEqual(stage, operation)
             self.assertTrue((self.journal.parent / '.latest-promotion.lock').exists())
             return evidence
         return npm.advance(self.journal, **self.inputs, operation=operation, verify_prerequisites=verify,
-                           approval_pin=npm.approval_digest(operation, self.identity, 'e'*64))
+                           approval_pin=npm.approval_digest(operation, self.identity, 'e'*64), **options)
+
+    def test_acknowledged_publish_waits_only_for_the_unchanged_predecessor(self):
+        with patch.object(npm.registry, 'observe', side_effect=[
+                self.observed, self.observed, self.observed, self.published]), patch('time.sleep') as sleep:
+            self.assertEqual(self.advance()['tags'], self.published[0])
+            self.assertEqual(sleep.call_count, 2)
+        self.publish.assert_called_once()
+
+    def test_unexpected_latest_stops_without_waiting(self):
+        with patch.object(npm.registry, 'observe', side_effect=[self.observed, self.promoted]), \
+                patch('time.sleep') as sleep, self.assertRaisesRegex(ValueError, 'Unconfirmed'):
+            self.advance()
+        sleep.assert_not_called()
+        self.publish.assert_called_once()
+
+    def test_observe_only_never_starts_an_operation(self):
+        with self.assertRaisesRegex(ValueError, 'intent'):
+            self.advance(observe_only=True)
+        self.publish.assert_not_called()
+        self.publish.side_effect = TimeoutError()
+        with self.assertRaises(TimeoutError):
+            self.advance()
+        self.observed = self.published
+        self.advance(observe_only=True)
+        self.publish.assert_called_once()
+
+    def decision(self, operation='npm-publish', **changes):
+        marker = self.journal / f'{operation}.intent.json'
+        failure = self.journal / f'{operation}.unconfirmed.json'
+        evidence = self.journal / f'{operation}.auth-evidence.txt'
+        evidence.write_text('CLI stopped. Operator confirmed the challenge expired without approval.')
+        decision = dict(operation=operation, intentSha256=sha256(marker.read_bytes()).hexdigest(),
+                        failureSha256=sha256(failure.read_bytes()).hexdigest() if failure.exists() else '0'*64,
+                        processEnded=True, authentication='expired-without-approval',
+                        decision='authorise-one-new-challenge', evidenceSha256=sha256(evidence.read_bytes()).hexdigest())
+        path = self.journal / f'{operation}.auth-recovery.json'
+        path.write_text(json.dumps({**decision, **changes}))
+        return sha256(path.read_bytes()).hexdigest()
+
+    def test_recovery_reads_override_a_conflicting_home_registry(self):
+        home = self.journal.parent
+        (home / '.npmrc').write_text('@zooglass:registry=https://example.invalid/\n')
+        run = subprocess.run
+        checked = []
+
+        def inspect(command, *, cwd, env, **kwargs):
+            if command[1] == 'profile':
+                output = '{"tfa":{"mode":"auth-and-writes"}}'
+            else:
+                self.assertEqual(command[1:3], ['view', '@zooglass/browser'])
+                # Ask the installed CLI to resolve configuration without sending a request.
+                scope = run(['npm', 'config', 'get', '@zooglass:registry', '--offline',
+                             '--registry=https://registry.npmjs.org/'], cwd=cwd, env=env,
+                            capture_output=True, text=True, check=True)
+                self.assertEqual(scope.stdout.strip(), 'https://registry.npmjs.org/')
+                checked.append(command[3])
+                output = '["0.1.4"]' if command[3] == 'versions' else '{"latest":"0.1.4"}'
+            return subprocess.CompletedProcess(command, 0, output)
+
+        with patch.dict(os.environ, HOME=str(home)), patch.object(subprocess, 'run', side_effect=inspect):
+            npm.npm_recovery.check_account({'operation': 'npm-publish', 'plan': self.identity})
+        self.assertEqual(checked, ['versions', 'dist-tags'])
+
+    def test_failed_auth_needs_a_reviewed_decision_and_cannot_repeat(self):
+        self.publish.side_effect = npm.registry.UnconfirmedWrite()
+        with self.assertRaises(npm.registry.UnconfirmedWrite):
+            self.advance()
+        marker = self.journal / 'npm-publish.intent.json'
+        original = marker.read_bytes()
+        with self.assertRaisesRegex(ValueError, 'Unresolved'):
+            self.advance()
+        for change in (dict(intentSha256='a'*64), dict(processEnded=1), dict(authentication='unknown')):
+            with self.assertRaises(ValueError):
+                self.advance(recovery_pin=self.decision(**change))
+        decision = self.decision()
+        with self.assertRaises(ValueError):
+            self.advance(recovery_pin='0'*64)
+        evidence = self.journal / 'npm-publish.auth-evidence.txt'
+        evidence.write_text('changed')
+        with self.assertRaises(ValueError):
+            self.advance(recovery_pin=decision)
+        decision = self.decision()
+        owner = ['{"tfa":{"mode":"auth-and-writes"}}', '["0.1.4"]', '{"latest":"0.1.4"}']
+        with patch('npm_recovery.query', side_effect=owner[:-1] + ['{}']), self.assertRaises(ValueError):
+            self.advance(recovery_pin=decision)
+        self.publish.assert_called_once()
+        with patch('npm_recovery.query', side_effect=owner), self.assertRaises(npm.registry.UnconfirmedWrite):
+            self.advance(recovery_pin=decision)
+        with self.assertRaisesRegex(ValueError, 'already used'):
+            self.advance(recovery_pin=decision)
+        self.assertEqual(marker.read_bytes(), original)
+        self.assertEqual(self.publish.call_count, 2)
+        self.observed = self.published
+        self.advance(observe_only=True)
+        self.assertEqual(self.publish.call_count, 2)
+
+    def test_acknowledgement_or_interruption_cannot_be_reclassified_as_auth_failure(self):
+        with patch('time.sleep'), self.assertRaisesRegex(ValueError, 'Unconfirmed'):
+            self.advance()
+        with self.assertRaises(FileNotFoundError):
+            self.advance(recovery_pin=self.decision())
+        self.publish.assert_called_once()
+
+    def test_first_publish_processing_blocks_auth_recovery(self):
+        self.inputs['previous_tags'] = {}
+        self.identity, _ = npm.plan(**self.inputs)
+        self.observed = ({}, False)
+        self.publish.side_effect = npm.registry.UnconfirmedWrite()
+        with self.assertRaises(npm.registry.UnconfirmedWrite):
+            self.advance()
+        with patch('npm_recovery.query', side_effect=['{"tfa":{"mode":"auth-and-writes"}}',
+                                                     '{"@zooglass/browser":"read-write"}']):
+            with self.assertRaisesRegex(ValueError, 'processing'):
+                self.advance(recovery_pin=self.decision())
+        self.publish.assert_called_once()
+
+    def test_latest_auth_recovery_preserves_candidate(self):
+        self.publish.side_effect = lambda *_: setattr(self, 'observed', self.published)
+        self.advance()
+        self.promote.side_effect = npm.registry.UnconfirmedWrite()
+        with self.assertRaises(npm.registry.UnconfirmedWrite):
+            self.advance('npm-latest')
+        self.promote.side_effect = lambda *_: setattr(self, 'observed', self.promoted)
+        owner = ['{"tfa":{"mode":"auth-and-writes"}}', '["0.1.4","0.1.5"]', json.dumps(self.published[0])]
+        with patch('npm_recovery.query', side_effect=owner):
+            self.advance('npm-latest', recovery_pin=self.decision('npm-latest'))
+        self.assertEqual(self.promote.call_count, 2)
+        self.publish.assert_called_once()
 
     def test_lost_responses_resume_without_duplicate_writes(self):
         for operation, write, after in [('npm-publish', self.publish, self.published),
@@ -93,8 +224,9 @@ class PublicationTests(unittest.TestCase):
         self.promote.assert_not_called()
 
     def test_unconfirmed_result_and_tampered_intent(self):
-        with self.assertRaisesRegex(ValueError, 'Unconfirmed'):
+        with patch('time.sleep') as sleep, self.assertRaisesRegex(ValueError, 'Unconfirmed'):
             self.advance()
+        self.assertEqual(sleep.call_count, 7)
         self.observed = self.published
         (self.journal / 'npm-publish.intent.json').write_text('{}')
         with self.assertRaisesRegex(ValueError, 'Conflicting'):

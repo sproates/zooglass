@@ -865,7 +865,7 @@ state, save the intent, attempt one CLI write and verify the result through
 anonymous HTTPS. The registry must report the expected SHA-512 integrity
 and serve the exact tarball. An interrupted operation can record a matching
 result on resume. If the intent exists but the expected state is missing,
-stop and reconcile with npm. Keep the journal intact.
+follow [npm recovery](#recover-an-npm-operation). Keep the journal intact.
 
 Use an interactive terminal with the operator’s npm home login. Both npm writes
 let the installed CLI handle two-factor challenges directly. Never put a code
@@ -978,8 +978,8 @@ a write.
    with the same `--public-central-report` and `--public-central-report-sha256`
    as `publish-github`. Review the returned plan. Run `publish-npm` with these
    arguments and `--approved-npm-sha256` set to the approved `approvalSha256`.
-   **This publishes the version publicly.** If the response is lost, rerun
-   the identical approved operation to reconcile its intent. Never delete
+   **This publishes the version publicly.** If the response is lost, repeat the approved command with
+   `--observe-only` to reconcile its intent without a registry write. Never delete
    the intent to force a retry.
 3. Run `publish-github`. After checking the draft assets it rechecks the npm
    publication against that release ID, public Central report and package.
@@ -1019,3 +1019,65 @@ digest. Run both with `documentation_publication.py`. The latter requires
 It rechecks the completed GitHub promotion and current website before
 moving npm latest. Finally run `closeout`. All three pointers and the
 downloaded package must still match. Only this result marks the release ready.
+
+## Recover an npm operation
+
+Keep the same journal, command arguments and original approval. After a
+successful CLI exit, the publisher checks immediately and waits up to two
+minutes in total between reads while the preceding registry state remains
+unchanged. Network time is additional. Unexpected versions, tags, metadata
+or archive bytes stop verification. No read retries a write.
+
+For a missing response or a delayed package, add `--observe-only` to
+`publish-npm` or `promote-npm-latest`. This requires an existing intent and
+the publisher login. It checks prerequisites again and records a matching
+result without starting an interactive npm operation. If the state still
+differs, check the organisation inventory and contact npm if necessary.
+A 404, timeout or expired link alone cannot establish that a write failed.
+
+### Expired authentication
+
+Only use this procedure after independent review confirms the CLI ended
+and the challenge expired **without approval**. A successful CLI exit,
+processing notification, possible approval or unknown outcome requires
+read-only reconciliation. Keep codes, tokens and challenge URLs out of
+all records. Have the account holder ready when starting the command.
+
+1. Set `OP` to `npm-publish` or `npm-latest`. The journal must contain the
+   original `OP.intent.json` and the tool's `OP.unconfirmed.json` for that
+   failed CLI invocation. Never manufacture a missing record.
+2. Record redacted evidence of termination, the authentication outcome and
+   the registry investigation in `OP.auth-evidence.txt`. In the same journal
+   create `OP.auth-recovery.json` using the actual operation and SHA-256
+   hashes of the three files. For publication the decision looks like this.
+
+```json
+{
+  "operation": "npm-publish",
+  "intentSha256": "SHA256_OF_ORIGINAL_INTENT",
+  "failureSha256": "SHA256_OF_UNCONFIRMED_RECORD",
+  "evidenceSha256": "SHA256_OF_REVIEWED_EVIDENCE",
+  "processEnded": true,
+  "authentication": "expired-without-approval",
+  "decision": "authorise-one-new-challenge"
+}
+```
+
+3. Obtain explicit approval of the decision file's SHA-256. Append
+   `--approved-auth-recovery-sha256 DECISION_SHA256` to the original command.
+   This is an operator decision. The CLI cannot establish what happened on
+   the account holder's device. The publisher checks the original operation,
+   owner, two-factor policy, registry and prerequisites under the shared lock.
+   It reserves `OP.attempt-2.intent.json` before one new CLI invocation.
+   If the original result is already visible it records that result instead.
+   Never delete or replace an attempt record. After a second interruption
+   use observation only and escalate any unresolved state.
+
+### First publication
+
+On 0.1.5 npm retained a temporary `0.0.0-stage` record and set both
+`candidate` and `latest` on the first publication. Verification recognises
+only the pinned placeholder metadata alongside 0.1.5, with no tags pointing
+to the placeholder. The original release plan and journal record the early
+tag as an observation. No separate npm tag write took place. Later releases
+must preserve the previous latest tag until their explicit promotion.

@@ -1,7 +1,9 @@
 """Read-only check of the operator's existing npm login, separate from offline admission."""
 import argparse
+from contextlib import contextmanager
 import json
 import os
+from pathlib import Path
 import re
 import subprocess
 import tempfile
@@ -13,6 +15,16 @@ REGISTRY = 'https://registry.npmjs.org/'
 def cli_environment():
     # Use the operator's normal home login for both identity checks and writes.
     return {key: os.environ[key] for key in ('HOME', 'PATH', 'LANG') if key in os.environ}
+
+
+@contextmanager
+def registry_directory():
+    # A home @zooglass:registry overrides --registry for scoped CLI operations.
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        (root / 'package.json').write_text('{"private":true}')
+        (root / '.npmrc').write_text(f'@zooglass:registry={REGISTRY}\n')
+        yield root
 
 
 def query(directory, *arguments):
@@ -32,7 +44,7 @@ def query(directory, *arguments):
 def check_owner(account):
     if not re.fullmatch(r'[a-z0-9][a-z0-9._-]*', account):
         raise ValueError('Expected an npm username')
-    with tempfile.TemporaryDirectory() as directory:
+    with registry_directory() as directory:
         if query(directory, 'profile', 'get', 'name', '--json=false') != account:
             raise ValueError('The signed-in npm account differs from the expected publisher')
         raw = query(directory, 'org', 'ls', 'zooglass', account, '--json')

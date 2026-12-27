@@ -42,7 +42,13 @@ def run_checks(downloads, version, services, evidence):
         root = Path(temp)
         npm, web = filenames(version)
         check_consumer(root / 'consumer', downloads / npm, version)
-        workbench = isolate(root, downloads / web)
+    check_static(downloads / web, services, evidence, dict(os.environ))
+
+
+def check_static(archive, services, evidence, environment):
+    with tempfile.TemporaryDirectory() as temp:
+        root = Path(temp)
+        workbench = isolate(root, archive)
         jar = root / 'zooglass/target/zooglass.jar'
         jar.parent.mkdir()
         assets = root / 'clients/browser/dist'
@@ -54,7 +60,7 @@ def run_checks(downloads, version, services, evidence):
             for case, title in CASES.items():
                 log = evidence / f'{label}-{case}.tap'
                 command(['node', '--import', 'tsx', '--test', '--test-reporter=tap',
-                         f'test/browser/{case}.test.ts'], log, dict(os.environ), 300, cwd=workbench)
+                         f'test/browser/{case}.test.ts'], log, environment, 300, cwd=workbench)
                 verify_tap(log, [f'{engine}: {title}' for engine in ENGINES])
             require_jar(jar, identity)
             require_jar(original, identity)

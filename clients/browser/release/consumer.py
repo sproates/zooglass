@@ -12,6 +12,10 @@ def check_consumer(app, package, version):
     subprocess.run(['npm', 'install', '--offline', '--ignore-scripts', '--no-audit',
                     '--no-fund', '--cache', app / '.cache', package.resolve()],
                    cwd=app, check=True)
+    check_exports(app, version)
+
+
+def check_exports(app, version, *, env=None):
     installed = app / 'node_modules/@zooglass/browser'
     metadata = json.loads((installed / 'package.json').read_text())
     if (metadata['name'] != '@zooglass/browser' or metadata['version'] != version
@@ -28,10 +32,10 @@ const version = (v: Viewer): bigint | undefined =>
 createViewer({access: 'protected', resources: [], endpoint: 'wss://example.org'});
 """)
     subprocess.run(['node', TSC, '--strict', '--target', 'es2023', '--module',
-                    'nodenext', '--noEmit', 'consumer.ts'], cwd=app, check=True)
+                    'nodenext', '--noEmit', 'consumer.ts'], cwd=app, check=True, env=env, timeout=90)
     subprocess.run(['node', '--input-type=module', '--eval', """
 import { createViewer, Decimal, toSafeInteger } from '@zooglass/browser';
 if (typeof createViewer !== 'function' || toSafeInteger(new Decimal('42')) !== 42) {
   throw new Error('Broken browser exports');
 }
-"""], cwd=app, check=True)
+"""], cwd=app, check=True, env=env, timeout=90)

@@ -643,6 +643,24 @@ release-JAR selection and its SHA-256 pin are preserved. Publisher credentials
 remain excluded from the child. No manual environment changes are needed between
 admission and public service verification.
 
+## Public browser verification
+
+The internal `public_browser.py` check requires the pinned public service
+report and its verified GitHub downloads. It installs the exact npm version
+in an empty project with a fresh cache and no operator login. Before running
+any exports, it compares the resolved URL, SHA-512 integrity and every
+installed file with the GitHub tarball. It then compiles a TypeScript consumer
+and exercises the JavaScript exports.
+
+The static ZIP runs against the downloaded service JAR in Chromium, Firefox
+and WebKit. Each engine must pass the Orders example and protected access
+checks. Retain the report digest separately. Reverification checks the service
+evidence, release identity, downloads and all six recorded results.
+
+CI rehearses installation against a temporary local registry using the
+signed test package. The existing release commands do not invoke this
+public check yet. Rehearsal cannot establish public availability.
+
 ## Documentation activation and closeout
 
 The original documentation ZIPs remain immutable, including their candidate/preview

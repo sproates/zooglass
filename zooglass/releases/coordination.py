@@ -94,6 +94,10 @@ class RehearsalCoordinator:
     {'version', 'packageSha256'} pair. Every release uses the same journal_root.
     """
 
+    stages = STAGES
+    pointer_stages = POINTER_STAGES
+    serialized_stages = POINTER_STAGES
+
     def __init__(self, journal_root, package_sha256, verify_package, backend, *, purpose):
         if purpose != PURPOSE or getattr(backend, 'purpose', None) != PURPOSE:
             raise ValueError('Only offline rehearsal backends are supported')
@@ -107,7 +111,9 @@ class RehearsalCoordinator:
         self.journal = self.root / (self.identity['version'] + '-' + self.identity['sourceCommit'])
 
     def _identity(self):
-        value = self.verify_package(self.pin)
+        return self._package_identity(self.verify_package(self.pin))
+
+    def _package_identity(self, value):
         version = value.get('version')
         _version(version)
         source = value.get('sourceCommit')
@@ -160,12 +166,12 @@ class RehearsalCoordinator:
         previous = _read(path)
         current = self._pointers()
         expected = dict(previous)
-        if stage in {'github-latest', 'closeout'}:
+        if stage != 'website-latest':
             expected['website'] = self.target
-        if stage == 'closeout':
+        if stage not in {'website-latest', 'github-latest'}:
             expected['github'] = self.target
         own = 'website' if stage == 'website-latest' else 'github'
-        if attempted and stage != 'closeout' and current.get(own) == self.target:
+        if attempted and stage in {'website-latest', 'github-latest'} and current.get(own) == self.target:
             expected[own] = self.target
         if current != expected:
             raise ValueError('Latest pointers changed; reconcile instead of moving them backwards')
@@ -173,8 +179,7 @@ class RehearsalCoordinator:
 
     def _verify_advanced(self, stage):
         current = self._pointers()
-        owned = ('website', 'github') if stage == 'closeout' else (
-            'website' if stage == 'website-latest' else 'github',)
+        owned = ('website',) if stage == 'website-latest' else ('website', 'github')
         if any(current[name] != self.target for name in owned):
             raise ValueError('Promotion observation does not match actual latest pointers')
 
@@ -184,30 +189,36 @@ class RehearsalCoordinator:
             intent['makeLatest'] = stage == 'github-latest'
         return intent
 
+    def _inspect(self, stage):
+        return self.backend.inspect(stage, self.identity)
+
+    def _execute(self, stage, intent):
+        self.backend.execute(stage, self.identity, intent)
+
     def _check_prerequisite(self, stage):
-        previous = _read(self.journal / 'previous-pointers.json') if stage in POINTER_STAGES else None
+        previous = _read(self.journal / 'previous-pointers.json') if stage in self.pointer_stages else None
         if _read(self.journal / (stage + '.intent.json')) != self._intent(stage, previous):
             raise ValueError('Prerequisite intent differs from this release operation')
         result = self._observation(stage, _read(self.journal / (stage + '.result.json')))
-        observed = self._observation(stage, self.backend.inspect(stage, self.identity))
+        observed = self._observation(stage, self._inspect(stage))
         if result.get('state') != 'matching' or result != observed:
             raise ValueError('Prerequisite result differs from current external observation')
 
     def _step(self, stage):
-        for prerequisite in STAGES[:STAGES.index(stage)]:
+        for prerequisite in self.stages[:self.stages.index(stage)]:
             self._check_prerequisite(prerequisite)
         intent_path = self.journal / (stage + '.intent.json')
         result_path = self.journal / (stage + '.result.json')
         attempted = intent_path.exists()
-        previous = self._promotion(stage, attempted) if stage in POINTER_STAGES else None
+        previous = self._promotion(stage, attempted) if stage in self.pointer_stages else None
         intent = self._intent(stage, previous)
         if attempted and _read(intent_path) != intent:
             raise ValueError('Intent differs from this release operation')
-        observed = self._observation(stage, self.backend.inspect(stage, self.identity))
+        observed = self._observation(stage, self._inspect(stage))
         if result_path.exists():
             if not attempted or _read(result_path) != observed or observed['state'] != 'matching':
                 raise ValueError('Recorded result differs from current external observation')
-            if stage in POINTER_STAGES:
+            if stage in self.pointer_stages:
                 self._verify_advanced(stage)
             return observed
         if observed['state'] == 'conflict':
@@ -217,18 +228,18 @@ class RehearsalCoordinator:
         if observed['state'] == 'absent':
             if attempted:
                 raise ValueError('Ambiguous prior attempt; inspect and reconcile, never blindly retry')
-            self.backend.execute(stage, self.identity, intent)
-            observed = self._observation(stage, self.backend.inspect(stage, self.identity))
+            self._execute(stage, intent)
+            observed = self._observation(stage, self._inspect(stage))
             if observed['state'] != 'matching':
                 raise ValueError('Operation outcome remains ambiguous; inspect before recovery')
-        if stage in POINTER_STAGES:
+        if stage in self.pointer_stages:
             self._promotion(stage, True)
             self._verify_advanced(stage)
         _write(result_path, observed)
         return observed
 
     def advance(self, stage):
-        if stage not in STAGES:
+        if stage not in self.stages:
             raise ValueError('Unknown coordinated release stage')
         if self._identity() != self.identity:
             raise ValueError('Signed package identity changed')
@@ -242,7 +253,7 @@ class RehearsalCoordinator:
                 if set(p.name for p in self.journal.iterdir()) != {'.lock'}:
                     raise ValueError('Cannot initialise nonempty coordination journal')
                 _write(path, self.identity)
-            if stage in POINTER_STAGES:
+            if stage in self.serialized_stages:
                 with _lock(self.root / '.promotion.lock'):
                     return self._step(stage)
             return self._step(stage)

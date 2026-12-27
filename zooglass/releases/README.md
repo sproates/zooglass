@@ -259,6 +259,31 @@ below use actual operational/manuals evidence and the existing embedded
 gates or authorises a release. CI prepares this fixture from its existing build
 pair; tests never generate keys, build Java or download artifacts.
 
+### Rehearse browser publication and recovery
+
+Use the signed rehearsal prepared with `--browser`. Run the following from
+the repository root with the Workbench dependencies already installed.
+
+```sh
+ZOOGLASS_PACKAGE_REHEARSAL=zooglass/target/combined-signing-rehearsal \
+  python3 zooglass/releases/test_browser_recovery.py
+```
+
+The [browser rehearsal](browser_recovery.py) uses an in-memory registry
+and simulated external services. The journal records the publisher, registry,
+package, prior tags, both archive hashes and the tarball's SHA-512 integrity.
+The GitHub draft must contain both downloads. After Central verification the
+fixture publishes under `candidate`, checks the downloaded bytes, then
+publishes the GitHub release. The signed test installs the observed tarball
+in an empty project before numbered documentation verification. Website,
+GitHub and npm Latest advance separately, in that order.
+
+Each interrupted operation resumes by inspecting its recorded intent and
+the external state. A missing outcome after an attempt requires investigation.
+A conflicting owner, archive or distribution tag stops the rehearsal. The
+tests never contact a registry or authorise a release. In a real registry
+the candidate tag would already expose the package publicly.
+
 ## Selected operational checks
 
 The operational runner checks the extracted release executable with protected TLS

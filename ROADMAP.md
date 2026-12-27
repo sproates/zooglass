@@ -1,6 +1,6 @@
 # ZooGlass roadmap
 
-Last reviewed: 27 December 2026.
+Last reviewed: 28 December 2026.
 
 We are building configurable ways to maintain useful live views when events
 arrive late, go missing, conflict or are corrected, and when services or clients
@@ -88,6 +88,8 @@ delivery date:
 
 - **Server-Sent Events (SSE).** Add SSE delivery for live views, with explicit snapshot, reconnect, slow-client and access behaviour consistent with the client-recovery contract.
 
+- **Interactive fleet configuration.** The [operator design](docs/plans/fleet-operator.md) proposes changing a car’s reporting interval and comparing two freshness limits on the same live positions.
+- **Downstream event delivery.** Next, investigate what consumers need to resume a stream of reconciled changes after an interruption.
 - **New demo scenarios.** Build on vehicles, orders and sports with scenarios that show a different problem ZooGlass solves and what the application developer gains.
 - **Reusable front-end components.** Investigate which parts of the demos would be useful in applications that provide their own UI.
 - **Real data sources.** Investigate which independently operated sources to support first and whether their integration code would make a useful adapter.

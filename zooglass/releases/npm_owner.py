@@ -1,18 +1,27 @@
 """Read-only check of the operator's existing npm login, separate from offline admission."""
 import argparse
 import json
+import os
 import re
 import subprocess
 import tempfile
+
+
+REGISTRY = 'https://registry.npmjs.org/'
+
+
+def cli_environment():
+    # Use the operator's normal home login for both identity checks and writes.
+    return {key: os.environ[key] for key in ('HOME', 'PATH', 'LANG') if key in os.environ}
 
 
 def query(directory, *arguments):
     # Avoid project npm configuration. Never echo raw profile or registry errors.
     try:
         result = subprocess.run(
-            ['npm', *arguments, '--registry=https://registry.npmjs.org/', '--loglevel=silent',
+            ['npm', *arguments, f'--registry={REGISTRY}', '--loglevel=silent',
              '--fetch-retries=0', '--prefer-online', '--offline=false'],
-            cwd=directory, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=30)
+            cwd=directory, env=cli_environment(), capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=30)
     except (OSError, subprocess.TimeoutExpired):
         raise ValueError('Unable to contact npm with the installed CLI') from None
     if result.returncode:

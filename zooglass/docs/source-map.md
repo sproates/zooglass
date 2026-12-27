@@ -1029,6 +1029,22 @@ flowchart LR
   test -->|reopen / inspect / retry after death| api
 ```
 
+## Browser registry adapter
+
+The internal npm steps share the latest promotion lock. No release command
+invokes them yet. The coordinated caller must supply approved evidence.
+
+```mermaid
+flowchart LR
+  step["releases/npm_publication.py"] -->|verify signed transfer| candidate["browser_candidate.py"]
+  step -->|serialise writers| lock["documentation_closeout.promotion_lock"]
+  step -->|persist intent and result| journal["github_publication.write_new"]
+  step -->|check account and role| owner["npm_owner.py"]
+  step --> registry["npm_registry.py"]
+  registry -->|publish or tag| cli["npm CLI"]
+  registry -->|anonymous readback| npm["registry.npmjs.org"]
+```
+
 ## Embedded publication procedure
 
 These Python tools are maintainer commands, not production runtime modules. Paths

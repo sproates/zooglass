@@ -259,6 +259,31 @@ below use actual operational/manuals evidence and the existing embedded
 gates or authorises a release. CI prepares this fixture from its existing build
 pair; tests never generate keys, build Java or download artifacts.
 
+### Rehearse browser publication and recovery
+
+Use the signed rehearsal prepared with `--browser`. Run the following from
+the repository root with the Workbench dependencies already installed.
+
+```sh
+ZOOGLASS_PACKAGE_REHEARSAL=zooglass/target/combined-signing-rehearsal \
+  python3 zooglass/releases/test_browser_recovery.py
+```
+
+The [browser rehearsal](browser_recovery.py) uses an in-memory registry
+and simulated external services. The journal records the publisher, registry,
+package, prior tags, both archive hashes and the tarball's SHA-512 integrity.
+The GitHub draft must contain both downloads. After Central verification the
+fixture publishes under `candidate`, checks the downloaded bytes, then
+publishes the GitHub release. The signed test installs the observed tarball
+in an empty project before numbered documentation verification. Website,
+GitHub and npm Latest advance separately, in that order.
+
+Each interrupted operation resumes by inspecting its recorded intent and
+the external state. A missing outcome after an attempt requires investigation.
+A conflicting owner, archive or distribution tag stops the rehearsal. The
+tests never contact a registry or authorise a release. In a real registry
+the candidate tag would already expose the package publicly.
+
 ## Selected operational checks
 
 The operational runner checks the extracted release executable with protected TLS
@@ -891,6 +916,21 @@ flowchart TD
   downloads --> verify["browser_qualification.py"]
 ```
 
-Format 2 remains offline. Use the [browser edition instructions](../../docs/publishing/README.md#add-a-browser-edition)
-to prepare a numbered documentation preview. Publication remains pending. The current Central and GitHub asset tools reject browser releases.
-Leave the 0.1.4 evidence unchanged.
+### Prepare browser release assets offline
+
+Use the [browser edition instructions](../../docs/publishing/README.md#add-a-browser-edition)
+to prepare a numbered documentation preview. Once the complete format 2
+request passes admission, use `coordinated_publication.py prepare-assets`
+with that same request and retained hash. This step runs offline before
+any staging or publication.
+
+The format 2 index adds a `browser` section naming the npm package, ZIP,
+tarball, versioned browser manifest and detached manifest signature. Look
+up each filename in `assets` for its exact URL, byte count and SHA-256.
+Verify the manifest signature with the coordinated release signing key,
+then compare each download with the signed `files` entries. The service
+checksum file still covers only the service distribution.
+
+Preparation rechecks the key, service JAR, signed package and browser inputs
+on resume. Keep the original directories intact. The live Central and GitHub
+publishers still reject browser releases. The 0.1.4 asset format is unchanged.

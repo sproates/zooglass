@@ -196,6 +196,10 @@ flowchart TD
   package -->|sign outer manifest and service checksums| signatures["releases/package_signatures.py"]
   signatures -->|reuse primary-key policy and bounded GPG| embedded
   rehearsal["releases/coordination.py"] -->|injected verifier rechecks immutable identity| package
+  recovery["releases/browser_recovery.py"] -->|journal and ordered promotion| rehearsal
+  recovery -->|signed browser transfer| browser["releases/browser_candidate.py"]
+  scenarios["releases/test_browser_recovery.py"] -->|registry readback and interrupted writes| recovery
+  scenarios -->|offline install from observed bytes| consumer["clients/browser/release/consumer.py"]
   tests["releases/test_coordination.py"] -->|synthetic external observations and crash controls| rehearsal
 ```
 
@@ -1087,6 +1091,10 @@ flowchart TD
   cli["releases/coordinated_publication.py"] -->|reuse admission and journal| staging
   cli -->|freeze or reverify exact asset index| assets["releases/release_assets.py"]
   assets -->|recheck original signed bytes| package
+  admission -->|signed inputs and qualification| browserGate["releases/browser_admission.py"]
+  assets -->|offline format 2| browserAssets["releases/browser_assets.py"]
+  browserAssets -->|same signed transfer and downloads| browserCandidate["releases/browser_candidate.py"]
+  browserGate --> browserCandidate
   cli -->|draft assets and publication without latest| github["releases/github_publication.py"]
   editorial["releases/edit_release_page.py"] -->|locked original asset checks before and after body edit| github
   editorial -->|explicit pinned old/new bodies and release identity| body["releases/release_page.py"]

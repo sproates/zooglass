@@ -430,6 +430,25 @@ flowchart TD
 [Behaviour and limits](continuous-driving.md). The browser source map describes
 its passive subscriber and map, separately from the scripted bridge.
 
+## Fleet operator reporting
+
+The [operator design](../../docs/plans/fleet-operator.md) has a separate
+tick driver. Only tests currently run it. The automatic fleet keeps its own
+fault schedule. Operator commands take effect at a tick boundary and each
+publication waits for a checked receipt. The service owns both freshness
+decisions, including expiry while the driver is idle.
+
+```mermaid
+flowchart TD
+  test["test/fleet-freshness.test.ts"] -->|starts prepared service with| config["vehicle/operator/configuration.ts"]
+  config -->|two receipt-age views| service["ZooGlass"]
+  test -->|drives explicit ticks| driver["vehicle/operator/reporting.ts"]
+  driver -->|samples each reporting car| paths["vehicle/continuous/journeys.ts"]
+  driver -->|injected publisher| receipts["execution/publication-receipt.ts"]
+  receipts -->|one source socket per car| service
+  test -->|compares HTTP snapshots| service
+```
+
 ## Order service and browser composition
 
 The [order source guide](order-sources.md) explains the schedule and verification.

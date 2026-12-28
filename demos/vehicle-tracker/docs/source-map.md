@@ -55,6 +55,28 @@ receives actual browser observations and successful source-send notices from the
 bootstrap; it does not drive the vehicle views or infer service processing from
 a send. Its state lives for one page lifetime, so reset starts a new trace.
 
+## Operator map
+
+The [operator mode](../../../workbench/docs/fleet-operator.md) reuses the
+continuous startup checks and map tiles. Workbench serves the operator app
+at the bootstrap module's usual URL. The automatic map remains independent.
+
+```mermaid
+flowchart TD
+  html["pages/operator/index.html"] -->|checks capabilities| startup["pages/continuous/startup.js"]
+  html -->|styles reporting panel| style["pages/operator/styles.css"]
+  startup -->|loads| boot["src/driving/bootstrap.ts"]
+  boot -->|imports operator entry| app["src/operator/app.ts"]
+  app -->|owns selection and redraw| panel["src/operator/panel.ts"]
+  app -->|draws one limit| map["src/operator/map.ts"]
+  map -->|background and retry| tiles["src/fleet/map-tiles.ts"]
+  app -->|opens controls and views| connection["src/operator/connection.ts"]
+  connection -->|subscribes to twelve resources| client["clients/browser/zooglass-browser.ts"]
+  panel -->|compares selected reports| reading["src/operator/reading.ts"]
+  map -->|reads current or saved position| reading
+  reading -->|converts exact numbers for display| client
+```
+
 ## Fleet presentation
 
 The `--fleet` variant uses the same transport and recovery modules. Its additional

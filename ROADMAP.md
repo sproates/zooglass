@@ -15,6 +15,8 @@ interactive experiences.
 
 - [Fleet](demos/vehicle-tracker/README.md): delayed, duplicated and missing position
   reports, source silence and current snapshots for returning viewers.
+  The [local operator map](workbench/docs/fleet-operator.md) adds adjustable
+  feeds and side-by-side freshness limits, pending merge.
 - [Orders](demos/order-tracker/README.md): five sources, explicit identifier mapping,
   required contributions, courier priority, progress and receipt-age freshness.
 - [Sports](demos/live-sports/README.md): corrected and first-reported facts, derived
@@ -88,7 +90,6 @@ delivery date:
 
 - **Server-Sent Events (SSE).** Add SSE delivery for live views, with explicit snapshot, reconnect, slow-client and access behaviour consistent with the client-recovery contract.
 
-- **Interactive fleet configuration.** The [operator design](docs/plans/fleet-operator.md) proposes changing a car’s reporting interval and comparing two freshness limits on the same live positions.
 - **Downstream event delivery.** Next, investigate what consumers need to resume a stream of reconciled changes after an interruption.
 - **New demo scenarios.** Build on vehicles, orders and sports with scenarios that show a different problem ZooGlass solves and what the application developer gains.
 - **Reusable front-end components.** Investigate which parts of the demos would be useful in applications that provide their own UI.

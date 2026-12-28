@@ -1,3 +1,8 @@
+import { drivingApplication } from "../continuous/application.js";
+import {
+  interactiveMapConfiguration,
+  type FleetMapConfiguration,
+} from "../fleet-assets.js";
 import { setTimeout as wait } from "node:timers/promises";
 import {
   connectClient,
@@ -14,17 +19,21 @@ import { operatorConfiguration } from "./configuration.js";
 import { fleetReporting } from "./reporting.js";
 import { operatorHost } from "./host.js";
 
-export async function startOperatorSession(parent: AbortSignal) {
+export async function startOperatorSession(
+  parent: AbortSignal,
+  map?: FleetMapConfiguration,
+) {
   const service = await startZooGlassSession({
     configuration: operatorConfiguration(),
     signal: parent,
   });
-  return runFleet(service);
+  return runFleet(service, map);
 }
 
 /** Takes ownership of the service, including on partial startup. */
 export async function runFleet(
   service: Pick<ZooGlassSession, "baseUrl" | "signal" | "close">,
+  map?: FleetMapConfiguration,
 ) {
   const lifetime = new AbortController();
   const signal = AbortSignal.any([service.signal, lifetime.signal]);
@@ -64,8 +73,10 @@ export async function runFleet(
       }
       await publishAndCheckReceipt(socket, event, signal);
     });
+    const application =
+      map && (await drivingApplication(cars, map, "operator"));
     await fleet.step();
-    host = await operatorHost(fleet, service.baseUrl, signal);
+    host = await operatorHost(fleet, service.baseUrl, signal, application);
     signal.throwIfAborted();
     const active = host;
     async function drive() {
@@ -93,9 +104,12 @@ export async function runOperatorDemo() {
   process.on("SIGINT", stop);
   process.on("SIGTERM", stop);
   try {
-    const session = await startOperatorSession(controller.signal);
+    const session = await startOperatorSession(
+      controller.signal,
+      interactiveMapConfiguration(),
+    );
     console.log(
-      "Fleet operator protocol at " +
+      "Open the Fleet operator map at " +
         session.origin +
         " (loopback only). Ctrl+C stops the session.",
     );

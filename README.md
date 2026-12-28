@@ -91,6 +91,7 @@ The preparation step builds the service; subsequent demo runs use that prepared 
 | [Orders](demos/order-tracker/README.md)  | `order-tracker`                | Independent sources, entity mapping, required inputs and freshness.      |
 | [Sports](demos/live-sports/README.md)    | `live-sports`                  | Corrected and withdrawn goals, with different views of the same facts.   |
 
+For Fleet, try [`--operator`](workbench/docs/fleet-operator.md) to slow or silence a car and compare two freshness limits on the same map.
 Use `--interactive` instead of `--continuous` for Step, Play, Pause and Reset.
 See the [setup walkthrough](workbench/docs/continuous-driving.md) for map-provider
 requirements and LAN access.

@@ -433,7 +433,7 @@ its passive subscriber and map, separately from the scripted bridge.
 ## Fleet operator reporting
 
 The [operator design](../../docs/plans/fleet-operator.md) has a separate
-tick driver. The [local session](fleet-operator.md) runs it without map controls. The automatic fleet keeps its own
+tick driver. The [local session](fleet-operator.md) serves a [map and controls](../../demos/vehicle-tracker/docs/source-map.md#operator-map). The automatic fleet keeps its own
 fault schedule. Operator commands take effect at a tick boundary and each
 publication waits for a checked receipt. The service owns both freshness
 decisions, including expiry while the driver is idle.
@@ -442,10 +442,13 @@ decisions, including expiry while the driver is idle.
 flowchart TD
   cli["vehicle/demo.ts"] -->|--operator| session["vehicle/operator/session.ts"]
   session -->|starts prepared service with| config["vehicle/operator/configuration.ts"]
-  session --> host["vehicle/operator/host.ts"]
+  session -->|starts local listener| host["vehicle/operator/host.ts"]
+  session -->|selects operator assets| app["vehicle/continuous/application.ts"]
+  app -->|serves browser client| viewer["demos/viewer-assets.ts"]
+  app -->|loads Leaflet and tile settings| assets["vehicle/fleet-assets.ts"]
   host -->|loopback only| control["vehicle/operator/controls.ts"]
   host -->|live views| proxy["browser/browser-data-route.ts"]
-  proxy --> service
+  proxy -->|forwards subscriptions for this run| service
   control -->|reserves a change| driver
   session -->|drives ticks| driver
   test["test/fleet-freshness.test.ts"] --> config

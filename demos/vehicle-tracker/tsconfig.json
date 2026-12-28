@@ -10,6 +10,9 @@
     "outDir": "dist",
     "skipLibCheck": true,
     "paths": {
+      "/clients/browser/dist/browser/zooglass-browser.js": [
+        "../../clients/browser/dist/browser/zooglass-browser.d.ts"
+      ],
       "/vendor/leaflet/leaflet-src.esm.js": [
         "../../workbench/node_modules/@types/leaflet"
       ]

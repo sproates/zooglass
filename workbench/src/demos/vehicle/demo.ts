@@ -38,6 +38,9 @@ export async function runVehicleDemo(arguments_: string[]) {
   ) {
     console.log("Fleet demos:");
     console.log(
+      "  npm run demo -- vehicle-tracker --operator (local protocol only)",
+    );
+    console.log(
       "  npm run demo -- vehicle-tracker --continuous [--bind=<private IPv4>]",
     );
     console.log(
@@ -57,9 +60,17 @@ export async function runVehicleDemo(arguments_: string[]) {
     );
     console.log(terminalHelp);
     console.log(
-      "Direct phone mode: add --bind=<private IPv4> to either fleet demo.",
+      "Direct phone mode: add --bind=<private IPv4> to continuous or interactive mode.",
     );
     return;
+  }
+
+  if (args.includes("--operator")) {
+    if (args[0] !== "vehicle-tracker" || args.length !== 2) {
+      throw new Error("Usage: npm run demo -- vehicle-tracker --operator");
+    }
+    const { runOperatorDemo } = await import("./operator/session.js");
+    return runOperatorDemo();
   }
 
   if (args[0] === "vehicle-tracker" && args.includes("--continuous")) {

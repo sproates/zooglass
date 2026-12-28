@@ -14,6 +14,10 @@ leave. [Setup, behaviour and limits](../../workbench/docs/continuous-driving.md)
 
 [Watch or download the continuous demo recording (MP4)](docs/continuous-driving.mp4).
 
+The separate [local operator protocol](../../workbench/docs/fleet-operator.md)
+lets developers change individual feeds and compare two freshness limits.
+Map controls for this mode are still planned.
+
 The remaining sections describe the separate interactive verification fixtures.
 
 A real browser receives two ZooGlass views for one vehicle: its latest position

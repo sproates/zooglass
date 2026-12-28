@@ -118,13 +118,15 @@ definitions.local.path = /tmp/fixture/definitions.json
         # delivering SIGTERM. An ambiguous Docker failure still goes through ownership lookup.
         previous = signal.pthread_sigmask(signal.SIG_BLOCK, {signal.SIGTERM})
         try:
+            # Cold container creation can exceed the general 20s command limit.
+            # Leave 35s of the parent 75s handshake for configuration and readiness.
             self.create_attempted = True
             command(['docker', 'create', '--pull=never', '--name', self.name, '--label', LABEL,
                      '--label', 'zooglass.fixture=' + self.owner,
                      '-p', '127.0.0.1::5671', '-p', '127.0.0.1::15671',
                      '-e', 'RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS=+S 2:2',
                      '-e', 'RABBITMQ_CONFIG_FILE=/tmp/fixture/rabbitmq.conf',
-                     '-e', 'RABBITMQ_ENABLED_PLUGINS_FILE=/tmp/fixture/enabled_plugins', IMAGE])
+                     '-e', 'RABBITMQ_ENABLED_PLUGINS_FILE=/tmp/fixture/enabled_plugins', IMAGE], timeout=40)
         finally:
             signal.pthread_sigmask(signal.SIG_SETMASK, previous)
         command(['docker', 'cp', str(broker_files), self.name + ':/tmp/fixture'])

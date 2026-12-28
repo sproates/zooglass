@@ -118,10 +118,13 @@ test("concurrent holds keep the sampled identity and release before the ordinary
 });
 
 test("a request during delivery waits until the next whole tick", async () => {
-  const gate = Promise.withResolvers<void>();
+  let acknowledge!: () => void;
+  const receipt = new Promise<void>((resolve) => {
+    acknowledge = resolve;
+  });
   const fleet = fleetReporting(cars, async (event) => {
     if (event.entityId === carId && event.publicationSequence === 2) {
-      await gate.promise;
+      await receipt;
     }
   });
   await fleet.step();
@@ -129,7 +132,7 @@ test("a request during delivery waits until the next whole tick", async () => {
   await assert.rejects(fleet.step(), /already running/);
   assert.equal(fleet.request({ ...hold, carId: "car-6" }), "accepted");
   assert.equal(fleet.state().effectiveTick, 2);
-  gate.resolve();
+  acknowledge();
   await delivery;
   assert.equal(fleet.state().feeds[5].heldReport, undefined);
   await fleet.step();

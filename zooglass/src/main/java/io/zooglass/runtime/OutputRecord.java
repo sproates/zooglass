@@ -4,6 +4,9 @@ import static io.zooglass.runtime.StateRowJson.JSON;
 
 import io.zooglass.api.ViewSnapshot;
 import java.io.ByteArrayOutputStream;
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
 /** Store the full public envelope once. Never reconstruct history from the current view. */
@@ -13,6 +16,20 @@ record OutputRecord(int format, UUID feedId, String consumer, long offset, ViewS
     static final class Refused extends RuntimeException {
         Refused(String reason) {
             super(reason);
+        }
+    }
+
+    static OutputRecord decode(byte[] encoded) {
+        // Match ingress and stored view rows. Jackson's byte parser counts UTF-8 bytes
+        // toward its field-name limit, rejecting some names accepted by its text parser.
+        return JSON.readValue(text(encoded), OutputRecord.class);
+    }
+
+    static String text(byte[] encoded) {
+        try {
+            return StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(encoded)).toString();
+        } catch (CharacterCodingException failure) {
+            throw new IllegalArgumentException("Invalid UTF-8 in output record", failure);
         }
     }
 

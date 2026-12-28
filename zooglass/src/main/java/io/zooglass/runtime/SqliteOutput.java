@@ -94,7 +94,7 @@ final class SqliteOutput {
                 if (!MessageDigest.isEqual(digest(encoded), rows.getBytes(4))) {
                     throw new SQLException("Damaged output record");
                 }
-                var record = JSON.readValue(encoded, OutputRecord.class);
+                var record = OutputRecord.decode(encoded);
                 var snapshot = record.snapshot();
                 if (record.format() != OutputRecord.FORMAT || record.offset() != count
                         || !profile.feedId().equals(record.feedId()) || !profile.consumer().equals(record.consumer())

@@ -36,9 +36,26 @@ class SqliteOutputTests {
         try (var db = SqliteConnection.openExisting(file.toString());
                 var query = db.createStatement();
                 var rows = query.executeQuery("SELECT envelope FROM output_records ORDER BY position")) {
-            while (rows.next()) result.add(JSON.readValue(rows.getBytes(1), OutputRecord.class));
+            while (rows.next()) result.add(OutputRecord.decode(rows.getBytes(1)));
         }
         return result;
+    }
+
+    @Test
+    void recoveryUsesTheSamePropertyNameLimitAsPublicationParsing() {
+        var file = directory.resolve("orders");
+        var config = configuration(false);
+        String key = "界".repeat(20_000);
+        var input = IdentityFixtures.parse("order", "v1", "A", 1, "updated", "{\"" + key + "\":42}");
+        OutputProfile profile;
+        try (var owner = OutputProfile.create(file, config, "worker", 1, 131072, 131072)) {
+            profile = owner.outputProfile;
+            assertThat(owner.apply(input).status()).isEqualTo("committed");
+        }
+        try (var owner = profile.reopen(file, config)) {
+            var snapshot = owner.projectedSnapshot("dispatch", "A").orElseThrow();
+            assertThat(snapshot.data().get("order").get(key).intValue()).isEqualTo(42);
+        }
     }
 
     @ParameterizedTest

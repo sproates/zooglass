@@ -110,6 +110,7 @@ export function operatorControls(fleet: ReturnType<typeof fleetReporting>) {
   }
 
   return {
+    runId,
     upgrade,
     changed,
     close() {

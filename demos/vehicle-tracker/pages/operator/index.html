@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fleet operator · ZooGlass</title>
+    <link rel="stylesheet" href="/vendor/leaflet/leaflet.css" />
+    <link rel="stylesheet" href="/driving.css" />
+    <link rel="stylesheet" href="/operator.css" />
+    <script defer src="/driving/startup.js"></script>
+  </head>
+  <body>
+    <header>
+      <h1><span>ZooGlass</span> Fleet operator</h1>
+      <div id="connection" role="status">Connecting…</div>
+      <button hidden id="retry-views">Retry views</button>
+    </header>
+    <p id="startup" role="status">
+      Fleet viewer requires Chrome/Edge 120+, Firefox 121+, Safari/iOS 17+ and
+      JavaScript. Upgrade your browser or use a supported browser. If supported,
+      check the demo server and reload.
+    </p>
+    <div id="workspace" hidden>
+      <main>
+        <div class="bar">
+          <strong>Gibraltar</strong>
+          <div class="choices" role="group" aria-label="Map freshness limit">
+            <span>Map limit</span
+            ><button data-limit="3" aria-pressed="true">3 s</button
+            ><button data-limit="10" aria-pressed="false">10 s</button>
+          </div>
+        </div>
+        <div class="canvas">
+          <div id="map" aria-label="Live vehicle positions in Gibraltar"></div>
+          <div class="map-tools">
+            <button id="fit">Show all cars</button
+            ><button id="retry-map" disabled>Retry map</button>
+          </div>
+          <div id="legend">
+            <span>Fresh</span><span>Stale</span
+            ><span id="map-attribution"></span>
+          </div>
+        </div>
+        <p id="map-background-status" role="status"></p>
+      </main>
+      <aside aria-label="Reporting controls">
+        <div class="rail">
+          <h2>Simulated fleet</h2>
+          <button id="toggle" aria-expanded="true" aria-controls="panel">
+            Hide details
+          </button>
+        </div>
+        <div id="cars" role="group" aria-label="Select a car"></div>
+        <p id="declined" role="alert"></p>
+        <p id="feedback" role="status"></p>
+        <section id="panel">
+          <h2 id="name">Car 1</h2>
+          <div class="readings">
+            <div>
+              <span>3-second limit</span><strong id="short">Waiting</strong
+              ><small id="short-id"></small>
+            </div>
+            <div>
+              <span>10-second limit</span><strong id="long">Waiting</strong
+              ><small id="long-id"></small>
+            </div>
+          </div>
+          <p id="explain"></p>
+          <h3>Reporting interval</h3>
+          <div
+            id="intervals"
+            class="choices"
+            role="group"
+            aria-label="Reporting interval"
+          >
+            <button data-interval="1">Every tick</button
+            ><button data-interval="6">Every 6 ticks</button
+            ><button data-interval="silent">Silent</button>
+          </div>
+          <p class="hint">
+            A tick takes about a second. Silent cars keep driving without
+            sending positions.
+          </p>
+          <button id="delay">Delay next report</button>
+          <p id="delay-note"></p>
+          <p id="last-release"></p>
+          <button id="restore">Restore reporting for all cars</button>
+          <p id="restore-note"></p>
+          <details>
+            <summary>What am I seeing?</summary>
+            <p>
+              Each position goes to two ZooGlass views. A view marks a report
+              stale when its receipt is too old, but keeps the last known
+              position. Try every six ticks to see the difference. The map limit
+              only changes your display. Feed changes affect all open tabs.
+            </p>
+          </details>
+        </section>
+      </aside>
+    </div>
+  </body>
+</html>

@@ -1,3 +1,4 @@
+import type { BrowserApplication } from "../../../browser/browser-host.js";
 import { startBrowserHttpServer } from "../../../browser/browser-http-server.js";
 import { createBrowserDataRoute } from "../../../browser/browser-data-route.js";
 import { closeAll } from "../../../execution/sockets.js";
@@ -8,22 +9,10 @@ export async function operatorHost(
   fleet: ReturnType<typeof fleetReporting>,
   baseUrl: string,
   signal: AbortSignal,
+  application?: BrowserApplication,
 ) {
   const host = await startBrowserHttpServer(
-    {
-      clientId: "fleet-operator",
-      assets: new Map([
-        [
-          "/",
-          [
-            "text/plain; charset=utf-8",
-            Buffer.from(
-              "Fleet operator session. Live views at /views/live and controls at /operator. Map controls are not yet available.",
-            ),
-          ],
-        ],
-      ]),
-    },
+    application ?? { clientId: "fleet-operator", assets: new Map() },
     "127.0.0.1",
   );
   const data = createBrowserDataRoute(baseUrl, signal);
@@ -31,7 +20,7 @@ export async function operatorHost(
   // Count pending data upgrades too, before opening an upstream socket.
   const routes = new Map([
     ["/operator", { active: 0, upgrade: controls.upgrade }],
-    ["/views/live", { active: 0, upgrade: data.upgrade }],
+    ["/views/live/" + controls.runId, { active: 0, upgrade: data.upgrade }],
   ]);
   host.server.on("upgrade", (request, socket, head) => {
     const route = routes.get(request.url ?? "");

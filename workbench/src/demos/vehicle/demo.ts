@@ -38,7 +38,7 @@ export async function runVehicleDemo(arguments_: string[]) {
   ) {
     console.log("Fleet demos:");
     console.log(
-      "  npm run demo -- vehicle-tracker --operator (local protocol only)",
+      "  npm run demo -- vehicle-tracker --operator (local map with reporting controls)",
     );
     console.log(
       "  npm run demo -- vehicle-tracker --continuous [--bind=<private IPv4>]",

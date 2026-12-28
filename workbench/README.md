@@ -53,11 +53,12 @@ late, lost and duplicate reports, source reconnects and reporting silence. There
 are no playback controls or pairing steps. [Run the continuous demo](docs/continuous-driving.md).
 The interactive fixtures below remain verification tools.
 
-Both fleet demos use the same entry point:
+Fleet modes share one entry point. The [operator walkthrough](docs/fleet-operator.md) explains the two freshness limits.
 
 | Mode                          | On this computer                                | On the private network      |
 | ----------------------------- | ----------------------------------------------- | --------------------------- |
 | Continuous six-car map        | `npm run demo -- vehicle-tracker --continuous`  | Add `--bind=<private IPv4>` |
+| Operator six-car map          | `npm run demo -- vehicle-tracker --operator`    | Local only                  |
 | Interactive three-car fixture | `npm run demo -- vehicle-tracker --interactive` | Add `--bind=<private IPv4>` |
 
 The continuous mode prints an ordinary viewer URL. Interactive mode opens a

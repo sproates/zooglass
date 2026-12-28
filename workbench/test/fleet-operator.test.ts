@@ -268,7 +268,11 @@ test(
     });
     const controls = await tab(t, session.origin);
     const initial = await controls.next();
-    const data = await tab(t, session.origin, "/views/live");
+    await assert.rejects(
+      once(open(session.origin, "/views/live/other-run"), "open"),
+      /403/,
+    );
+    const data = await tab(t, session.origin, "/views/live/" + initial.runId);
     const carId = "car-1";
     data.socket.send(
       JSON.stringify({

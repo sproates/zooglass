@@ -12,6 +12,13 @@ export async function addViewerAssets(
       await readFile(new URL("dist" + path, root)),
     ]);
   }
+  await addBrowserClient(assets, root);
+}
+
+export async function addBrowserClient(
+  assets: Map<string, readonly [string, Buffer]>,
+  root: URL,
+) {
   const distribution = new URL("../../clients/browser/dist/", root);
   for (const file of [
     "browser/zooglass-browser.js",

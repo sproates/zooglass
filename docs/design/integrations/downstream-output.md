@@ -134,8 +134,9 @@ owns the transaction and installs the image after commit.
 3. A storage or ambiguous commit failure stops the owner. Reopen, validate
    the queue and state together, and resolve the original publication identity
    within its retention window. A committed retry cannot append twice.
-   No listener, second SQLite owner, destination call or wait for space under
-   the coordinator lock.
+   Leave the existing live subscription queues intact. Do not use a listener
+   or second SQLite owner to record output. Never call the destination or
+   wait for queue space under the coordinator lock.
 
 Use a distinct schema marker rejected by older binaries and ordinary opens.
 Create the feed ID and pinned configuration atomically. Separate create from
@@ -184,6 +185,12 @@ bytes, configured limits and refusal counts. Alert on sustained backlog.
   Drain and retry the identical input. A record too large even for an empty
   queue is a distinct rejection requiring operator resolution. Treat both
   as admission results so reads and acknowledgements still work.
+- A small waiting snapshot can conceal a large order contribution. When
+  inventory arrives, the first ready snapshot might exceed the individual
+  limit. The previous waiting state remains committed. Draining cannot help.
+  Correct or supersede the contributing data under the source contract, then
+  retry the unresolved input with its original identity and content. If that
+  is impossible, reconcile and bootstrap a new feed with larger limits.
 - A retained duplicate and an input producing no record can still complete.
   The producer must pause the affected source stream at unresolved input
   to protect its retry window. Do not advance its upstream checkpoint.
@@ -210,7 +217,9 @@ bytes, configured limits and refusal counts. Alert on sustained backlog.
    head or the exact successor and one committed destination effect per key.
    Test wrong identities, repeated acknowledgements and attempts to skip.
 4. Fill each limit exactly and exceed it. Demonstrate unchanged source and
-   view state on rejection, drain without deadlock and retry. Compare latency,
+   view state on rejection, drain without deadlock and retry. Check a small
+   waiting snapshot becoming oversized at readiness, including rejection on
+   an empty queue and recovery after a valid source correction. Compare latency,
    growth and recovery cost with output disabled. Verify unchanged ordinary
    SQLite, memory, live delivery and embedded lifecycle behaviour.
 

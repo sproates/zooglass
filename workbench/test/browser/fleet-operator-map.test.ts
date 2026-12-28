@@ -112,14 +112,19 @@ test(
     await page.getByText(/Simulator holding report/).waitFor();
     assert.ok(await page.locator("#restore").isDisabled());
     await page.getByText(/Simulator sent report/).waitFor();
-    const [held, after] = (await page.locator("#delay-note").innerText())
+    const [held, after] = (await page.locator("#last-release").innerText())
       .match(/\d+/g)!
       .map(Number);
     assert.equal(after, held + 4);
     await page.waitForFunction(
       ({ car, after }) =>
         Number(document.querySelector(car)?.getAttribute("data-sequence")) >
-        after,
+          after &&
+        ["#short-id", "#long-id"].every(
+          (id) =>
+            Number(document.querySelector(id)?.textContent?.split(" ")[1]) >
+            after,
+        ),
       { car, after },
     );
     assert.ok(observed.some((n) => n > after));
@@ -285,5 +290,72 @@ test(
       await page.locator("#cars button").nth(1).getAttribute("data-changed"),
       "true",
     );
+  },
+);
+
+test(
+  "a competing reservation and later broadcasts preserve local rejection and release evidence",
+  { timeout: 30000 },
+  async (t) => {
+    const origin = await session(t);
+    const page = await screen(t, chromium, 1000);
+    // Replay the two server replies together, independent of the browser paint cadence.
+    await page.addInitScript(`const Native=window.WebSocket;
+    window.WebSocket=class extends Native{
+      constructor(url,...args){
+        super(url,...args);
+        if(url.endsWith("/operator")){
+          this.addEventListener("message",event=>{
+            const state=JSON.parse(event.data);
+            state.feeds[0].released={report:2,after:6};
+            const change={kind:"set",carId:"car-1",interval:6};
+            const deliver=snapshot=>this.dispatchEvent(new MessageEvent("message",{data:JSON.stringify(snapshot)}));
+            window.rejectChange=()=>deliver({...state,revision:1,rejected:"stale",pending:change,effectiveTick:12});
+            window.applyWinner=()=>{
+              state.feeds[0].interval=6;
+              deliver({...state,revision:1});
+            };
+          },{once:true});
+        }
+      }
+    };`);
+    await page.goto(origin);
+    await live(page);
+    await page.evaluate("window.rejectChange()");
+    await page.getByText(/pending for tick 12/).waitFor();
+    const declined = page.getByText(/Change declined/);
+    assert.ok(await declined.isVisible());
+    await page.evaluate("window.applyWinner()");
+    await page.waitForSelector('[data-interval="6"][aria-pressed=true]');
+    assert.ok(await declined.isVisible());
+    assert.ok(
+      await page
+        .getByText(/Simulator sent report 2 after report 6/)
+        .isVisible(),
+    );
+    await page.locator("#cars button").nth(1).click();
+    await page.locator("#name").getByText("Car 2").waitFor();
+    assert.ok(!(await page.getByText(/Simulator sent report/).isVisible()));
+  },
+);
+
+test(
+  "rapid retry clicks start only one new recovery cycle",
+  { timeout: 45000 },
+  async (t) => {
+    const origin = await session(t);
+    const page = await screen(t, chromium, 900);
+    await page.addInitScript(`const Native=window.WebSocket;
+    window.WebSocket=class extends Native{
+      constructor(url,...args){
+        super(url.includes("/views/live/")&&!window.allowData?url+"/offline":url,...args);
+      }
+    };`);
+    await page.goto(origin);
+    await page.locator("#retry-views").waitFor({ timeout: 30000 });
+    await page.evaluate(
+      `window.allowData=true;document.querySelector("#retry-views").click();document.querySelector("#retry-views").click()`,
+    );
+    await live(page);
   },
 );

@@ -30,6 +30,7 @@ export interface OperatorModel {
   live: boolean;
   available: boolean;
   sending: boolean;
+  declined: boolean;
   enabled: boolean;
 }
 
@@ -42,6 +43,7 @@ export function connect(ids: string[], redraw: () => void) {
   let replyDeadline: number | undefined;
   let available = false;
   let sending = false;
+  let declined = false;
   let hidden = false;
   let mismatch = false;
   let failures = 0;
@@ -126,6 +128,10 @@ export function connect(ids: string[], redraw: () => void) {
         location.reload();
         return;
       }
+      // A rejection is local to this tab. Fleet broadcasts must not erase it.
+      if (next.rejected) {
+        declined = true;
+      }
       control = next;
       sending = false;
       available = true;
@@ -163,9 +169,11 @@ export function connect(ids: string[], redraw: () => void) {
   document.addEventListener("visibilitychange", () =>
     document.hidden ? suspend() : resume(),
   );
-  document
-    .getElementById("retry-views")!
-    .addEventListener("click", () => viewer?.retry());
+  document.getElementById("retry-views")!.addEventListener("click", () => {
+    if (viewer?.getState().connection === "exhausted") {
+      viewer.retry();
+    }
+  });
   const live = () => state?.connection === "open" && state.pendingCount === 0;
   const enabled = () =>
     available &&
@@ -182,12 +190,14 @@ export function connect(ids: string[], redraw: () => void) {
       live: live(),
       available,
       sending,
+      declined,
       enabled: !!enabled(),
     }),
     send(command: Command) {
       if (!enabled() || !control || !socket) {
         return;
       }
+      declined = false;
       sending = true;
       expectReply(socket);
       socket.send(

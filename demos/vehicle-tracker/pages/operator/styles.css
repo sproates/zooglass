@@ -118,6 +118,7 @@ main {
   display: none;
 }
 #map-background-status,
+#declined:not(:empty),
 #feedback:not(:empty) {
   background: #fff1cf;
   color: #6e4205;
@@ -126,6 +127,7 @@ main {
   margin: 8px;
   font-size: 0.82rem;
 }
+#declined:not(:empty),
 #feedback:not(:empty) {
   margin: 10px 0 0;
 }
@@ -240,6 +242,7 @@ button[aria-disabled="true"] {
 }
 #explain,
 .hint,
+#last-release:not(:empty),
 #delay-note,
 #restore-note,
 details {

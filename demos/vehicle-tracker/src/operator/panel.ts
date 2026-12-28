@@ -25,9 +25,6 @@ function message({ available, sending, state, control }: OperatorModel) {
   if (!state || state.connection !== "open" || state.pendingCount) {
     return "Reporting controls need a live position feed.";
   }
-  if (control?.rejected && !control.pending && !sending) {
-    return "Change declined. Check the current settings and try again.";
-  }
   if (sending) {
     return "Sending change…";
   }
@@ -153,6 +150,12 @@ export function createPanel(
     byId("connection").dataset.live = String(live);
     byId("retry-views").hidden = state?.connection !== "exhausted";
     text("feedback", message(model));
+    text(
+      "declined",
+      model.declined
+        ? "Change declined. Check the current settings and try again."
+        : "",
+    );
     const feeds = control?.feeds ?? [];
     tabs.forEach((tab, index) => {
       const feed = feeds[index];
@@ -211,9 +214,13 @@ export function createPanel(
         ? `Simulator holding report ${feed.heldReport}. Changes resume after release.`
         : feed?.interval !== 1
           ? "Choose Every tick to delay a report."
-          : last
-            ? `Simulator sent report ${last.report} after report ${last.after}.`
-            : "Hold one report for five ticks while newer reports arrive.",
+          : "Hold one report for five ticks while newer reports arrive.",
+    );
+    text(
+      "last-release",
+      last
+        ? `Simulator sent report ${last.report} after report ${last.after}.`
+        : "",
     );
   }
   return { render, expand };

@@ -173,7 +173,8 @@ Every-transition output needs a durable log or outbox, consumer
 positions, acknowledgement/replay and retention contracts, plus side-effect recovery.
 The [Kafka and RabbitMQ upstream adapter proposal](kafka-and-rabbitmq-adapters.md) does not include this
 capability. The [downstream output design](downstream-output.md)
-includes an internal SQLite recording proof for one consumer.
+has an [unreleased embedded reader](../../../zooglass/embedded/durable-output.md)
+for one consumer and one fixed SQLite view.
 Current releases have no durable change reader.
 Audit requirements may instead belong
 at the source's authoritative event log. Don't promote a live-view callback into a

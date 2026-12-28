@@ -9,6 +9,7 @@ delivery.SlowClientPolicy
 delivery.ViewUpdate
 embedded.EmbeddedConfigurationException
 embedded.EmbeddedOptions
+embedded.EmbeddedOutput
 embedded.EmbeddedRuntime
 embedded.EmbeddedSnapshot
 embedded.EmbeddedSubscription
@@ -48,6 +49,8 @@ runtime.FreshnessDeadlines
 runtime.FreshnessRuntime
 runtime.HaStaticProfile
 runtime.InMemoryState
+runtime.OutputCursor
+runtime.OutputHistory
 runtime.OutputProfile
 runtime.OutputRecord
 runtime.OwnedRuntime

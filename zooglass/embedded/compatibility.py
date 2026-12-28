@@ -12,6 +12,7 @@ from zipfile import ZipFile
 
 from artifact import EXTERNAL
 from coordinates import artifact_name
+from output_compatibility import OUTPUT_POLICY, classified_output
 from registration_compatibility import classified_registration
 from published_baselines import published_baseline
 from release import verify_candidate
@@ -78,6 +79,8 @@ def compare_api(baseline, candidate, *, baseline_sha256=None, candidate_version=
     validate_api_inventory(candidate)
     if baseline == candidate:
         return "exact public signatures"
+    if classified_output(baseline, candidate, baseline_sha256, candidate_version):
+        return OUTPUT_POLICY
     if classified_registration(baseline, candidate, baseline_sha256, candidate_version):
         return "classified 0.1.2-to-0.1.3 registration addition; all prior declarations unchanged"
     raise ValueError("Supported API changed; classify compatibility before proceeding")

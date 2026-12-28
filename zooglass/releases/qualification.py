@@ -7,6 +7,7 @@ import subprocess
 
 from candidate import verify as verify_candidate
 from compatibility import verify_compatibility
+from output_compatibility import OUTPUT_POLICY
 from compatibility_manifest import digest, inventory, verify_preparation, write_json
 from distribution import verify as verify_distribution
 from published_baseline import baseline_bindings, require_baseline
@@ -35,7 +36,6 @@ def bindings(root, prepared, prepared_sha256):
 
 
 def validate_embedded(evidence, bound):
-    # Both coordinated transitions require exact public signatures.
     # Future policies must be classified explicitly, not inferred from a passed label.
     probe = {'mode': 'reopen', 'assertionsPassed': True, 'baselineVersion': 7, 'finalVersion': 13}
     expected = {
@@ -47,7 +47,7 @@ def validate_embedded(evidence, bound):
         'baseline': bound['baseline'],
         'candidate': {'coordinates': {'groupId': 'io.zooglass', 'artifactId': 'zooglass-embedded',
                                       'version': bound['version']}, 'sourceCommit': bound['sourceCommit']},
-        'apiPolicy': 'exact public signatures',
+        'apiPolicy': OUTPUT_POLICY if bound['version'] == '0.1.5' else 'exact public signatures',
         'storePolicy': 'baseline-to-candidate only; reopen before retries and continued writes',
         'results': {'binary': probe, 'source': probe},
     }

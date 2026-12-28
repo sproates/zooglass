@@ -184,18 +184,25 @@ receipts commit together. A floor may survive without a present contribution.
 Recovery validates records and recalculates projections before readiness.
 Non-fact configurations retain their schema-4/5 encoding.
 
-## Internal output store
+## Output store
 
-The [downstream recording proof](../../docs/design/integrations/downstream-output.md)
-uses a separate schema 8 file. Ordinary opens and tenant adoption reject it.
-Existing databases cannot opt in. The file pins its generated feed ID, consumer,
-configuration and limits alongside schema 4 view and stream rows. Each visible
-revision adds a full public snapshot, a checksum for accidental damage and
-updated byte and record totals in the same transaction. The checksum does
-not authenticate the database.
+The development library's [durable feed](../embedded/durable-output.md)
+uses a separate schema 9 file. The file pins its generated feed ID, consumer,
+configuration and limits alongside schema 4 view and stream rows. Ordinary
+opens and tenant adoption reject it. There is no service command to enable it.
 
-Reopening checks the retained history from offset 1, its accounting and the
-latest public snapshot for each stored entity. Keep the original file and feed identity
-together. An interrupted creation can leave an unusable file. Creation never
-overwrites an existing path and reopening never creates a missing database.
-There is no supported service command or embedded API for this format yet.
+Each public revision adds a full snapshot, a checksum for accidental damage
+and updated byte and record totals in the same transaction. Acknowledgement
+removes the oldest envelope, subtracts its exact bytes and persists its offset
+and view version together. Neither operation calls a destination. Checksums
+do not authenticate the database.
+
+Reopening checks the cursor, every retained offset and envelope, byte totals
+and the latest public snapshot for each entity with pending changes. A
+fully drained feed keeps its high-water marks. Only the internal schema 8
+recording proof can upgrade, after validation of its complete history.
+The upgrade to schema 9 is one-way. No ordinary database can opt in.
+
+Keep the original file and independently pinned identity together. An
+interrupted creation can leave an unusable file. Creation never overwrites
+an existing path and reopening never creates a missing database.

@@ -2,6 +2,7 @@ package io.zooglass.embedded;
 
 import io.zooglass.runtime.EmbeddedRuntimeOwner;
 import java.util.Optional;
+import java.util.UUID;
 
 /** One trusted in-process owner of the shared runtime. Calls are serialised with shutdown. */
 public final class EmbeddedRuntime implements AutoCloseable {
@@ -24,6 +25,50 @@ public final class EmbeddedRuntime implements AutoCloseable {
     }
 
     /**
+     * Create a new SQLite file recording every public revision of one fixed view.
+     * Use untracked sources, envelope entity IDs and independent latestBySequence fields
+     * without timers or facts. Save the feed ID from {@link EmbeddedOutput#status()} before publishing.
+     * A full feed rejects output-producing publications until drained. An oversized
+     * record requires source correction or a new feed. Neither rejection consumes the input.
+     * @param configurationJson expanded version-2 configuration with exactly one view
+     * @param options SQLite storage pointing to a new path and a subscription allowance
+     * @param output consumer and retention limits
+     * @return owner of the new feed and runtime
+     * @throws IllegalArgumentException for invalid configuration or options
+     * @throws RuntimeUnavailableException if creation fails, including an existing path
+     */
+    public static EmbeddedRuntime createWithOutput(String configurationJson, EmbeddedOptions options,
+            EmbeddedOutput.Options output) {
+        return new EmbeddedRuntime(EmbeddedRuntimeOwner.createWithOutput(configurationJson, options, output));
+    }
+
+    /**
+     * Recover an existing output store without creating a replacement.
+     * @param configurationJson same expanded configuration as at creation
+     * @param options SQLite storage pointing to the existing file and a subscription allowance
+     * @param output original consumer and retention limits
+     * @param feedId original feed identity
+     * @return recovered owner
+     * @throws IllegalArgumentException for invalid configuration, options or missing ID
+     * @throws RuntimeUnavailableException if recovery fails or the store does not match
+     */
+    public static EmbeddedRuntime reopenWithOutput(String configurationJson, EmbeddedOptions options,
+            EmbeddedOutput.Options output, UUID feedId) {
+        return new EmbeddedRuntime(EmbeddedRuntimeOwner.reopenWithOutput(configurationJson, options, output, feedId));
+    }
+
+    /**
+     * @return access to this owner's durable changes
+     * @throws UnsupportedOperationException for ordinary runtimes
+     * @throws RuntimeClosedException if closing or closed
+     * @throws RuntimeUnavailableException if the owner has failed
+     */
+    public EmbeddedOutput output() {
+        owner.requireOutput();
+        return new EmbeddedOutput(owner);
+    }
+
+    /**
      * Add one view definition over existing sources, without replaying earlier publications.
      * Valid identical retries return {@link ViewRegistrationResult#UNCHANGED}; different valid
      * definitions with the same identifier return {@link ViewRegistrationResult#CONFLICT}.
@@ -37,6 +82,7 @@ public final class EmbeddedRuntime implements AutoCloseable {
      * See the
      * <a href="https://github.com/sproates/zooglass/blob/main/zooglass/embedded/integration-guide.md#register-a-view-after-startup">registration recovery guide</a>.</p>
      *
+     * @throws UnsupportedOperationException for a fixed output view
      * @param definitionJson one expanded view object using the service registration grammar
      * @return installed, identical or conflicting definition; not a publication receipt
      * @throws EmbeddedConfigurationException for null, malformed or invalid definitions

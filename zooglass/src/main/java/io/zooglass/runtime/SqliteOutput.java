@@ -3,17 +3,22 @@ package io.zooglass.runtime;
 import static io.zooglass.runtime.StateRowJson.JSON;
 
 import io.zooglass.api.ViewSnapshot;
+import io.zooglass.embedded.EmbeddedOutput;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.sql.Connection;
 import java.sql.SQLException;
-import java.util.HashMap;
+import java.util.Optional;
 
-/** One retained prefix. Only SqliteState commits or rolls back the enclosing transaction. */
+/** One retained suffix. Only SqliteState commits or rolls back the enclosing transaction. */
 final class SqliteOutput {
-    static final int SCHEMA = 8;
+    private static final int RECORDING_SCHEMA = 8;
+    static final int SCHEMA = 9;
     private final Connection connection;
     private final OutputProfile profile;
+    private OutputCursor cursor = OutputCursor.INITIAL;
+    private long fullRefusals;
+    private long oversizedRefusals;
     private long tail;
     private long bytes;
 
@@ -22,9 +27,13 @@ final class SqliteOutput {
         this.profile = profile;
     }
 
+    static boolean supports(int schema) {
+        return schema == RECORDING_SCHEMA || schema == SCHEMA;
+    }
+
     static boolean present(Connection connection) throws SQLException {
         try (var query = connection.createStatement();
-                var row = query.executeQuery("SELECT 1 FROM sqlite_schema WHERE name IN ('output_feed','output_records')")) {
+                var row = query.executeQuery("SELECT 1 FROM sqlite_schema WHERE name IN ('output_feed','output_records','output_cursor')")) {
             return row.next();
         }
     }
@@ -38,7 +47,7 @@ final class SqliteOutput {
             initialise(configuration);
             return empty;
         }
-        if (schema != SCHEMA) throw new SQLException("Expected output schema");
+        if (!supports(schema)) throw new SQLException("Expected output schema");
         try (var query = connection.createStatement();
                 var row = query.executeQuery("SELECT profile, configuration, tail, bytes FROM output_feed WHERE id=1")) {
             if (!row.next() || !profile.equals(JSON.readValue(row.getString(1), OutputProfile.class))
@@ -50,7 +59,10 @@ final class SqliteOutput {
             bytes = row.getLong(4);
         }
         var image = rows.restoreOutput(configuration);
-        verifyRecords(image, configuration);
+        if (schema == SCHEMA) cursor = OutputCursor.read(connection, profile.feedId());
+        OutputHistory.verify(connection, profile, image, configuration, cursor, tail, bytes);
+        // A recording-only file must pass the original full-history checks before upgrade.
+        if (schema == RECORDING_SCHEMA) OutputCursor.initialise(connection, profile.feedId());
         return image;
     }
 
@@ -71,64 +83,75 @@ final class SqliteOutput {
             insert.setString(2, JSON.writeValueAsString(configuration));
             insert.executeUpdate();
         }
-        StoreTenant.setSchema(connection, SCHEMA);
+        OutputCursor.initialise(connection, profile.feedId());
     }
 
-    private void verifyRecords(StateImage image, RuntimeConfiguration configuration) throws SQLException {
-        var views = new ViewTransitions(configuration);
-        String view = configuration.views().getFirst().id();
-        long count = 0;
-        long size = 0;
-        long version = 0;
-        var latest = new HashMap<StateImage.ViewEntity, Long>();
-        try (var query = connection.createStatement();
-                var rows = query.executeQuery("""
-                        SELECT position, length(envelope), envelope, digest FROM output_records ORDER BY position
-                        """)) {
-            while (rows.next()) {
-                if (++count > profile.maxRecords() || rows.getLong(1) != count
-                        || rows.getLong(2) > profile.maxRecordBytes()) {
-                    throw new SQLException("Invalid output position or length");
+    EmbeddedOutput.Status status() {
+        var options = new EmbeddedOutput.Options(profile.consumer(), profile.maxRecords(),
+                profile.maxBytes(), profile.maxRecordBytes());
+        return new EmbeddedOutput.Status(profile.feedId(), options,
+                tail == cursor.offset() ? null : cursor.offset() + 1,
+                tail, cursor.offset(), tail - cursor.offset(), bytes, fullRefusals, oversizedRefusals);
+    }
+
+    Optional<EmbeddedOutput.Change> peek() throws SQLException {
+        if (tail == cursor.offset()) return Optional.empty();
+        var encoded = head();
+        return Optional.of(new EmbeddedOutput.Change(profile.feedId(), cursor.offset() + 1,
+                OutputRecord.text(encoded)));
+    }
+
+    private byte[] head() throws SQLException {
+        try (var query = connection.prepareStatement(
+                "SELECT length(envelope), envelope, digest FROM output_records WHERE position=?")) {
+            query.setLong(1, Math.incrementExact(cursor.offset()));
+            try (var row = query.executeQuery()) {
+                if (!row.next() || row.getLong(1) > profile.maxRecordBytes()) {
+                    throw new SQLException("Invalid output head");
                 }
-                byte[] encoded = rows.getBytes(3);
-                if (!MessageDigest.isEqual(digest(encoded), rows.getBytes(4))) {
-                    throw new SQLException("Damaged output record");
+                var encoded = row.getBytes(2);
+                if (!MessageDigest.isEqual(digest(encoded), row.getBytes(3))) {
+                    throw new SQLException("Damaged output head");
                 }
-                var record = OutputRecord.decode(encoded);
-                var snapshot = record.snapshot();
-                if (record.format() != OutputRecord.FORMAT || record.offset() != count
-                        || !profile.feedId().equals(record.feedId()) || !profile.consumer().equals(record.consumer())
-                        || !view.equals(snapshot.viewId()) || snapshot.version() <= version
-                        || snapshot.version() > image.version()) {
-                    throw new SQLException("Invalid output envelope");
-                }
-                var key = new StateImage.ViewEntity(view, snapshot.entityId());
-                var current = image.views().get(key);
-                if (current == null || snapshot.version() > current.version()) {
-                    throw new SQLException("Output ahead of recovered view");
-                }
-                if (snapshot.version() == current.version()
-                        && !snapshot.equals(ViewCoordinator.project(views, image, view, key.entityId()).orElseThrow())) {
-                    throw new SQLException("Output snapshot differs from recovered view");
-                }
-                latest.put(key, snapshot.version());
-                version = snapshot.version();
-                size = Math.addExact(size, encoded.length);
+                return encoded;
             }
         }
-        if (count != tail || size != bytes || size > profile.maxBytes()
-                || latest.size() != image.views().size()
-                || image.views().entrySet().stream().anyMatch(entry ->
-                        !Long.valueOf(entry.getValue().version()).equals(latest.get(entry.getKey())))) {
-            throw new SQLException("Output does not match committed state");
+    }
+
+    // Caller owns the coordinator lock and has validated the feed and retry boundary.
+    void acknowledge(long offset) throws SQLException {
+        var encoded = head();
+        var record = OutputRecord.decode(encoded);
+        if (offset != cursor.offset() + 1 || record.offset() != offset || !profile.feedId().equals(record.feedId())) {
+            throw new SQLException("Unexpected output head");
         }
+        var next = new OutputCursor(offset, record.snapshot().version());
+        long remaining = Math.subtractExact(bytes, encoded.length);
+        try (var delete = connection.prepareStatement("DELETE FROM output_records WHERE position=?");
+                var update = connection.prepareStatement("UPDATE output_feed SET bytes=? WHERE id=1")) {
+            delete.setLong(1, offset);
+            update.setLong(1, remaining);
+            if (remaining < 0 || delete.executeUpdate() != 1 || update.executeUpdate() != 1) {
+                throw new SQLException("Cannot prune output head");
+            }
+            next.write(connection, profile.feedId());
+        }
+        cursor = next;
+        bytes = remaining;
     }
 
     byte[] prepare(ViewSnapshot snapshot) {
         var record = new OutputRecord(OutputRecord.FORMAT, profile.feedId(), profile.consumer(),
                 Math.incrementExact(tail), snapshot);
-        var encoded = record.encode(profile.maxRecordBytes());
-        if (tail >= profile.maxRecords() || encoded.length > profile.maxBytes() - bytes) {
+        byte[] encoded;
+        try {
+            encoded = record.encode(profile.maxRecordBytes());
+        } catch (OutputRecord.Refused oversized) {
+            oversizedRefusals = Math.incrementExact(oversizedRefusals);
+            throw oversized;
+        }
+        if (tail - cursor.offset() >= profile.maxRecords() || encoded.length > profile.maxBytes() - bytes) {
+            fullRefusals = Math.incrementExact(fullRefusals);
             throw new OutputRecord.Refused("outputFull");
         }
         return encoded;
@@ -151,7 +174,7 @@ final class SqliteOutput {
         }
     }
 
-    private static byte[] digest(byte[] encoded) {
+    static byte[] digest(byte[] encoded) {
         try {
             return MessageDigest.getInstance("SHA-256").digest(encoded);
         } catch (NoSuchAlgorithmException failure) {

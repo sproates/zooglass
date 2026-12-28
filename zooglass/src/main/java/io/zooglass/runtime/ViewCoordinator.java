@@ -1,6 +1,7 @@
 package io.zooglass.runtime;
 
 import io.zooglass.api.ViewSnapshot;
+import io.zooglass.embedded.EmbeddedOutput;
 import io.zooglass.logging.ViewerLog;
 import io.zooglass.logging.OperationalLog;
 import io.zooglass.runtime.StateImage.Receipt;
@@ -446,7 +447,7 @@ public final class ViewCoordinator implements AutoCloseable {
             if (outputProfile == null) {
                 storage.install(next);
             } else {
-                ((SqliteState) storage).installOutput(next, outputSnapshot(next, staged));
+                outputStore().installOutput(next, outputSnapshot(next, staged));
             }
             publishChanges(old, storage.current(), staged.touched());
             return;
@@ -455,6 +456,23 @@ public final class ViewCoordinator implements AutoCloseable {
         freshness.install(storage, old, next, sample);
         freshness.installed(deadlines);
         publishChanges(old, storage.current(), staged.touched());
+    }
+
+    synchronized EmbeddedOutput.Status outputStatus() {
+        return outputStore().outputStatus();
+    }
+
+    synchronized Optional<EmbeddedOutput.Change> peekOutput() {
+        return outputStore().peekOutput();
+    }
+
+    synchronized void acknowledgeOutput(long offset) {
+        outputStore().acknowledgeOutput(offset);
+    }
+
+    private SqliteState outputStore() {
+        if (outputProfile == null) throw new UnsupportedOperationException("Output is disabled");
+        return (SqliteState) storage;
     }
 
     private ViewSnapshot outputSnapshot(StateImage next, ViewTransitions.Result staged) {

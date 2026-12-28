@@ -16,6 +16,15 @@
  * for source identity, static mapping, configuration choices and acknowledgement decisions.
  * The linked repository guides follow main; check their stated release scope.</p>
  *
+ * <h2>Consume every public revision</h2>
+ * <p>Use {@link io.zooglass.embedded.EmbeddedRuntime#createWithOutput} with a new SQLite file
+ * for one fixed view and one serial worker. Save the feed identity before publishing.
+ * Use {@link io.zooglass.embedded.EmbeddedRuntime#reopenWithOutput} on restart.
+ * Read the oldest change with {@link io.zooglass.embedded.EmbeddedOutput#peek()},
+ * commit its key and work together at the destination, then acknowledge it.
+ * Delivery can repeat after a crash. A full queue can block new revisions.
+ * See the <a href="https://github.com/sproates/zooglass/blob/main/zooglass/embedded/durable-output.md">worker guide</a>.</p>
+ *
  * <h2>Register additional views</h2>
  * <p>Use {@link io.zooglass.embedded.EmbeddedRuntime#registerView(String)}
  * to add definitions over configured sources, available since 0.1.3.

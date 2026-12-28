@@ -28,6 +28,8 @@ flowchart LR
   factExample["examples/embedded-facts/src/main/java/example/EmbeddedFacts.java (repository root)"] -->|fact corrections, retirement and recovery| api
   registrationExample["examples/embedded-registration/src/main/java/example/EmbeddedRegistration.java (repository root)"] -->|add views and recover pending configuration| api
   api -->|delegates owned lifecycle| owner["runtime/EmbeddedRuntimeOwner.java"]
+  api -->|opt-in durable feed| feed["embedded/EmbeddedOutput.java"]
+  feed -->|peek, acknowledge and inspect| owner
   owner -->|safe registration diagnostics over shared view grammar| viewInput["runtime/EmbeddedViewDefinition.java"]
   viewInput -->|context-aware strict decoder| configuration["runtime/RuntimeConfiguration.java"]
   owner -->|validates before startup| profile["runtime/EmbeddedProfile.java"]
@@ -90,6 +92,9 @@ flowchart LR
   tests["embedded/test_compatibility.py"] -->|negative controls| check["embedded/compatibility.py"]
   check -->|validate pins| manifest["embedded/compatibility_manifest.py"]
   check -->|classify exact registration addition| registration["embedded/registration_compatibility.py"]
+  check -->|classify output methods and records| outputPolicy["embedded/output_compatibility.py"]
+  outputPolicy -->|exact additions| signatures["embedded/output-api.json"]
+  outputPolicy -->|pinned predecessor| predecessor["embedded/coordinated-baselines/0.1.4.json"]
   registration -->|pin narrowly approved API delta| published["embedded/releases/0.1.2.json"]
   check -->|recognise published pin and source| recognition["embedded/published_baselines.py"]
   recognition -->|read committed release identities| records["embedded/releases/*.json"]
@@ -99,8 +104,8 @@ flowchart LR
 
 The [compatibility guide](../embedded/compatibility.md) distinguishes a verified
 published baseline from self-baseline and unrecognised candidate comparisons.
-The registration classifier permits only the reviewed 0.1.2-to-0.1.3 API delta;
-separate consumer classpaths, exact dependency bytes and directional SQLite checks
+The registration and output classifiers each permit a single reviewed transition.
+Separate consumer classpaths, exact dependency bytes and directional SQLite checks
 remain mandatory.
 
 ## Coordinated release qualification
@@ -592,6 +597,9 @@ flowchart TB
   sqlite -->|same transaction| output["SqliteOutput.java<br/>Append and validate retained revisions"]
   output -->|bounded public snapshot| envelopeRecord["OutputRecord.java"]
   envelopeRecord --> rowJson
+  output -->|prune in the same transaction| cursor["OutputCursor.java<br/>Acknowledged offset and version"]
+  output -->|validate retained suffix| historyCheck["OutputHistory.java"]
+  historyCheck -->|compare recovered projection| coordinator
   postgres["PostgresState.java<br/>Internal checked transactions"]
   profile["HaStaticProfile.java<br/>Static admission and immutable binding"]
   image["PostgresImage.java<br/>Typed image and recovery checks"]
@@ -676,10 +684,12 @@ replace stored candidates without advancing the snapshot version when exposed
 status is unchanged. Progress, source observation and floor changes are visible
 metadata and can advance the version without changing selected values.
 
-In the internal [output profile](sqlite-storage.md#internal-output-store),
+In the [output profile](sqlite-storage.md#output-store),
 the coordinator projects a touched entity only when its final view version
 advances. `SqliteOutput` checks the encoded envelope against both budgets
 before any state write. The live listener path still runs after commit.
+The owner checks acknowledgement order under the same monitor. `SqliteState`
+commits cursor advancement, pruning and accounting without changing the view.
 
 `SqliteStateRows` owns the schema and JSON row format. `RecoveryValidation`
 checks stored definitions and stream receipts, delegates retained target outcomes

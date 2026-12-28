@@ -48,6 +48,8 @@ runtime.FreshnessDeadlines
 runtime.FreshnessRuntime
 runtime.HaStaticProfile
 runtime.InMemoryState
+runtime.OutputProfile
+runtime.OutputRecord
 runtime.OwnedRuntime
 runtime.PostgresAuthority
 runtime.PostgresImage
@@ -67,6 +69,7 @@ runtime.RecoveryValidation
 runtime.RuntimeConfiguration
 runtime.SchemaMigration
 runtime.SqliteConnection
+runtime.SqliteOutput
 runtime.SqliteState
 runtime.SqliteStateRows
 runtime.StateImage

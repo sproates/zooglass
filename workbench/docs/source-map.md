@@ -433,14 +433,22 @@ its passive subscriber and map, separately from the scripted bridge.
 ## Fleet operator reporting
 
 The [operator design](../../docs/plans/fleet-operator.md) has a separate
-tick driver. Only tests currently run it. The automatic fleet keeps its own
+tick driver. The [local session](fleet-operator.md) runs it without map controls. The automatic fleet keeps its own
 fault schedule. Operator commands take effect at a tick boundary and each
 publication waits for a checked receipt. The service owns both freshness
 decisions, including expiry while the driver is idle.
 
 ```mermaid
 flowchart TD
-  test["test/fleet-freshness.test.ts"] -->|starts prepared service with| config["vehicle/operator/configuration.ts"]
+  cli["vehicle/demo.ts"] -->|--operator| session["vehicle/operator/session.ts"]
+  session -->|starts prepared service with| config["vehicle/operator/configuration.ts"]
+  session --> host["vehicle/operator/host.ts"]
+  host -->|loopback only| control["vehicle/operator/controls.ts"]
+  host -->|live views| proxy["browser/browser-data-route.ts"]
+  proxy --> service
+  control -->|reserves a change| driver
+  session -->|drives ticks| driver
+  test["test/fleet-freshness.test.ts"] --> config
   config -->|two receipt-age views| service["ZooGlass"]
   test -->|drives explicit ticks| driver["vehicle/operator/reporting.ts"]
   driver -->|samples each reporting car| paths["vehicle/continuous/journeys.ts"]

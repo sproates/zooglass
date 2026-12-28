@@ -20,6 +20,9 @@ final class StoreTenant {
     /** Returns true only when an empty store needs binding after its schema is created. */
     static boolean check(Connection connection, String tenant) throws SQLException {
         int schema = schema(connection);
+        if (schema == SqliteOutput.SCHEMA || SqliteOutput.present(connection)) {
+            throw new SQLException("Output database requires its original feed");
+        }
         if (schema == OWNED_SCHEMA) {
             String owner = owner(connection);
             if (tenant == null) {
@@ -51,7 +54,7 @@ final class StoreTenant {
         }
     }
 
-    private static boolean hasTables(Connection connection) throws SQLException {
+    static boolean hasTables(Connection connection) throws SQLException {
         try (var statement = connection.createStatement();
                 var row = statement.executeQuery(
                         "SELECT 1 FROM sqlite_schema WHERE type='table' AND name NOT LIKE 'sqlite_%'")) {
@@ -59,7 +62,7 @@ final class StoreTenant {
         }
     }
 
-    private static boolean hasOwnershipTable(Connection connection) throws SQLException {
+    static boolean hasOwnershipTable(Connection connection) throws SQLException {
         try (var statement = connection.createStatement();
                 var row = statement.executeQuery(
                         "SELECT 1 FROM sqlite_schema WHERE name='store_tenant'")) {

@@ -183,3 +183,19 @@ tombstones, retirement floors, projections and fact metadata in publication
 receipts commit together. A floor may survive without a present contribution.
 Recovery validates records and recalculates projections before readiness.
 Non-fact configurations retain their schema-4/5 encoding.
+
+## Internal output store
+
+The [downstream recording proof](../../docs/design/integrations/downstream-output.md)
+uses a separate schema 8 file. Ordinary opens and tenant adoption reject it.
+Existing databases cannot opt in. The file pins its generated feed ID, consumer,
+configuration and limits alongside schema 4 view and stream rows. Each visible
+revision adds a full public snapshot, a checksum for accidental damage and
+updated byte and record totals in the same transaction. The checksum does
+not authenticate the database.
+
+Reopening checks the retained history from offset 1, its accounting and the
+latest public snapshot for each stored entity. Keep the original file and feed identity
+together. An interrupted creation can leave an unusable file. Creation never
+overwrites an existing path and reopening never creates a missing database.
+There is no supported service command or embedded API for this format yet.

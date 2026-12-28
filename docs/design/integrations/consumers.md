@@ -169,11 +169,12 @@ loss requires a purge, settle the in-flight write or use a higher destination fe
 that prevents it restoring purged data. A best-effort delete followed by an older
 write completing is not a safe purge. Persist this recovery obligation across restart.
 
-Every-transition output would need a separately designed durable log/outbox, consumer
+Every-transition output needs a durable log or outbox, consumer
 positions, acknowledgement/replay and retention contracts, plus side-effect recovery.
 The [Kafka and RabbitMQ upstream adapter proposal](kafka-and-rabbitmq-adapters.md) does not include this
-capability. The [downstream output proposal](downstream-output.md)
-explores an embedded SQLite queue for one consumer. It is not available in current releases.
+capability. The [downstream output design](downstream-output.md)
+includes an internal SQLite recording proof for one consumer.
+Current releases have no durable change reader.
 Audit requirements may instead belong
 at the source's authoritative event log. Don't promote a live-view callback into a
 reliable notification or billing feed by example code.

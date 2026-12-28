@@ -52,6 +52,7 @@ public final class ViewCoordinator implements AutoCloseable {
 
     private final List<Listener> listeners = new ArrayList<>();
     private boolean closed;
+    final OutputProfile outputProfile;
 
     public ViewCoordinator(RuntimeConfiguration configuration) {
         this(configuration, "");
@@ -87,7 +88,7 @@ public final class ViewCoordinator implements AutoCloseable {
 
     ViewCoordinator(RuntimeConfiguration configuration, String database, ReceiptClock clock, String tenant,
             Supplier<AlarmScheduler> alarms, OperationalLog operations) {
-        this(configuration, database, clock, tenant, alarms, operations, null, null);
+        this(configuration, database, clock, tenant, alarms, operations, null, null, null);
     }
 
     /** Internal ownership protocol only. The standalone coordinator never escapes to a caller. */
@@ -105,13 +106,20 @@ public final class ViewCoordinator implements AutoCloseable {
 
         ViewCoordinator build(PostgresState store) {
             return new ViewCoordinator(profile.configuration(), "", ReceiptClock.SYSTEM, profile.tenant(),
-                    SystemAlarmScheduler::new, OperationalLog.NONE, profile, store);
+                    SystemAlarmScheduler::new, OperationalLog.NONE, profile, store, null);
         }
+    }
+
+    static ViewCoordinator recording(RuntimeConfiguration configuration, String database,
+            OutputProfile.Opening output) {
+        return new ViewCoordinator(configuration, database, ReceiptClock.SYSTEM, null,
+                SystemAlarmScheduler::new, OperationalLog.NONE, null, null, Objects.requireNonNull(output));
     }
 
     private ViewCoordinator(RuntimeConfiguration configuration, String database, ReceiptClock clock, String tenant,
             Supplier<AlarmScheduler> alarms, OperationalLog operations, HaStaticProfile profile,
-            PostgresState postgres) {
+            PostgresState postgres, OutputProfile.Opening output) {
+        outputProfile = output == null ? null : output.profile;
         this.operations = operations;
         this.clock = Objects.requireNonNull(clock);
         this.alarms = Objects.requireNonNull(alarms);
@@ -153,7 +161,7 @@ public final class ViewCoordinator implements AutoCloseable {
                                 database,
                                 configuration,
                                 freshness == null ? UnaryOperator.identity() : freshness::recover,
-                                tenant, operations);
+                                tenant, operations, output);
             } else {
                 storage = new InMemoryState();
                 if (freshness != null) {
@@ -242,6 +250,8 @@ public final class ViewCoordinator implements AutoCloseable {
         try {
             FactOrigins.validate(event, state, views.byId());
             return stageAndInstall(event, stream, explanation);
+        } catch (OutputRecord.Refused refusal) {
+            return rejected(event, refusal.getMessage());
         } catch (FactRejected exception) {
             return new PublicationOutcome(
                     "rejected",
@@ -433,7 +443,11 @@ public final class ViewCoordinator implements AutoCloseable {
                         staged.views(),
                         freshness == null ? null : FreshnessRuntime.highWater(old, sample.wall()));
         if (freshness == null) {
-            storage.install(next);
+            if (outputProfile == null) {
+                storage.install(next);
+            } else {
+                ((SqliteState) storage).installOutput(next, outputSnapshot(next, staged));
+            }
             publishChanges(old, storage.current(), staged.touched());
             return;
         }
@@ -441,6 +455,14 @@ public final class ViewCoordinator implements AutoCloseable {
         freshness.install(storage, old, next, sample);
         freshness.installed(deadlines);
         publishChanges(old, storage.current(), staged.touched());
+    }
+
+    private ViewSnapshot outputSnapshot(StateImage next, ViewTransitions.Result staged) {
+        if (staged.touched().isEmpty()) return null;
+        if (staged.touched().size() != 1) throw new IllegalStateException("Expected one output target");
+        var key = staged.touched().getFirst();
+        if (next.views().get(key).version() != next.version()) return null;
+        return project(next, key.viewId(), key.entityId()).orElseThrow();
     }
 
     private synchronized void expire() {
@@ -480,8 +502,12 @@ public final class ViewCoordinator implements AutoCloseable {
     }
 
     private Optional<ViewSnapshot> project(StateImage image, String viewId, String entityId) {
+        return project(views, image, viewId, entityId);
+    }
+
+    static Optional<ViewSnapshot> project(ViewTransitions views, StateImage image, String viewId, String entityId) {
         try {
-            return retainedSnapshot(image, viewId, entityId).map(ViewSnapshot::from);
+            return snapshotWithData(views, image, viewId, entityId, UnaryOperator.identity()).map(ViewSnapshot::from);
         } catch (RuntimeException failure) {
             throw new SnapshotProjectionFailure(failure);
         }
@@ -489,7 +515,7 @@ public final class ViewCoordinator implements AutoCloseable {
 
     private Optional<Snapshot> snapshotOf(StateImage state, String viewId, String entityId) {
         return snapshotWithData(
-                state, viewId, entityId,
+                views, state, viewId, entityId,
                 data -> {
                     Map<String, JsonNode> copy = new LinkedHashMap<>();
                     data.forEach((name, retained) -> copy.put(name, retained.deepCopy()));
@@ -497,13 +523,8 @@ public final class ViewCoordinator implements AutoCloseable {
                 });
     }
 
-    /** Only the defensive public projector may consume this storage-backed wrapper. */
-    private Optional<Snapshot> retainedSnapshot(StateImage state, String viewId, String entityId) {
-        return snapshotWithData(state, viewId, entityId, UnaryOperator.identity());
-    }
-
-    private Optional<Snapshot> snapshotWithData(
-            StateImage state, String viewId, String entityId,
+    private static Optional<Snapshot> snapshotWithData(
+            ViewTransitions views, StateImage state, String viewId, String entityId,
             UnaryOperator<Map<String, JsonNode>> selectData) {
         StoredView stored = state.views().get(new ViewEntity(viewId, entityId));
         var status = views.status(viewId, entityId, stored, state.streams());
@@ -576,6 +597,7 @@ public final class ViewCoordinator implements AutoCloseable {
 
     /** Admission and installation cannot escape this monitor as a stale prepared operation. */
     synchronized ViewRegistration.Result registerView(RuntimeConfiguration.View definition) {
+        if (outputProfile != null) throw new UnsupportedOperationException("Output view is fixed");
         if ("postgresql".equals(configuration.storage())) {
             throw new UnsupportedOperationException("Static HA configuration is immutable");
         }

@@ -9,6 +9,7 @@ import java.sql.SQLException;
 final class SqliteState implements StateStore {
 
     private final Connection connection;
+    private final SqliteOutput output;
     private final SqliteStateRows rows;
     private final OperationalLog operations;
     private StateImage current;
@@ -31,24 +32,32 @@ final class SqliteState implements StateStore {
 
     SqliteState(String location, RuntimeConfiguration configuration,
             java.util.function.UnaryOperator<StateImage> recover, String tenant, OperationalLog operations) {
+        this(location, configuration, recover, tenant, operations, null);
+    }
+
+    SqliteState(String location, RuntimeConfiguration configuration,
+            java.util.function.UnaryOperator<StateImage> recover, String tenant, OperationalLog operations,
+            OutputProfile.Opening opening) {
         this.operations = operations;
         if (tenant != null) {
+            if (opening != null) throw new IllegalArgumentException("Output requires unprotected storage");
             StoreTenant.requireTenant(tenant);
         }
         if (location == null || location.isBlank()) {
             throw new IllegalArgumentException("SQLite requires zooglass.database");
         }
-        connection = SqliteConnection.open(location);
+        connection = opening == null ? SqliteConnection.open(location) : SqliteConnection.openExisting(location);
         try {
             rows = new SqliteStateRows(connection);
-            SqliteConnection.configure(connection);
+            output = opening == null ? null : new SqliteOutput(connection, opening.profile);
+            SqliteConnection.configure(connection, output != null && !opening.create ? SqliteOutput.SCHEMA : null);
             connection.setAutoCommit(false);
-            boolean bind = StoreTenant.check(connection, tenant);
-            var restored = rows.restore(configuration);
+            boolean bind = output == null && StoreTenant.check(connection, tenant);
+            var restored = output == null ? rows.restore(configuration) : output.restore(rows, configuration, opening.create);
             if (bind) {
                 StoreTenant.bind(connection, tenant);
             }
-            current = recover.apply(restored);
+            current = output == null ? recover.apply(restored) : restored;
             if (current != restored) {
                 rows.writeChanges(restored, current);
             }
@@ -75,6 +84,7 @@ final class SqliteState implements StateStore {
     public void configure(
             RuntimeConfiguration configuration,
             java.util.function.UnaryOperator<StateImage> prepare) {
+        if (output != null) throw new UnsupportedOperationException("Output view is fixed");
         current();
         try {
             rows.restore(configuration);
@@ -90,9 +100,20 @@ final class SqliteState implements StateStore {
 
     @Override
     public void install(StateImage next) {
+        if (output != null) throw new IllegalStateException("Output projection required");
+        commit(next, null);
+    }
+
+    void installOutput(StateImage next, io.zooglass.api.ViewSnapshot snapshot) {
+        current();
+        commit(next, snapshot == null ? null : output.prepare(snapshot));
+    }
+
+    private void commit(StateImage next, byte[] record) {
         current();
         try {
             rows.writeChanges(current, next);
+            if (record != null) output.append(record);
             connection.commit();
             // The prepared image needs no further allocation or transformation.
             current = next;

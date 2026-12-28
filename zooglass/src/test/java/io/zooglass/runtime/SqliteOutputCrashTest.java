@@ -3,8 +3,11 @@ package io.zooglass.runtime;
 import static io.zooglass.runtime.SqliteOutputTests.*;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.zooglass.embedded.EmbeddedOptions;
+import io.zooglass.embedded.EmbeddedRuntime;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.io.TempDir;
@@ -17,6 +20,14 @@ public class SqliteOutputCrashTest {
     public static void main(String[] args) throws Exception {
         var driver = new CrashBoundaryDriver(CrashBoundaryDriver.Boundary.valueOf(args[1]));
         var dir = Path.of(args[0]);
+        if (args[2].equals("ack")) {
+            var id = UUID.fromString(Files.readString(dir.resolve("feed")));
+            try (var owner = reopen(dir, id)) {
+                driver.arm(false);
+                owner.output().acknowledge(id, 1);
+                throw new AssertionError("Unexpected acknowledgement return");
+            }
+        }
         var profile = StateRowJson.JSON.readValue(Files.readString(dir.resolve("profile")), OutputProfile.class);
         try (var owner = profile.reopen(dir.resolve("orders"), configuration(false))) {
             driver.arm(false);
@@ -36,7 +47,7 @@ public class SqliteOutputCrashTest {
             owner.apply(event("order", 1, "open"));
         }
         Files.writeString(directory.resolve("profile"), StateRowJson.JSON.writeValueAsString(profile));
-        killAtCommit(boundary);
+        killAtCommit(boundary, "publish");
         boolean committed = boundary.equals("AFTER_COMMIT");
         // Let the owner encounter the crash WAL before any inspection connection.
         try (var owner = profile.reopen(file, configuration(false))) {
@@ -53,14 +64,53 @@ public class SqliteOutputCrashTest {
         assertThat(records(file)).extracting(OutputRecord::offset).containsExactly(1L, 2L);
     }
 
-    private void killAtCommit(String boundary) throws Exception {
+    private static EmbeddedRuntime reopen(Path directory, UUID id) {
+        return EmbeddedRuntime.reopenWithOutput(EmbeddedOutputTest.CONFIG,
+                EmbeddedOptions.sqlite(directory.resolve("orders"), 1), EmbeddedOutputTest.LIMITS, id);
+    }
+
+    @Timeout(60)
+    @ParameterizedTest
+    @ValueSource(strings = {"BEFORE_COMMIT", "AFTER_COMMIT"})
+    void acknowledgementAndPruningSurviveTogether(String boundary) throws Exception {
+        UUID id;
+        String first;
+        long bytes;
+        try (var owner = EmbeddedRuntime.createWithOutput(EmbeddedOutputTest.CONFIG,
+                EmbeddedOptions.sqlite(directory.resolve("orders"), 1), EmbeddedOutputTest.LIMITS)) {
+            owner.publish(EmbeddedOutputTest.event("A", 1));
+            owner.publish(EmbeddedOutputTest.event("B", 1));
+            var feed = owner.output();
+            id = feed.status().feedId();
+            first = feed.peek().orElseThrow().json();
+            bytes = feed.status().pendingBytes();
+        }
+        Files.writeString(directory.resolve("feed"), id.toString());
+        killAtCommit(boundary, "ack");
+        boolean committed = boundary.equals("AFTER_COMMIT");
+        try (var owner = reopen(directory, id)) {
+            var feed = owner.output();
+            var head = feed.peek().orElseThrow();
+            assertThat(head.offset()).isEqualTo(committed ? 2 : 1);
+            assertThat(feed.status().acknowledged()).isEqualTo(committed ? 1 : 0);
+            assertThat(feed.status().pendingBytes()).isEqualTo(
+                    committed ? bytes - first.getBytes(java.nio.charset.StandardCharsets.UTF_8).length : bytes);
+            if (!committed) assertThat(head.json()).isEqualTo(first);
+            feed.acknowledge(id, 1);
+            assertThat(feed.peek().orElseThrow().offset()).isEqualTo(2);
+            assertThat(owner.publish(EmbeddedOutputTest.event("A", 1)).status()).isEqualTo("duplicate");
+            assertThat(owner.snapshot("summary", "A").orElseThrow().version()).isOne();
+        }
+    }
+
+    private void killAtCommit(String boundary, String operation) throws Exception {
         String classpath = System.getProperty("surefire.test.class.path", System.getProperty("java.class.path"));
         var args = directory.resolve("java.args");
         Files.writeString(args, "-cp\n\"" + classpath.replace("\\", "\\\\").replace("\"", "\\\"") + "\"\n");
         var log = directory.resolve("child.log");
         String binary = System.getProperty("os.name").startsWith("Windows") ? "java.exe" : "java";
         var child = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", binary).toString(),
-                "-XX:TieredStopAtLevel=1", "@" + args, getClass().getName(), directory.toString(), boundary)
+                "-XX:TieredStopAtLevel=1", "@" + args, getClass().getName(), directory.toString(), boundary, operation)
                 .redirectErrorStream(true).redirectOutput(log.toFile()).start();
         try {
             long start = System.nanoTime();

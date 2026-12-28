@@ -136,6 +136,13 @@ Before connecting a real feed, test your configuration and handler together:
 The walkthroughs give executable examples, but aren't a substitute for the host
 application's own crash, checkpoint and operational tests.
 
+## Process every public revision
+
+For a worker that must catch up on intermediate changes after a disconnect,
+see [durable view output](durable-output.md). This unreleased option binds one
+serial worker to one fixed SQLite view. Choose it when creating a new store.
+An ordinary subscription continues to recover current state.
+
 ## Register a view after startup
 
 `registerView` is available from embedded 0.1.3. It adds a view while the

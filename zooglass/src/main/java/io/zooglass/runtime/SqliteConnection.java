@@ -37,7 +37,7 @@ final class SqliteConnection {
         configure(connection, null);
     }
 
-    static void configure(Connection connection, Integer expectedSchema) throws SQLException {
+    static void configure(Connection connection, java.util.function.IntPredicate expectedSchema) throws SQLException {
         try (var statement = connection.createStatement()) {
             statement.execute("PRAGMA busy_timeout=1000");
             // In WAL mode, EXCLUSIVE retains ownership for the connection's lifetime.
@@ -47,7 +47,7 @@ final class SqliteConnection {
                 }
             }
             // Reading even user_version before requesting EXCLUSIVE can open the WAL in shared mode.
-            if (expectedSchema != null && StoreTenant.schema(connection) != expectedSchema) {
+            if (expectedSchema != null && !expectedSchema.test(StoreTenant.schema(connection))) {
                 throw new SQLException("Unexpected SQLite schema");
             }
             try (var mode = statement.executeQuery("PRAGMA journal_mode=WAL")) {

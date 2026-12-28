@@ -30,13 +30,17 @@ record OutputProfile(UUID feedId, String consumer, int maxRecords, long maxBytes
     static ViewCoordinator create(Path file, RuntimeConfiguration configuration, String consumer,
             int maxRecords, long maxBytes, int maxRecordBytes) {
         var profile = new OutputProfile(UUID.randomUUID(), consumer, maxRecords, maxBytes, maxRecordBytes);
+        return profile.create(file, configuration);
+    }
+
+    ViewCoordinator create(Path file, RuntimeConfiguration configuration) {
         validate(configuration);
         try {
             file = Files.createFile(file.toAbsolutePath().normalize());
         } catch (IOException failure) {
             throw new IllegalStateException("Output requires a new SQLite file", failure);
         }
-        return ViewCoordinator.recording(configuration, file.toString(), new Opening(profile, true));
+        return ViewCoordinator.recording(configuration, file.toString(), new Opening(this, true));
     }
 
     ViewCoordinator reopen(Path file, RuntimeConfiguration configuration) {
@@ -44,7 +48,7 @@ record OutputProfile(UUID feedId, String consumer, int maxRecords, long maxBytes
         return ViewCoordinator.recording(configuration, file.toString(), new Opening(this, false));
     }
 
-    private static void validate(RuntimeConfiguration configuration) {
+    static void validate(RuntimeConfiguration configuration) {
         configuration.validate();
         if (!"sqlite".equals(configuration.storage()) || configuration.views().size() != 1
                 || configuration.sources().stream().anyMatch(source -> !"untracked".equals(source.progress().mode()))) {

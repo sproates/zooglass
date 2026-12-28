@@ -72,7 +72,7 @@ order. Exposed types must be supported embedded types or `java.*` types. Other
 public packages shipped inside the JAR do not become supported APIs.
 
 The checker remains conservative: unclassified API differences and every dependency-byte
-change stop qualification. One explicit classification permits the 0.1.2-to-0.1.3
+change stop qualification. The registration classification permits the 0.1.2-to-0.1.3
 addition of `EmbeddedRuntime.registerView(String)` and the complete
 `ViewRegistrationResult` enum (`REGISTERED`, `UNCHANGED`, `CONFLICT`, in that order).
 It requires the published 0.1.2 baseline pin and candidate version 0.1.3. Removing
@@ -80,7 +80,13 @@ precisely those additions must leave every previous declaration unchanged; extra
 methods, enum changes or unrelated API changes are refused. This adds a new enum,
 not constants to an existing enum that callers may switch over.
 
-This is not a general additive-change rule or a command-line override. The old
+For the 0.1.5 rehearsal against the published 0.1.4 pin, the
+[output classifier](output_compatibility.py) checks the [exact added signatures](output-api.json).
+Only the three factory/access methods and the complete `EmbeddedOutput` family
+are admitted. Removing them must restore the previous API verbatim. This
+does not select a release date or publish a library.
+
+These checks apply only to the specified transitions. The old
 binary, separately compiled source and SQLite probes still run, and signing repeats
 the same verification. The [accepted policy](../../docs/design/embedded-release.md#version-and-upgrade-policy)
 requires compatible patches and migration guidance for breaking minor releases.

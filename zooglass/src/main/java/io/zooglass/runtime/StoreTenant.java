@@ -20,7 +20,7 @@ final class StoreTenant {
     /** Returns true only when an empty store needs binding after its schema is created. */
     static boolean check(Connection connection, String tenant) throws SQLException {
         int schema = schema(connection);
-        if (schema == SqliteOutput.SCHEMA || SqliteOutput.present(connection)) {
+        if (SqliteOutput.supports(schema) || SqliteOutput.present(connection)) {
             throw new SQLException("Output database requires its original feed");
         }
         if (schema == OWNED_SCHEMA) {

@@ -8,16 +8,18 @@ Existing releases deliver current state.
 
 ## Implementation status
 
-The internal SQLite recording proof stores a versioned public snapshot in
+The development library stores a versioned public snapshot in
 the transaction that commits the view and receipt. It covers the fixed
 profile below. The two order histories retain different fourth snapshots.
 Killing the writer immediately before or after SQLite commit tests recovery
 when the caller never received a receipt.
 
-There is no public switch or reader yet. Pending records cannot be drained
-in this proof. Once a limit is reached, further output-producing publications
-can be refused indefinitely. Pull, acknowledgement and independent destination
-recovery remain separate work. See the [storage boundary](../../../zooglass/docs/sqlite-storage.md#internal-output-store).
+The [embedded worker guide](../../../zooglass/embedded/durable-output.md)
+describes the unreleased pull API. Killing the owner on either side of the
+acknowledgement commit tests that the same head or its exact successor
+returns. [SQLite recovery](../../../zooglass/docs/sqlite-storage.md#output-store)
+checks the retained suffix. Independent destination recovery and cost
+qualification remain open. The standalone service still delivers current state.
 
 ## When a snapshot is enough
 
@@ -37,7 +39,7 @@ paid. The consumer disconnects after version 3 and returns after version 5.
 The first history needs a reservation review and the second does not. Both end
 with the same public state. Even the final version and source sequences agree.
 Keep using the [existing consumer contracts](consumers.md) for a current-state
-replica. Use the proposed queue when an unseen intermediate **view change**
+replica. Use the durable queue when an unseen intermediate **view change**
 matters. Use the authoritative source log for every input attempt, including
 events that never changed a view.
 
@@ -162,7 +164,7 @@ transaction. Prove that exclusion before broadening the profile.
 
 ## Read, apply, acknowledge
 
-Proposed owner operations, with names illustrative only:
+Use one serial worker per feed.
 
 1. `peek()` returns the oldest unacknowledged detached record or empty.
    It never consumes or leases the row. One application-owned serial worker
@@ -172,7 +174,7 @@ Proposed owner operations, with names illustrative only:
    any work or correction **in that same transaction**. On a duplicate, verify
    the saved identity and skip repeated work. Stop on a gap or conflicting
    content. Recheck current business conditions before irreversible action.
-3. After the destination commits, call `ack(feedId, offset)` for that head.
+3. After the destination commits, call `acknowledge(feedId, offset)` for that head.
    Atomically advance the acknowledged prefix, prune the row and release its
    budget. A repeat for an already acknowledged positive offset in that feed
    succeeds without moving the head. Reject wrong feeds, invalid offsets and

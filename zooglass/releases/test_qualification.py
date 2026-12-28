@@ -267,6 +267,17 @@ class QualificationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'retained pin'):
             qualification.verify_report(output, self.candidate, self.prepared, 'c' * 64, '0' * 64)
 
+    def test_output_candidate_requires_the_reviewed_policy(self):
+        bound = deepcopy(self.bound)
+        bound['version'] = '0.1.5'
+        bound.update(published_baseline.baseline_bindings('0.1.5', published_baseline.required_record('0.1.5')))
+        evidence = compatibility_evidence(bound)
+        evidence['candidate']['coordinates']['version'] = '0.1.5'
+        with self.assertRaises(ValueError):
+            qualification.validate_embedded(evidence, bound)
+        evidence['apiPolicy'] = qualification.OUTPUT_POLICY
+        qualification.validate_embedded(evidence, bound)
+
     def test_report_requires_complete_published_embedded_evidence(self):
         output = self.root / 'report'
         original = qualification.qualify(self.candidate, self.prepared, 'c' * 64, output)

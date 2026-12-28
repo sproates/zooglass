@@ -1,9 +1,11 @@
 package io.zooglass.runtime;
 
+import io.zooglass.embedded.EmbeddedOutput;
 import io.zooglass.logging.OperationalLog;
 
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.util.Optional;
 
 /** Commits a staged image before installing it; any storage failure requires recovery. */
 final class SqliteState implements StateStore {
@@ -50,7 +52,7 @@ final class SqliteState implements StateStore {
         try {
             rows = new SqliteStateRows(connection);
             output = opening == null ? null : new SqliteOutput(connection, opening.profile);
-            SqliteConnection.configure(connection, output != null && !opening.create ? SqliteOutput.SCHEMA : null);
+            SqliteConnection.configure(connection, output != null && !opening.create ? SqliteOutput::supports : null);
             connection.setAutoCommit(false);
             boolean bind = output == null && StoreTenant.check(connection, tenant);
             var restored = output == null ? rows.restore(configuration) : output.restore(rows, configuration, opening.create);
@@ -107,6 +109,30 @@ final class SqliteState implements StateStore {
     void installOutput(StateImage next, io.zooglass.api.ViewSnapshot snapshot) {
         current();
         commit(next, snapshot == null ? null : output.prepare(snapshot));
+    }
+
+    EmbeddedOutput.Status outputStatus() {
+        current();
+        return output.status();
+    }
+
+    Optional<EmbeddedOutput.Change> peekOutput() {
+        current();
+        try {
+            return output.peek();
+        } catch (SQLException | RuntimeException failure) {
+            throw unavailable(OperationalLog.StoreOperation.INSTALL, "Cannot read output; restart required", failure);
+        }
+    }
+
+    void acknowledgeOutput(long offset) {
+        current();
+        try {
+            output.acknowledge(offset);
+            connection.commit();
+        } catch (SQLException | RuntimeException failure) {
+            throw unavailable(OperationalLog.StoreOperation.INSTALL, "Output commit uncertain; restart required", failure);
+        }
     }
 
     private void commit(StateImage next, byte[] record) {

@@ -2,6 +2,7 @@ package io.zooglass.runtime;
 
 import io.zooglass.api.ViewSnapshot;
 import io.zooglass.embedded.EmbeddedOptions;
+import io.zooglass.embedded.EmbeddedOutput;
 import io.zooglass.embedded.EmbeddedConfigurationException;
 import io.zooglass.embedded.ViewRegistrationResult;
 import io.zooglass.embedded.EmbeddedSnapshot;
@@ -18,6 +19,7 @@ import io.zooglass.embedded.SubscriptionClosedException.Reason;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
@@ -64,9 +66,35 @@ public final class EmbeddedRuntimeOwner implements AutoCloseable {
 
     private static EmbeddedRuntimeOwner open(RuntimeConfiguration configuration, String database,
             ReceiptClock clock, OwnedAlarms alarms, int capacity) {
+        return acquire(() -> new ViewCoordinator(configuration, database, clock, null, alarms::acquire),
+                alarms, capacity);
+    }
+
+    public static EmbeddedRuntimeOwner createWithOutput(String document, EmbeddedOptions options,
+            EmbeddedOutput.Options output) {
+        return openOutput(document, options, output, UUID.randomUUID(), true);
+    }
+
+    public static EmbeddedRuntimeOwner reopenWithOutput(String document, EmbeddedOptions options,
+            EmbeddedOutput.Options output, UUID feedId) {
+        return openOutput(document, options, output, feedId, false);
+    }
+
+    private static EmbeddedRuntimeOwner openOutput(String document, EmbeddedOptions options,
+            EmbeddedOutput.Options output, UUID feedId, boolean create) {
+        var configuration = EmbeddedProfile.validate(document, options);
+        if (output == null) throw new IllegalArgumentException("Output options are required");
+        var profile = new OutputProfile(feedId, output.consumer(), output.maxRecords(),
+                output.maxBytes(), output.maxRecordBytes());
+        OutputProfile.validate(configuration);
+        return acquire(() -> create ? profile.create(options.database(), configuration)
+                        : profile.reopen(options.database(), configuration),
+                new OwnedAlarms(SystemAlarmScheduler::new), options.maxSubscriptions());
+    }
+
+    private static EmbeddedRuntimeOwner acquire(Supplier<ViewCoordinator> open, OwnedAlarms alarms, int capacity) {
         try {
-            var coordinator = new ViewCoordinator(configuration, database, clock, null, alarms::acquire);
-            var owner = new EmbeddedRuntimeOwner(coordinator, alarms, capacity);
+            var owner = new EmbeddedRuntimeOwner(open.get(), alarms, capacity);
             alarms.started.complete(owner);
             return owner;
         } catch (RuntimeException | Error problem) {
@@ -77,9 +105,53 @@ public final class EmbeddedRuntimeOwner implements AutoCloseable {
         }
     }
 
+    public void requireOutput() {
+        synchronized (coordinator) {
+            requireOpen();
+            if (coordinator.outputProfile == null) throw new UnsupportedOperationException("Output is disabled");
+        }
+    }
+
+    public EmbeddedOutput.Status outputStatus() {
+        synchronized (coordinator) {
+            requireOutput();
+            return coordinator.outputStatus();
+        }
+    }
+
+    public Optional<EmbeddedOutput.Change> peekOutput() {
+        synchronized (coordinator) {
+            requireOutput();
+            try {
+                return coordinator.peekOutput();
+            } catch (RuntimeException | Error problem) {
+                throw fail(problem);
+            }
+        }
+    }
+
+    public void acknowledgeOutput(UUID feedId, long offset) {
+        synchronized (coordinator) {
+            var status = outputStatus();
+            if (!status.feedId().equals(feedId) || offset <= 0) {
+                throw new IllegalArgumentException("Expected the original feed and a positive offset");
+            }
+            if (offset <= status.acknowledged()) return;
+            if (status.head() == null || offset != status.head()) {
+                throw new IllegalArgumentException("Only the current head can be acknowledged");
+            }
+            try {
+                coordinator.acknowledgeOutput(offset);
+            } catch (RuntimeException | Error problem) {
+                throw fail(problem);
+            }
+        }
+    }
+
     public ViewRegistrationResult registerView(String json) {
         synchronized (coordinator) {
             requireOpen();
+            if (coordinator.outputProfile != null) throw new UnsupportedOperationException("Output view is fixed");
             RuntimeConfiguration.View definition;
             try {
                 definition = EmbeddedViewDefinition.parse(json);

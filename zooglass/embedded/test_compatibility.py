@@ -113,6 +113,41 @@ class ApiPolicyTest(unittest.TestCase):
             run_probe(Path("classes"), Path("libraries"), Path("store.sqlite"), "reopen")
 
 
+class OutputPolicyTest(unittest.TestCase):
+    def test_only_reviewed_output_additions_on_the_published_predecessor(self):
+        pin = json.loads((ROOT / 'coordinated-baselines/0.1.4.json').read_text())['baselineManifestSha256']
+        additions = json.loads((ROOT / 'output-api.json').read_text())
+        runtime = 'io.zooglass.embedded.EmbeddedRuntime'
+        baseline = api_fixture()
+        options = 'io.zooglass.embedded.EmbeddedOptions'
+        baseline['classes'][options] = ['public final class ' + options + ' {']
+        candidate = deepcopy(baseline)
+        candidate['classes'][runtime].extend(additions.pop(runtime))
+        candidate['classes'].update(additions)
+
+        def check(value, predecessor=pin, version='0.1.5'):
+            return compare_api(baseline, value, baseline_sha256=predecessor, candidate_version=version)
+
+        self.assertIn('classified 0.1.4-to-0.1.5', check(candidate))
+        for other, version in [('0' * 64, '0.1.5'), (pin, '0.1.6')]:
+            with self.assertRaises(ValueError):
+                check(candidate, other, version)
+        for name in [runtime, *additions]:
+            changed = deepcopy(candidate)
+            changed['classes'][name].pop()
+            with self.assertRaises(ValueError):
+                check(changed)
+        for change in ['extra', 'removed']:
+            changed = deepcopy(candidate)
+            members = changed['classes'][runtime]
+            if change == 'extra':
+                members.extend(['public void skip();', 'descriptor: ()V'])
+            else:
+                del members[1:3]
+            with self.assertRaises(ValueError):
+                check(changed)
+
+
 class RegistrationPolicyTest(unittest.TestCase):
     # Independent expected javap output for the reviewed public enum.
     ENUM = '''public final class io.zooglass.embedded.ViewRegistrationResult extends java.lang.Enum<io.zooglass.embedded.ViewRegistrationResult> {

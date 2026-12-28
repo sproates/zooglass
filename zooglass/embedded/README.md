@@ -23,6 +23,9 @@ over existing configured sources. The [registration walkthrough](../../examples/
 shows how to retain desired configuration and recover an interrupted addition.
 The [qualification record](registration-qualification.md) covers concurrency, recovery and compatibility.
 
+The development library also offers [durable view output](durable-output.md)
+for one SQLite view. This addition is unreleased and requires a new file.
+
 ## Use the API
 
 Only `io.zooglass.embedded` is the supported application namespace. Its signatures

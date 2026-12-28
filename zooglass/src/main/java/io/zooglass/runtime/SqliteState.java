@@ -50,10 +50,7 @@ final class SqliteState implements StateStore {
         try {
             rows = new SqliteStateRows(connection);
             output = opening == null ? null : new SqliteOutput(connection, opening.profile);
-            if (output != null && !opening.create && StoreTenant.schema(connection) != SqliteOutput.SCHEMA) {
-                throw new SQLException("Expected output database");
-            }
-            SqliteConnection.configure(connection);
+            SqliteConnection.configure(connection, output != null && !opening.create ? SqliteOutput.SCHEMA : null);
             connection.setAutoCommit(false);
             boolean bind = output == null && StoreTenant.check(connection, tenant);
             var restored = output == null ? rows.restore(configuration) : output.restore(rows, configuration, opening.create);

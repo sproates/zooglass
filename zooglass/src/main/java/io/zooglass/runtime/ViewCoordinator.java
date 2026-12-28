@@ -502,8 +502,12 @@ public final class ViewCoordinator implements AutoCloseable {
     }
 
     private Optional<ViewSnapshot> project(StateImage image, String viewId, String entityId) {
+        return project(views, image, viewId, entityId);
+    }
+
+    static Optional<ViewSnapshot> project(ViewTransitions views, StateImage image, String viewId, String entityId) {
         try {
-            return retainedSnapshot(image, viewId, entityId).map(ViewSnapshot::from);
+            return snapshotWithData(views, image, viewId, entityId, UnaryOperator.identity()).map(ViewSnapshot::from);
         } catch (RuntimeException failure) {
             throw new SnapshotProjectionFailure(failure);
         }
@@ -511,7 +515,7 @@ public final class ViewCoordinator implements AutoCloseable {
 
     private Optional<Snapshot> snapshotOf(StateImage state, String viewId, String entityId) {
         return snapshotWithData(
-                state, viewId, entityId,
+                views, state, viewId, entityId,
                 data -> {
                     Map<String, JsonNode> copy = new LinkedHashMap<>();
                     data.forEach((name, retained) -> copy.put(name, retained.deepCopy()));
@@ -519,13 +523,8 @@ public final class ViewCoordinator implements AutoCloseable {
                 });
     }
 
-    /** Only the defensive public projector may consume this storage-backed wrapper. */
-    private Optional<Snapshot> retainedSnapshot(StateImage state, String viewId, String entityId) {
-        return snapshotWithData(state, viewId, entityId, UnaryOperator.identity());
-    }
-
-    private Optional<Snapshot> snapshotWithData(
-            StateImage state, String viewId, String entityId,
+    private static Optional<Snapshot> snapshotWithData(
+            ViewTransitions views, StateImage state, String viewId, String entityId,
             UnaryOperator<Map<String, JsonNode>> selectData) {
         StoredView stored = state.views().get(new ViewEntity(viewId, entityId));
         var status = views.status(viewId, entityId, stored, state.streams());

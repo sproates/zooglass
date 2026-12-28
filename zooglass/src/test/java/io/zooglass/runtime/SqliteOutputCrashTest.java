@@ -38,11 +38,14 @@ public class SqliteOutputCrashTest {
         Files.writeString(directory.resolve("profile"), StateRowJson.JSON.writeValueAsString(profile));
         killAtCommit(boundary);
         boolean committed = boundary.equals("AFTER_COMMIT");
-        assertThat(records(file)).hasSize(committed ? 2 : 1);
+        // Let the owner encounter the crash WAL before any inspection connection.
         try (var owner = profile.reopen(file, configuration(false))) {
             var view = owner.projectedSnapshot("dispatch", "order-42").orElseThrow();
             assertThat(view.version()).isEqualTo(committed ? 2 : 1);
             assertThat(view.data().get("order").get("value").asText()).isEqualTo(committed ? "closed" : "open");
+        }
+        assertThat(records(file)).hasSize(committed ? 2 : 1);
+        try (var owner = profile.reopen(file, configuration(false))) {
             var result = owner.apply(event("order", 2, "closed"));
             assertThat(result.status()).isEqualTo(committed ? "duplicate" : "committed");
             assertThat(result.version()).isEqualTo(2);

@@ -195,7 +195,7 @@ updated byte and record totals in the same transaction. The checksum does
 not authenticate the database.
 
 Reopening checks the retained history from offset 1, its accounting and the
-latest version for each stored entity. Keep the original file and feed identity
+latest public snapshot for each stored entity. Keep the original file and feed identity
 together. An interrupted creation can leave an unusable file. Creation never
 overwrites an existing path and reopening never creates a missing database.
 There is no supported service command or embedded API for this format yet.

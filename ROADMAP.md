@@ -90,9 +90,10 @@ delivery date:
 
 - **Server-Sent Events (SSE).** Add SSE delivery for live views, with explicit snapshot, reconnect, slow-client and access behaviour consistent with the client-recovery contract.
 
-- **Downstream event delivery.** The [durable output proposal](docs/design/integrations/downstream-output.md)
-  explores retaining every public change to one view until a trusted consumer
-  acknowledges it. Existing releases recover current snapshots only.
+- **Downstream event delivery.** The [durable output design](docs/design/integrations/downstream-output.md)
+  covers retaining every public change to one view until a trusted consumer
+  acknowledges it. An internal SQLite proof records the changes. Reading and
+  acknowledging them remain planned. Existing releases recover current snapshots only.
 - **New demo scenarios.** Build on vehicles, orders and sports with scenarios that show a different problem ZooGlass solves and what the application developer gains.
 - **Reusable front-end components.** Investigate which parts of the demos would be useful in applications that provide their own UI.
 - **Real data sources.** Investigate which independently operated sources to support first and whether their integration code would make a useful adapter.

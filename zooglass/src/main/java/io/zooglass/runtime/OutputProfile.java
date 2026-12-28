@@ -8,7 +8,8 @@ import java.util.UUID;
 /** Internal, single-owner recording profile. A missing feed must never be silently replaced. */
 record OutputProfile(UUID feedId, String consumer, int maxRecords, long maxBytes, int maxRecordBytes) {
     OutputProfile {
-        if (feedId == null || consumer == null || consumer.isBlank() || !consumer.equals(consumer.strip())
+        if (feedId == null || consumer == null || consumer.isBlank()
+                || consumer.length() > 256 || !consumer.equals(consumer.strip())
                 || maxRecords < 1 || maxRecordBytes < 1 || maxRecordBytes > maxBytes) {
             throw new IllegalArgumentException("Invalid output identity or limits");
         }

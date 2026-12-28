@@ -6,6 +6,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -34,7 +36,7 @@ class OutputRecoveryTests {
         assertThatThrownBy(() -> new ViewCoordinator(config, file.toString())).isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> StoreAdoption.adopt(file, "tenant")).isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> profile.reopen(file, configuration(true))).isInstanceOf(IllegalStateException.class);
-        for (var other : java.util.List.of(
+        for (var other : List.of(
                 new OutputProfile(UUID.randomUUID(), "worker", 10, 50000, 10000),
                 new OutputProfile(profile.feedId(), "other", 10, 50000, 10000),
                 new OutputProfile(profile.feedId(), "worker", 11, 50000, 10000))) {
@@ -54,12 +56,54 @@ class OutputRecoveryTests {
     @Test
     void rejectsUnsupportedDefinitionsBeforeCreatingAFile() {
         var file = directory.resolve("orders");
-        for (var config : java.util.List.of(RequiredContributionTests.configuration("memory"),
+        assertThatThrownBy(() -> OutputProfile.create(file, configuration(false), "x".repeat(257), 1, 1, 1))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(file).doesNotExist();
+        var base = configuration(false);
+        var tracked = new RuntimeConfiguration.Source("order", "v1",
+                new RuntimeConfiguration.Progress("contiguousSequence", 1L, 10L, 10L));
+        var arrival = new RuntimeConfiguration.View("dispatch",
+                Map.of("order", new RuntimeConfiguration.Field("order", "updated", "arrival")));
+        var timed = new RuntimeConfiguration.View("dispatch", Map.of("order",
+                new RuntimeConfiguration.Field("order", "updated", "latestBySequence", null, null, null,
+                        new RuntimeConfiguration.Freshness("receiptAge", 100L))));
+        for (var config : List.of(
+                new RuntimeConfiguration(2, "memory", 30, 10, 10, base.sources(), base.views()),
+                new RuntimeConfiguration(2, "sqlite", 30, 10, 10, base.sources(), List.of(arrival)),
+                new RuntimeConfiguration(2, "sqlite", 30, 10, 10, base.sources(), List.of(timed)),
+                new RuntimeConfiguration(2, "sqlite", 30, 10, 10,
+                        List.of(tracked, base.sources().get(1), base.sources().get(2)), base.views()),
                 RequiredContributionTests.configuration("sqlite"))) {
+            config.validate();
             assertThatThrownBy(() -> OutputProfile.create(file, config, "worker", 10, 50000, 10000))
                     .isInstanceOf(IllegalArgumentException.class);
             assertThat(file).doesNotExist();
         }
+    }
+
+    @Test
+    void aSecondOwnerCannotWriteWhileTheFirstIsLive() {
+        var file = directory.resolve("orders");
+        var config = configuration(false);
+        var profile = seed(file);
+        try (var first = profile.reopen(file, config)) {
+            assertThatThrownBy(() -> profile.reopen(file, config)).isInstanceOf(IllegalStateException.class);
+            assertThat(first.apply(event("order", 2, "closed")).status()).isEqualTo("committed");
+        }
+    }
+
+    @Test
+    void unchangedVersionCannotHideAChangedPublicFloor() throws Exception {
+        var file = directory.resolve("orders");
+        var config = configuration(false);
+        OutputProfile profile;
+        try (var owner = OutputProfile.create(file, config, "worker", 10, 50000, 10000)) {
+            profile = owner.outputProfile;
+            owner.apply(event("order", 2, "open"));
+        }
+        execute(file, "UPDATE streams SET state=json_set(state, '$.floor', 2)");
+        assertThatThrownBy(() -> profile.reopen(file, config)).isInstanceOf(IllegalStateException.class)
+                .hasRootCauseMessage("Output snapshot differs from recovered view");
     }
 
     @ParameterizedTest

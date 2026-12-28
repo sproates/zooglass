@@ -50,7 +50,7 @@ final class SqliteOutput {
             bytes = row.getLong(4);
         }
         var image = rows.restoreOutput(configuration);
-        verifyRecords(image, configuration.views().getFirst().id());
+        verifyRecords(image, configuration);
         return image;
     }
 
@@ -74,7 +74,9 @@ final class SqliteOutput {
         StoreTenant.setSchema(connection, SCHEMA);
     }
 
-    private void verifyRecords(StateImage image, String view) throws SQLException {
+    private void verifyRecords(StateImage image, RuntimeConfiguration configuration) throws SQLException {
+        var views = new ViewTransitions(configuration);
+        String view = configuration.views().getFirst().id();
         long count = 0;
         long size = 0;
         long version = 0;
@@ -100,7 +102,16 @@ final class SqliteOutput {
                         || snapshot.version() > image.version()) {
                     throw new SQLException("Invalid output envelope");
                 }
-                latest.put(new StateImage.ViewEntity(view, snapshot.entityId()), snapshot.version());
+                var key = new StateImage.ViewEntity(view, snapshot.entityId());
+                var current = image.views().get(key);
+                if (current == null || snapshot.version() > current.version()) {
+                    throw new SQLException("Output ahead of recovered view");
+                }
+                if (snapshot.version() == current.version()
+                        && !snapshot.equals(ViewCoordinator.project(views, image, view, key.entityId()).orElseThrow())) {
+                    throw new SQLException("Output snapshot differs from recovered view");
+                }
+                latest.put(key, snapshot.version());
                 version = snapshot.version();
                 size = Math.addExact(size, encoded.length);
             }

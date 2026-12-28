@@ -588,6 +588,10 @@ flowchart TB
   state["InMemoryState.java<br/>Memory-only installation"]
   sqlite["SqliteState.java<br/>Commit before memory installation"]
   rows["SqliteStateRows.java<br/>Schema and changed-row persistence"]
+  outputProfile["OutputProfile.java<br/>Fixed view and feed identity"] -->|internal opt-in| coordinator
+  sqlite -->|same transaction| output["SqliteOutput.java<br/>Append and validate retained revisions"]
+  output -->|bounded public snapshot| envelopeRecord["OutputRecord.java"]
+  envelopeRecord --> rowJson
   postgres["PostgresState.java<br/>Internal checked transactions"]
   profile["HaStaticProfile.java<br/>Static admission and immutable binding"]
   image["PostgresImage.java<br/>Typed image and recovery checks"]
@@ -671,6 +675,11 @@ the selected contribution module then chooses the visible value. Hidden changes
 replace stored candidates without advancing the snapshot version when exposed
 status is unchanged. Progress, source observation and floor changes are visible
 metadata and can advance the version without changing selected values.
+
+In the internal [output profile](sqlite-storage.md#internal-output-store),
+the coordinator projects a touched entity only when its final view version
+advances. `SqliteOutput` checks the encoded envelope against both budgets
+before any state write. The live listener path still runs after commit.
 
 `SqliteStateRows` owns the schema and JSON row format. `RecoveryValidation`
 checks stored definitions and stream receipts, delegates retained target outcomes

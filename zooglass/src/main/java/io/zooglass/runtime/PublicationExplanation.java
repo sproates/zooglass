@@ -77,7 +77,9 @@ final class PublicationExplanation {
     ExplainedPublication complete(PublicationOutcome outcome) {
         // All allocations for an installed result precede storage installation.
         // Rejected candidates and historical duplicate targets are deliberately discarded.
-        return installed == null ? result(outcome, false, List.of()) : installed;
+        // Output capacity can reject the candidate after its explanation was prepared.
+        return installed != null && installed.outcome() == outcome
+                ? installed : result(outcome, false, List.of());
     }
 
     private static ExplainedPublication result(

@@ -26,7 +26,21 @@ final class SqliteStateRows {
     }
 
     StateImage restore(RuntimeConfiguration configuration) throws SQLException {
-        int schema = initialiseSchema();
+        return restore(configuration, initialiseSchema(), false);
+    }
+
+    StateImage restoreOutput(RuntimeConfiguration configuration) throws SQLException {
+        // The output marker wraps exactly the static schema-4 row format. Never migrate it.
+        try (var query = connection.createStatement();
+                var row = query.executeQuery("SELECT configuration FROM runtime WHERE id=1")) {
+            if (!row.next() || !JSON.readTree(row.getString(1)).equals(JSON.readTree(encodeConfiguration(configuration)))) {
+                throw new SQLException("Stored output view configuration changed");
+            }
+        }
+        return restore(configuration, PROGRESS_SCHEMA, true);
+    }
+
+    private StateImage restore(RuntimeConfiguration configuration, int schema, boolean fixed) throws SQLException {
         boolean fresh = schema == 0;
         int targetSchema =
                 configuration.tracksFacts()
@@ -110,6 +124,7 @@ final class SqliteStateRows {
         }
         var restored = new StateImage(version, Map.copyOf(streams), Map.copyOf(views), lastWall);
         RecoveryValidation.image(restored, configuration);
+        if (fixed) return restored;
         try (var update =
                 connection.prepareStatement(
                         "INSERT INTO runtime(id, version, configuration) VALUES(1, ?, ?) ON"

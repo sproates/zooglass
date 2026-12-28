@@ -1,10 +1,23 @@
 # Delivering every change to a downstream system
 
-**Proposal.** Start with one durable queue of changes to a configured view,
+**Accepted design.** Start with one durable queue of changes to a configured view,
 read by one trusted consumer through the embedded Java library. Build the
 recording step in the shared runtime. Keep the standalone network API and
 broker adapters separate until the crash and recovery contract is proven.
 Existing releases deliver current state.
+
+## Implementation status
+
+The internal SQLite recording proof stores a versioned public snapshot in
+the transaction that commits the view and receipt. It covers the fixed
+profile below. The two order histories retain different fourth snapshots.
+Killing the writer immediately before or after SQLite commit tests recovery
+when the caller never received a receipt.
+
+There is no public switch or reader yet. Pending records cannot be drained
+in this proof. Once a limit is reached, further output-producing publications
+can be refused indefinitely. Pull, acknowledgement and independent destination
+recovery remain separate work. See the [storage boundary](../../../zooglass/docs/sqlite-storage.md#internal-output-store).
 
 ## When a snapshot is enough
 
@@ -65,7 +78,7 @@ This was a local observation, not a release qualification or crash test.
 | Application journal or broker send from a listener | Only what the listener successfully recorded. A crash after the view commit can lose the change. |
 | Transactional outbox in ZooGlass | The exact public change and its source decision commit together. Unacknowledged changes consume storage and can eventually block writes. |
 
-The last option is the proposal. For example, a Java application can relay
+The design uses the last option. For example, a Java application can relay
 these records to a separate fulfilment database. It owns that connection,
 credentials and business rules. Embedded pull lets us test the contract
 without adding a network-wide right to read every entity or acknowledge

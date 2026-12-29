@@ -13,7 +13,7 @@ Use a clean committed checkout and the same JDK 25 for Java, javac, Javadoc and 
 From the repository root:
 
 ```sh
-python3 zooglass/releases/prepare_candidate.py --version 0.1.5 \
+python3 zooglass/releases/prepare_candidate.py --version 0.1.6 \
   --seed "$HOME/.m2/repository" --output zooglass/target/coordinated-candidate
 ```
 
@@ -120,9 +120,10 @@ by the local qualification command below.
 
 ## Qualify against a published predecessor
 
-CI rehearses a compatible 0.1.5 patch against the published 0.1.4 library.
-This does not schedule a release. The historical 0.1.4 candidate still
-requires embedded 0.1.3. Later versions need an explicit policy decision.
+CI rehearses 0.1.6 against the published 0.1.5 library. The only allowed API
+addition is [durable embedded output](../embedded/compatibility.md).
+Historical 0.1.5 and 0.1.4 still require 0.1.4 and 0.1.3 respectively, with
+unchanged public signatures. Later versions need an explicit policy decision.
 
 Preparation reads the predecessor record, downloads the pinned compatibility
 archive once into a hash-addressed cache and compiles the frozen consumer
@@ -137,20 +138,20 @@ python3 zooglass/releases/prepare_qualification.py \
   --baseline-cache zooglass/target/published-baselines
 ```
 
-### Where the 0.1.4 baseline comes from
+### Where the published baseline comes from
 
-The 0.1.4 release did not ship a compatibility archive. A maintainer froze
-the original consumer, class files, API and SQLite store using the retained
-candidate and the tagged 0.1.4 checkout. The candidate manifest matched the
-signed [release package](https://github.com/sproates/zooglass/releases/tag/v0.1.4)
-and the library matched the JAR read back from Maven Central. The
-[coordinated baseline record](../embedded/coordinated-baselines/0.1.4.json)
-pins those bytes separately from the historical release indexes.
+The [0.1.5 record](../embedded/coordinated-baselines/0.1.5.json) pins the
+[compatibility archive](https://github.com/sproates/zooglass/releases/tag/embedded-baseline-0.1.5)
+separately from the [product release](https://github.com/sproates/zooglass/releases/tag/v0.1.5).
+The consumer source, classes, API and SQLite store were frozen with the
+retained candidate from the tagged checkout. Its manifest matched the signed
+release package and the library matched the JAR read back from Maven Central.
 
-The [evidence archive](https://github.com/sproates/zooglass/releases/tag/embedded-baseline-0.1.4)
-is separate from the product release. Preparation verifies the candidate
-and library hashes as well as the archive and manifest. Keep the frozen
-database intact. Recreating it can change its bytes even with the same inputs.
+The 0.1.4 and 0.1.5 embedded JARs are byte-identical. Their source commits,
+candidate manifests and baseline identities differ. Never substitute the
+[older archive](https://github.com/sproates/zooglass/releases/tag/embedded-baseline-0.1.4)
+or recreate the frozen database. Even the same inputs can produce different
+SQLite bytes.
 
 ### Check the prepared candidate
 
@@ -807,8 +808,8 @@ records the new body and unchanged publication identity.
 ## Rehearse browser downloads
 
 The [browser distribution](../../docs/design/integrations/browser-distribution.md)
-is experimental. CI runs the 0.1.5 fixture against the candidate service
-and published 0.1.4 service. The published 0.1.4 release has no browser distribution.
+is experimental. CI runs the 0.1.6 fixture against the candidate service
+and published 0.1.5 service.
 Do not publish rehearsal packages or use them as an npm version reservation.
 
 From the same clean checkout, install Workbench dependencies with
@@ -820,14 +821,14 @@ signed by the same disposable key records its hash, the combined candidate
 hash, source commit, service JAR, browser download hashes and sizes, and tool
 versions. Keep `browserManifestSha256` from `reference.json` separately.
 
-For qualification, prepare the published 0.1.4 JAR and install the three pinned
+For qualification, prepare the published 0.1.5 JAR and install the three pinned
 Playwright engines. Use an empty output path and the retained pin.
 
 ```sh
 python3 zooglass/releases/browser_qualification.py \
   --directory zooglass/target/combined-signing-rehearsal/browser \
   --pin RETAINED_BROWSER_MANIFEST_SHA256 \
-  --previous /path/to/zooglass-0.1.4.jar \
+  --previous /path/to/zooglass-0.1.5.jar \
   --output zooglass/target/browser-qualification
 ```
 
@@ -893,8 +894,8 @@ relative `path` and an independently retained `sha256`.
   must share the Java package's signer, source, version, combined manifest
   and service bytes. Both archive hashes must appear in the documentation.
 - `qualification` pins `report.json`. The verifier checks the four TAP logs
-  against the report and requires all twelve named results. The first browser
-  release targets the candidate service and the published 0.1.4 service.
+  against the report and requires all twelve named results. Test each client
+  against its matching service and the pinned preceding service release.
 
 ```mermaid
 flowchart LR

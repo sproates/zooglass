@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      REHEARSAL_VERSION: 0.1.5
+      REHEARSAL_VERSION: 0.1.6
     outputs:
       browser-sha256: ${{ steps.browser.outputs.pin }}
       transfer-sha256: ${{ steps.transfer.outputs.transfer-sha256 }}
@@ -76,7 +76,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: zooglass/target/published-baselines
-          key: published-baseline-${{ hashFiles('zooglass/embedded/coordinated-baselines/0.1.4.json') }}
+          key: published-baseline-${{ hashFiles('zooglass/embedded/coordinated-baselines/0.1.5.json') }}
       - name: Prepare compatibility against the published library
         run: python3 releases/prepare_qualification.py --candidate embedded/target/release-candidate --output target/published-compatibility --reference target/published-compatibility-reference.json --baseline-cache target/published-baselines
       - name: Qualify service and published embedded compatibility
@@ -327,13 +327,13 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: zooglass/target/browser-baseline
-          key: browser-service-0.1.4-c626cbef9c6e3f9ca87e56b8477113f3e2fb0e8d4edd53d0e7559e2fc9938f6b
+          key: browser-service-0.1.5-1d2cdc444f91f7b6d6d364b252cf24a67af71c7d4464e662c40c4227061633b4
       - name: Prepare published service if absent
         working-directory: zooglass
         run: |
           mkdir -p target/browser-baseline
           if [ ! -f target/browser-baseline/service.jar ]; then
-            curl --fail --location --retry 3 --max-time 90 https://github.com/sproates/zooglass/releases/download/v0.1.4/zooglass-0.1.4.jar -o target/browser-baseline/service.jar
+            curl --fail --location --retry 3 --max-time 90 https://github.com/sproates/zooglass/releases/download/v0.1.5/zooglass-0.1.5.jar -o target/browser-baseline/service.jar
           fi
       - name: Verify signed browser downloads against both prepared services
         working-directory: zooglass

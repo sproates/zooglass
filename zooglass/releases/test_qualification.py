@@ -33,7 +33,18 @@ class BaselineTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'identity differs'):
             recognised(previous, record['baselineManifestSha256'])
         with self.assertRaisesRegex(ValueError, 'predecessor policy'):
-            published_baseline.required_record('0.1.6')
+            published_baseline.required_record('0.1.7')
+
+    def test_output_patch_requires_the_published_015_consumer(self):
+        record = published_baseline.required_record('0.1.6')
+        self.assertEqual(record['coordinates'], 'io.zooglass:zooglass-embedded:0.1.5')
+        self.assertEqual(record['sourceCommit'], 'd5ddb28b5f36595397abab177a6ec1128ec380dc')
+        older = published_baseline.required_record('0.1.5')
+        self.assertEqual(record['librarySha256'], older['librarySha256'])
+        self.assertNotEqual(record['baselineManifestSha256'], older['baselineManifestSha256'])
+        self.assertEqual(record['assets']['compatibility-baseline.tar.gz']['url'],
+                         'https://github.com/sproates/zooglass/releases/download/'
+                         'embedded-baseline-0.1.5/compatibility-baseline.tar.gz')
 
     def test_first_browser_patch_requires_the_coordinated_predecessor(self):
         record = published_baseline.required_record('0.1.5')
@@ -111,7 +122,7 @@ def compatibility_evidence(bound):
         'preparedManifestSha256': bound['preparedManifestSha256'],
         'baseline': deepcopy(bound['baseline']),
         'candidate': {'coordinates': {'groupId': 'io.zooglass', 'artifactId': 'zooglass-embedded',
-                                      'version': '0.1.4'}, 'sourceCommit': bound['sourceCommit']},
+                                      'version': bound['version']}, 'sourceCommit': bound['sourceCommit']},
         'apiPolicy': 'exact public signatures',
         'storePolicy': 'baseline-to-candidate only; reopen before retries and continued writes',
         'results': {
@@ -267,12 +278,21 @@ class QualificationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'retained pin'):
             qualification.verify_report(output, self.candidate, self.prepared, 'c' * 64, '0' * 64)
 
-    def test_output_candidate_requires_the_reviewed_policy(self):
+    def evidence_for(self, version):
         bound = deepcopy(self.bound)
-        bound['version'] = '0.1.5'
-        bound.update(published_baseline.baseline_bindings('0.1.5', published_baseline.required_record('0.1.5')))
-        evidence = compatibility_evidence(bound)
-        evidence['candidate']['coordinates']['version'] = '0.1.5'
+        bound['version'] = version
+        bound.update(published_baseline.baseline_bindings(version, published_baseline.required_record(version)))
+        return bound, compatibility_evidence(bound)
+
+    def test_published_browser_release_still_requires_exact_signatures(self):
+        bound, evidence = self.evidence_for('0.1.5')
+        qualification.validate_embedded(evidence, bound)
+        evidence['apiPolicy'] = qualification.OUTPUT_POLICY
+        with self.assertRaises(ValueError):
+            qualification.validate_embedded(evidence, bound)
+
+    def test_output_candidate_requires_the_reviewed_policy(self):
+        bound, evidence = self.evidence_for('0.1.6')
         with self.assertRaises(ValueError):
             qualification.validate_embedded(evidence, bound)
         evidence['apiPolicy'] = qualification.OUTPUT_POLICY

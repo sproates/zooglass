@@ -98,7 +98,7 @@ flowchart LR
   check -->|classify exact registration addition| registration["embedded/registration_compatibility.py"]
   check -->|classify output methods and records| outputPolicy["embedded/output_compatibility.py"]
   outputPolicy -->|exact additions| signatures["embedded/output-api.json"]
-  outputPolicy -->|pinned predecessor| predecessor["embedded/coordinated-baselines/0.1.4.json"]
+  outputPolicy -->|pinned predecessor| predecessor["embedded/coordinated-baselines/0.1.5.json"]
   registration -->|pin narrowly approved API delta| published["embedded/releases/0.1.2.json"]
   check -->|recognise published pin and source| recognition["embedded/published_baselines.py"]
   recognition -->|read committed release identities| records["embedded/releases/*.json"]

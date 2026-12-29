@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "coordinates": "io.zooglass:zooglass-embedded:0.1.5",
+  "sourceCommit": "d5ddb28b5f36595397abab177a6ec1128ec380dc",
+  "candidateManifestSha256": "506095e04d31278f5b9dfdc0e4565aba4548bdb565b57afe38f739f0429f615b",
+  "librarySha256": "bca1405fc00214fb8634fbd61e6a276dce8bc3d7f15ca6d93096b8665ce02514",
+  "baselineManifestSha256": "fff1c5cb621bbb5814991ab491967486ab1029c60c9e9e548e44fbb30ca6b828",
+  "assets": {
+    "compatibility-baseline.tar.gz": {
+      "sha256": "5d177e5db274eeb0094834ef8a7709fcd58c2d774e83d949318da193a8ba7bdd",
+      "url": "https://github.com/sproates/zooglass/releases/download/embedded-baseline-0.1.5/compatibility-baseline.tar.gz"
+    }
+  }
+}

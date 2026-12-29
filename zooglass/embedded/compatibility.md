@@ -5,12 +5,15 @@ whether an existing application and stored state still work with those bytes.
 This procedure keeps the baseline separate from the candidate, runs the baseline's
 unchanged bytecode, and separately compiles its original source against the candidate.
 
-The published 0.1.2 baseline is retained in the [release evidence index](releases/0.1.2.json).
 Verification reports `published-release-baseline` and `publishedReleaseCompatibility: true`
-only when the verified baseline manifest pin and source identity match that record.
-Using one candidate on both sides remains `first-release-self-baseline`; other
-unrecognised baselines remain `candidate-comparison`, with public-release
-compatibility explicitly false. A local manifest cannot establish its own release provenance.
+only when the baseline manifest hash matches exactly one record in
+[embedded releases](releases/) or [coordinated baselines](coordinated-baselines/)
+and the Maven coordinates and source commit agree. The
+[predecessor policy](../releases/published_baseline.py) selects the required release
+for each coordinated candidate.
+
+A self-comparison remains `first-release-self-baseline`. Other unrecognised
+baselines remain `candidate-comparison`. Neither establishes published compatibility.
 
 ## Prepare explicitly
 
@@ -80,7 +83,7 @@ precisely those additions must leave every previous declaration unchanged; extra
 methods, enum changes or unrelated API changes are refused. This adds a new enum,
 not constants to an existing enum that callers may switch over.
 
-For the 0.1.5 rehearsal against the published 0.1.4 pin, the
+For the 0.1.6 candidate against the published 0.1.5 pin, the
 [output classifier](output_compatibility.py) checks the [exact added signatures](output-api.json).
 Only the three factory/access methods and the complete `EmbeddedOutput` family
 are admitted. Removing them must restore the previous API verbatim. This

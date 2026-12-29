@@ -1,7 +1,7 @@
 # Read every public revision of a view
 
 **Unreleased.** This guide covers the development library. The published
-0.1.4 library and the standalone service have no durable output reader.
+0.1.5 library and the standalone service have no durable output reader.
 
 An order can move from held to reserved and back to held while a worker is
 offline. A live subscription catches up to the latest state. A durable feed

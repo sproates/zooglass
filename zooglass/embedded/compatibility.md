@@ -80,7 +80,7 @@ precisely those additions must leave every previous declaration unchanged; extra
 methods, enum changes or unrelated API changes are refused. This adds a new enum,
 not constants to an existing enum that callers may switch over.
 
-For the 0.1.5 rehearsal against the published 0.1.4 pin, the
+For the 0.1.6 candidate against the published 0.1.5 pin, the
 [output classifier](output_compatibility.py) checks the [exact added signatures](output-api.json).
 Only the three factory/access methods and the complete `EmbeddedOutput` family
 are admitted. Removing them must restore the previous API verbatim. This

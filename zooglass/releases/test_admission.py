@@ -126,7 +126,7 @@ class BrowserFixture(AdmissionFixture):
                            f'ok 3 - webkit: {title}\n1..3\n# tests 3\n# pass 3\n# fail 0\n'
                            '# cancelled 0\n# skipped 0\n# todo 0\n')
         self.report = {**identity, 'format': 1, 'releaseReady': False, 'browserManifestSha256': self.manifest_pin,
-                       'previous': deepcopy(browser.PREVIOUS), 'engines': ['chromium', 'firefox', 'webkit'],
+                       'previous': deepcopy(browser.previous_service(identity['version'])), 'engines': ['chromium', 'firefox', 'webkit'],
                        'checks': list(browser.CASES)}
         self.repin_results()
 
@@ -136,6 +136,18 @@ class BrowserFixture(AdmissionFixture):
 
 
 class BrowserAdmissionTests(BrowserFixture):
+    def test_browser_service_is_pinned_by_candidate_version(self):
+        self.assertEqual(browser.previous_service('0.1.5')['version'], '0.1.4')
+        previous = browser.previous_service('0.1.6')
+        self.assertEqual(previous['version'], '0.1.5')
+        self.assertEqual(previous['sourceCommit'], 'd5ddb28b5f36595397abab177a6ec1128ec380dc')
+        with self.assertRaises(ValueError):
+            browser.previous_service('0.1.7')
+        self.report['previous'] = previous
+        self.repin_results()
+        with self.assertRaisesRegex(ValueError, 'Browser report differs'):
+            self.inspect()
+
     def test_browser_admission_binds_both_downloads_and_rechecks_the_transfer(self):
         result = self.inspect()
         self.assertEqual(result.browser_directory, self.root / 'browser')

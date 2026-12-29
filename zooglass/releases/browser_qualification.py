@@ -6,7 +6,7 @@ import shutil
 import tempfile
 from zipfile import ZipFile
 
-from browser_admission import CASES, ENGINES, PREVIOUS, verify_results
+from browser_admission import CASES, ENGINES, previous_service, verify_results
 from browser_candidate import PURPOSE, RELEASE, ROOT, filenames, payload, verify
 from candidate import verify_service
 from compatibility_manifest import digest, inventory, write_json
@@ -74,8 +74,9 @@ def qualify(directory, pin, previous, output, *, purpose=PURPOSE):
     value = verify(directory, pin, purpose=purpose)
     if source_identity()['commit'] != value['sourceCommit']:
         raise ValueError('Qualification requires the candidate checkout')
-    require_jar(previous, PREVIOUS)
-    services = {'candidate': (directory / 'service.jar', value), 'published': (previous, PREVIOUS)}
+    published = previous_service(value['version'])
+    require_jar(previous, published)
+    services = {'candidate': (directory / 'service.jar', value), 'published': (previous, published)}
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output.parent) as temp:
         staged = Path(temp) / 'results'
@@ -91,7 +92,7 @@ def qualify(directory, pin, previous, output, *, purpose=PURPOSE):
             'format': 1, 'purpose': value['purpose'], 'releaseReady': False,
             'browserManifestSha256': pin, 'signedPackageSha256': value['signedPackageSha256'],
             'version': value['version'], 'sourceCommit': value['sourceCommit'],
-            'serviceSha256': value['serviceSha256'], 'previous': PREVIOUS,
+            'serviceSha256': value['serviceSha256'], 'previous': published,
             'engines': ENGINES, 'checks': list(CASES), 'logs': inventory(staged),
         })
         verify_results(staged, digest(staged / 'report.json'), value, pin)

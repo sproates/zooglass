@@ -47,7 +47,7 @@ def validate_embedded(evidence, bound):
         'baseline': bound['baseline'],
         'candidate': {'coordinates': {'groupId': 'io.zooglass', 'artifactId': 'zooglass-embedded',
                                       'version': bound['version']}, 'sourceCommit': bound['sourceCommit']},
-        'apiPolicy': OUTPUT_POLICY if bound['version'] == '0.1.5' else 'exact public signatures',
+        'apiPolicy': OUTPUT_POLICY if bound['version'] == '0.1.6' else 'exact public signatures',
         'storePolicy': 'baseline-to-candidate only; reopen before retries and continued writes',
         'results': {'binary': probe, 'source': probe},
     }

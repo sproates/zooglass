@@ -94,7 +94,7 @@ delivery date:
   supports one consumer and one fixed SQLite view. The
   [fulfilment example](examples/embedded-fulfilment/README.md) and its
   [recovery and cost checks](examples/embedded-fulfilment/qualification.md)
-  are under review. Standalone delivery of every change remains deferred.
+  demonstrate recovery across worker crashes. Standalone delivery of every change remains deferred.
 - **New demo scenarios.** Build on vehicles, orders and sports with scenarios that show a different problem ZooGlass solves and what the application developer gains.
 - **Reusable front-end components.** Investigate which parts of the demos would be useful in applications that provide their own UI.
 - **Real data sources.** Investigate which independently operated sources to support first and whether their integration code would make a useful adapter.

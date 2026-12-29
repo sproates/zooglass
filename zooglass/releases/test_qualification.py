@@ -33,7 +33,18 @@ class BaselineTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'identity differs'):
             recognised(previous, record['baselineManifestSha256'])
         with self.assertRaisesRegex(ValueError, 'predecessor policy'):
-            published_baseline.required_record('0.1.6')
+            published_baseline.required_record('0.1.7')
+
+    def test_output_patch_requires_the_published_015_consumer(self):
+        record = published_baseline.required_record('0.1.6')
+        self.assertEqual(record['coordinates'], 'io.zooglass:zooglass-embedded:0.1.5')
+        self.assertEqual(record['sourceCommit'], 'd5ddb28b5f36595397abab177a6ec1128ec380dc')
+        older = published_baseline.required_record('0.1.5')
+        self.assertEqual(record['librarySha256'], older['librarySha256'])
+        self.assertNotEqual(record['baselineManifestSha256'], older['baselineManifestSha256'])
+        self.assertEqual(record['assets']['compatibility-baseline.tar.gz']['url'],
+                         'https://github.com/sproates/zooglass/releases/download/'
+                         'embedded-baseline-0.1.5/compatibility-baseline.tar.gz')
 
     def test_first_browser_patch_requires_the_coordinated_predecessor(self):
         record = published_baseline.required_record('0.1.5')
@@ -269,10 +280,10 @@ class QualificationTests(unittest.TestCase):
 
     def test_output_candidate_requires_the_reviewed_policy(self):
         bound = deepcopy(self.bound)
-        bound['version'] = '0.1.5'
-        bound.update(published_baseline.baseline_bindings('0.1.5', published_baseline.required_record('0.1.5')))
+        bound['version'] = '0.1.6'
+        bound.update(published_baseline.baseline_bindings('0.1.6', published_baseline.required_record('0.1.6')))
         evidence = compatibility_evidence(bound)
-        evidence['candidate']['coordinates']['version'] = '0.1.5'
+        evidence['candidate']['coordinates']['version'] = '0.1.6'
         with self.assertRaises(ValueError):
             qualification.validate_embedded(evidence, bound)
         evidence['apiPolicy'] = qualification.OUTPUT_POLICY

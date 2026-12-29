@@ -115,7 +115,9 @@ class ApiPolicyTest(unittest.TestCase):
 
 class OutputPolicyTest(unittest.TestCase):
     def test_only_reviewed_output_additions_on_the_published_predecessor(self):
-        pin = json.loads((ROOT / 'coordinated-baselines/0.1.4.json').read_text())['baselineManifestSha256']
+        records = ROOT / 'coordinated-baselines'
+        pin = json.loads((records / '0.1.5.json').read_text())['baselineManifestSha256']
+        older = json.loads((records / '0.1.4.json').read_text())['baselineManifestSha256']
         additions = json.loads((ROOT / 'output-api.json').read_text())
         runtime = 'io.zooglass.embedded.EmbeddedRuntime'
         baseline = api_fixture()
@@ -125,11 +127,11 @@ class OutputPolicyTest(unittest.TestCase):
         candidate['classes'][runtime].extend(additions.pop(runtime))
         candidate['classes'].update(additions)
 
-        def check(value, predecessor=pin, version='0.1.5'):
+        def check(value, predecessor=pin, version='0.1.6'):
             return compare_api(baseline, value, baseline_sha256=predecessor, candidate_version=version)
 
-        self.assertIn('classified 0.1.4-to-0.1.5', check(candidate))
-        for other, version in [('0' * 64, '0.1.5'), (pin, '0.1.6')]:
+        self.assertIn('classified 0.1.5-to-0.1.6', check(candidate))
+        for other, version in [('0' * 64, '0.1.6'), (older, '0.1.6'), (older, '0.1.5'), (pin, '0.1.7')]:
             with self.assertRaises(ValueError):
                 check(candidate, other, version)
         for name in [runtime, *additions]:

@@ -9,6 +9,7 @@ from published_baselines import COORDINATED, RECORDS, published_baseline
 PREDECESSORS = {
     '0.1.4': (RECORDS, '0.1.3'),
     '0.1.5': (COORDINATED, '0.1.4'),
+    '0.1.6': (COORDINATED, '0.1.5'),
 }
 
 

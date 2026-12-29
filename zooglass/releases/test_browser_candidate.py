@@ -19,7 +19,7 @@ class BrowserTransfer(unittest.TestCase):
         self.folder = self.root / 'transfer'
         downloads = self.folder / 'downloads'
         downloads.mkdir(parents=True)
-        self.version = '0.1.4'
+        self.version = '0.1.6'
         sums = []
         for name in browser.filenames(self.version):
             path = downloads / name
@@ -31,7 +31,7 @@ class BrowserTransfer(unittest.TestCase):
         self.manifest = self.folder / 'manifest.json'
         self.value = {
             'format': 1, 'purpose': 'browser-rehearsal-only', 'releaseReady': False,
-            'package': '@zooglass/browser', 'version': self.version, 'tag': 'v0.1.4',
+            'package': '@zooglass/browser', 'version': self.version, 'tag': 'v' + self.version,
             'signedPackageSha256': '1' * 64, 'combinedManifestSha256': '2' * 64,
             'sourceCommit': '3' * 40, 'primaryFingerprint': 'A' * 40,
             'keySha256': digest(self.folder / 'public-key.asc'),
@@ -42,8 +42,9 @@ class BrowserTransfer(unittest.TestCase):
         self.pin = digest(self.manifest)
 
     def test_release_verification_refuses_old_versions_and_disposable_purpose(self):
+        write_json(self.manifest, {**self.value, 'version': '0.1.4', 'tag': 'v0.1.4'})
         with self.assertRaisesRegex(ValueError, 'No public browser'):
-            browser.verify(self.folder, self.pin, purpose=browser.RELEASE)
+            browser.verify(self.folder, digest(self.manifest), purpose=browser.RELEASE)
         write_json(self.manifest, {**self.value, 'version': '0.1.5', 'tag': 'v0.1.5'})
         with self.assertRaisesRegex(ValueError, 'Invalid browser candidate'):
             browser.verify(self.folder, digest(self.manifest), purpose=browser.RELEASE)

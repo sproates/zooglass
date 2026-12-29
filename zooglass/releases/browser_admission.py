@@ -8,17 +8,30 @@ from compatibility_manifest import inventory
 from example_qualification import verify_tap
 
 
-# First coordinated public service. Do not substitute the CI rehearsal of the same version.
-PREVIOUS = {
-    'version': '0.1.4',
-    'sourceCommit': '269add5790936fb581f28a21723a5cbb4c82d2a3',
-    'serviceSha256': 'c626cbef9c6e3f9ca87e56b8477113f3e2fb0e8d4edd53d0e7559e2fc9938f6b',
+# Pin the public service independently of same-version CI rehearsal bytes.
+PREVIOUS_SERVICES = {
+    '0.1.5': {
+        'version': '0.1.4',
+        'sourceCommit': '269add5790936fb581f28a21723a5cbb4c82d2a3',
+        'serviceSha256': 'c626cbef9c6e3f9ca87e56b8477113f3e2fb0e8d4edd53d0e7559e2fc9938f6b',
+    },
+    '0.1.6': {
+        'version': '0.1.5',
+        'sourceCommit': 'd5ddb28b5f36595397abab177a6ec1128ec380dc',
+        'serviceSha256': '1d2cdc444f91f7b6d6d364b252cf24a67af71c7d4464e662c40c4227061633b4',
+    },
 }
 ENGINES = ('chromium', 'firefox', 'webkit')
 CASES = {
     'browser-viewer': 'a plain page imports the browser client and follows the orders example',
     'browser-viewer-protected': 'protected viewer clears rendered and hidden data and requires new admission',
 }
+
+
+def previous_service(version):
+    if version not in PREVIOUS_SERVICES:
+        raise ValueError('Classify the published service before qualifying another browser version')
+    return PREVIOUS_SERVICES[version].copy()
 
 
 def verify_results(output, report_pin, value, manifest_pin):
@@ -32,7 +45,7 @@ def verify_results(output, report_pin, value, manifest_pin):
                 ('purpose', 'version', 'sourceCommit', 'signedPackageSha256', 'serviceSha256')}
     require(isinstance(report, dict) and type(report.get('format')) is int and report.get('releaseReady') is False and
             report == {**identity, 'format': 1, 'releaseReady': False,
-                       'browserManifestSha256': manifest_pin, 'previous': PREVIOUS,
+                       'browserManifestSha256': manifest_pin, 'previous': previous_service(value['version']),
                        'engines': list(ENGINES), 'checks': list(CASES), 'logs': logs},
             'Browser report differs from signed inputs or observed results')
     for service in ('candidate', 'published'):

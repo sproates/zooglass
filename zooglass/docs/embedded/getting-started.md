@@ -3,7 +3,8 @@
 Use the embedded library when your Java application should own the views and their
 lifecycle. It runs the same reconciliation and storage implementation as the service,
 inside your JVM. Your application supplies publications and reads snapshots or a
-bounded stream of updates.
+bounded stream of updates. If a worker needs every intermediate revision,
+see [durable output with SQLite](subscriptions.md#keep-every-change-while-a-worker-is-offline).
 
 This manual describes ZooGlass {{version}}. Use the matching Maven dependency for the
 published release; when reviewing an unpublished candidate, use its prepared

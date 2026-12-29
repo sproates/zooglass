@@ -186,7 +186,7 @@ Non-fact configurations retain their schema-4/5 encoding.
 
 ## Output store
 
-The development library's [durable feed](../embedded/durable-output.md)
+The embedded Java library’s [durable feed](embedded/subscriptions.md#keep-every-change-while-a-worker-is-offline)
 uses a separate schema 9 file. The file pins its generated feed ID, consumer,
 configuration and limits alongside schema 4 view and stream rows. Ordinary
 opens and tenant adoption reject it. There is no service command to enable it.

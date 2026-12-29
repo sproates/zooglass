@@ -109,7 +109,7 @@ browser client do not expose this feed.
 Start with the [Java quick start](getting-started.md). Keep its configuration,
 order and payment. Replace the block starting at `var options = persistent`
 through the end of the original try block with the following code. Run the
-program with a new SQLite path, for example `state/feed.sqlite`.
+program with a new SQLite path, for example `feed.sqlite`.
 
 ```java
 var options = EmbeddedOptions.sqlite(Path.of(args[0]), 1);

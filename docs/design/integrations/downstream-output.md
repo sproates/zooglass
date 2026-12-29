@@ -4,18 +4,18 @@
 read by one trusted consumer through the embedded Java library. Build the
 recording step in the shared runtime. Keep the standalone network API and
 broker adapters separate until the crash and recovery contract is proven.
-Existing releases deliver current state.
+Ordinary subscriptions deliver current state.
 
 ## Implementation status
 
-The development library stores a versioned public snapshot in
+The 0.1.6 embedded library stores a versioned public snapshot in
 the transaction that commits the view and receipt. It covers the fixed
 profile below. The two order histories retain different fourth snapshots.
 Killing the writer immediately before or after SQLite commit tests recovery
 when the caller never received a receipt.
 
 The [embedded worker guide](../../../zooglass/embedded/durable-output.md)
-describes the unreleased pull API. Killing the owner on either side of the
+describes the pull API. Killing the owner on either side of the
 acknowledgement commit tests that the same head or its exact successor
 returns. [SQLite recovery](../../../zooglass/docs/sqlite-storage.md#output-store)
 checks the retained suffix.

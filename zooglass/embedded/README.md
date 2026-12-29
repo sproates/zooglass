@@ -23,8 +23,8 @@ over existing configured sources. The [registration walkthrough](../../examples/
 shows how to retain desired configuration and recover an interrupted addition.
 The [qualification record](registration-qualification.md) covers concurrency, recovery and compatibility.
 
-The development library also offers [durable view output](durable-output.md)
-for one SQLite view. This addition is unreleased and requires a new file.
+Version 0.1.6 introduced [durable view output](durable-output.md)
+for one SQLite view. Enable it when creating a new file.
 The [fulfilment example](../../examples/embedded-fulfilment/README.md)
 shows how a returning worker processes a reservation that has already been withdrawn.
 

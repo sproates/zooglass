@@ -6,7 +6,7 @@ still on hold when the worker returns. Did anyone reserve it in between?
 Run the two histories below. Both end at the same order state. Only one
 leaves a review and its withdrawal in the fulfilment database.
 
-This example uses the **unreleased** [embedded output API](../../zooglass/embedded/durable-output.md).
+This example uses the [embedded output API](../../zooglass/embedded/durable-output.md) introduced in 0.1.6.
 It needs Java 25 and two local SQLite files. There is no service to start.
 
 ## Try it

@@ -46,7 +46,7 @@ flow were login, publishing the version and moving the default tag.
 
 Initially the existing signer may prepare inputs before the review. Any
 routine unlock or handoff requiring an operator counts as unfinished work.
-A one-time signing policy must restrict preparation to admitted, reviewed
+A one-time signing policy must restrict preparation to allowlisted, reviewed
 main revisions and private outputs. It grants no registry access.
 For the full flow, qualify a dedicated isolated signing service with a
 release-only OpenPGP identity, fingerprint verification, revocation and

@@ -241,10 +241,14 @@ Maven Central share one version and source revision. The service ZIP includes th
 executable JAR, runnable memory/SQLite examples, operating instructions and notices.
 Historical 0.1.0–0.1.3 releases remain embedded-only.
 
-The [versioned documentation](https://zooglass.io/documentation/0.1.5/) brings together
+The [versioned documentation](https://zooglass.io/documentation/) brings together
 service installation, operations and integration guides, embedded application and
 configuration guides, and hosted Javadoc. Immutable documentation bundles retain
 their source and artifact identities; deployment and latest promotion are separate,
 verified steps. The [release procedure](zooglass/releases/README.md) describes these
 gates, recovery and rollback. The [finite coverage table](zooglass/releases/coverage.md)
 records the qualified profiles and their limits.
+
+[Release automation](docs/design/release-automation.md) is proposed to let a
+maintainer approve one verified candidate and leave publication, consumer
+checks and promotion of the defaults to a resumable workflow.

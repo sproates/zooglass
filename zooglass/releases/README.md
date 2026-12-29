@@ -1,5 +1,8 @@
 # Coordinated releases
 
+[Proposed unattended publication](../../docs/design/release-automation.md) is under review.
+The steps below describe the current process.
+
 For a release after 0.1.4, read the [browser publication sequence](#publish-a-browser-release)
 before staging. The Java, browser and documentation commands share a release journal.
 

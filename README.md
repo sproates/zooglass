@@ -13,33 +13,33 @@ For example, orders, payments and deliveries can contribute to one order view.
 The view can publish partial results or wait for required inputs. Alongside its
 values, it reports which sources contributed and what is missing or stale.
 
-[Website](https://zooglass.io/) · [Demo videos](https://zooglass.io/demonstrations.html) · [Documentation](https://zooglass.io/documentation/0.1.5/) · [Roadmap](ROADMAP.md)
+[Website](https://zooglass.io/) · [Demo videos](https://zooglass.io/demonstrations.html) · [Documentation](https://zooglass.io/documentation/0.1.6/) · [Roadmap](ROADMAP.md)
 
 ## Use it as a service or a Java library
 
-**Standalone service.** Download the [0.1.5 service ZIP](https://github.com/sproates/zooglass/releases/download/v0.1.5/zooglass-0.1.5-service.zip)
+**Standalone service.** Download the [0.1.6 service ZIP](https://github.com/sproates/zooglass/releases/download/v0.1.6/zooglass-0.1.6-service.zip)
 and run it with Java 25. Sources publish events and applications subscribe to live
 views over WebSocket, with HTTP snapshots also available. Use separate deployment
 for process isolation and shared access. The service supports memory, SQLite and
 an active/passive PostgreSQL HA profile.
-[Service setup](https://zooglass.io/documentation/0.1.5/service/) · [HA guide](zooglass/docs/ha-service.md)
+[Service setup](https://zooglass.io/documentation/0.1.6/service/) · [HA guide](zooglass/docs/ha-service.md)
 
 **Embedded Java library.** Run the same reconciliation runtime inside a Java 25
 application. Publish events, read snapshots and consume bounded pull subscriptions
 through a Java API, including adding views over configured sources at runtime.
-Version **0.1.5** is available on Maven Central:
+Version **0.1.6** is available on Maven Central:
 
 ```xml
 <dependency>
   <groupId>io.zooglass</groupId>
   <artifactId>zooglass-embedded</artifactId>
-  <version>0.1.5</version>
+  <version>0.1.6</version>
 </dependency>
 ```
 
 The embedded profile supports one trusted application owner with memory or
 exclusive local SQLite storage. It does not include the service's HA or protected
-access features. [Java guide](https://zooglass.io/documentation/0.1.5/embedded/) · [Release notes](https://github.com/sproates/zooglass/releases/tag/v0.1.5)
+access features. [Java guide](https://zooglass.io/documentation/0.1.6/embedded/) · [Release notes](https://github.com/sproates/zooglass/releases/tag/v0.1.6)
 
 ## What you can configure
 
@@ -67,8 +67,8 @@ For application-owned integration, use the [Java](clients/java/README.md) or
 shows how an application retains publications across crashes.
 
 Display public or protected views with the experimental [browser client](clients/browser/README.md).
-Install it with `npm install --save-exact @zooglass/browser@0.1.5` or
-[download the browser ZIP](https://zooglass.io/documentation/0.1.5/service/browser-client/).
+Install it with `npm install --save-exact @zooglass/browser@0.1.6` or
+[download the browser ZIP](https://zooglass.io/documentation/0.1.6/service/browser-client/).
 
 ## Try the demos
 

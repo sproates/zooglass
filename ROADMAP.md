@@ -249,6 +249,8 @@ verified steps. The [release procedure](zooglass/releases/README.md) describes t
 gates, recovery and rollback. The [finite coverage table](zooglass/releases/coverage.md)
 records the qualified profiles and their limits.
 
-[Release automation](docs/design/release-automation.md) is proposed to let a
+[Release automation](docs/design/release-automation.md) has an accepted design to let a
 maintainer approve one verified candidate and leave publication, consumer
 checks and promotion of the defaults to a resumable workflow.
+The [offline rehearsal](zooglass/releases/readiness.md) models that decision.
+Hosted enforcement and unattended publication still need qualification.

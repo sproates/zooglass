@@ -25,6 +25,8 @@ The [qualification record](registration-qualification.md) covers concurrency, re
 
 The development library also offers [durable view output](durable-output.md)
 for one SQLite view. This addition is unreleased and requires a new file.
+The [fulfilment example](../../examples/embedded-fulfilment/README.md)
+shows how a returning worker processes a reservation that has already been withdrawn.
 
 ## Use the API
 

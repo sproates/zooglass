@@ -1,0 +1,25 @@
+{
+  "contractVersion": 2,
+  "storage": "sqlite",
+  "maxStreams": 64,
+  "identityWindow": 32,
+  "maxHistoryEntries": 8,
+  "sources": [
+    { "id": "orders", "epoch": "v1" },
+    { "id": "payments", "epoch": "v1" },
+    { "id": "inventory", "epoch": "v1" }
+  ],
+  "views": [{
+    "id": "dispatch",
+    "publication": {
+      "mode": "requireContributions",
+      "fields": ["order", "payment", "stock"],
+      "maxPendingEntities": 16
+    },
+    "fields": {
+      "order": { "sourceId": "orders", "type": "updated", "mode": "latestBySequence" },
+      "payment": { "sourceId": "payments", "type": "updated", "mode": "latestBySequence" },
+      "stock": { "sourceId": "inventory", "type": "updated", "mode": "latestBySequence" }
+    }
+  }]
+}

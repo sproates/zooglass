@@ -27,6 +27,10 @@ flowchart LR
   progressExample["examples/embedded-progress/src/main/java/example/EmbeddedProgress.java (repository root)"] -->|source controls and separate-process recovery| api
   factExample["examples/embedded-facts/src/main/java/example/EmbeddedFacts.java (repository root)"] -->|fact corrections, retirement and recovery| api
   registrationExample["examples/embedded-registration/src/main/java/example/EmbeddedRegistration.java (repository root)"] -->|add views and recover pending configuration| api
+  worker["examples/embedded-fulfilment/src/main/java/example/Fulfilment.java (repository root)"] -->|create or reopen| api
+  worker -->|read head and acknowledge after commit| feed
+  worker -->|commit snapshot and review together| inbox["example/Inbox.java (same application)"]
+  inbox -->|separate transaction| destination("fulfilment.sqlite")
   api -->|delegates owned lifecycle| owner["runtime/EmbeddedRuntimeOwner.java"]
   api -->|opt-in durable feed| feed["embedded/EmbeddedOutput.java"]
   feed -->|peek, acknowledge and inspect| owner

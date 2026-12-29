@@ -28,6 +28,10 @@ jobs:
         run: python3 embedded/prepare.py --seed "$GITHUB_WORKSPACE/.ci-maven/repository"
       - name: Verify embedded packaging using prepared artifacts
         run: python3 embedded/verify.py
+      - name: Prepare fulfilment worker against the verified embedded library
+        run: sh ../examples/embedded-fulfilment/prepare.sh
+      - name: Verify destination recovery across process exits
+        run: python3 ../examples/embedded-fulfilment/verify.py -v
       - uses: actions/setup-node@v7
         with:
           node-version-file: workbench/.nvmrc

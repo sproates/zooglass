@@ -90,11 +90,11 @@ delivery date:
 
 - **Server-Sent Events (SSE).** Add SSE delivery for live views, with explicit snapshot, reconnect, slow-client and access behaviour consistent with the client-recovery contract.
 
-- **Downstream event delivery.** The [embedded reader](zooglass/embedded/durable-output.md)
-  is under review for one consumer and one fixed SQLite view. The
-  [design](docs/design/integrations/downstream-output.md) also calls for an
-  independent destination example and crash qualification. Existing releases
-  recover current snapshots only.
+- **Downstream event delivery.** The unreleased [embedded reader](zooglass/embedded/durable-output.md)
+  supports one consumer and one fixed SQLite view. The
+  [fulfilment example](examples/embedded-fulfilment/README.md) and its
+  [recovery and cost checks](examples/embedded-fulfilment/qualification.md)
+  are under review. Standalone delivery of every change remains deferred.
 - **New demo scenarios.** Build on vehicles, orders and sports with scenarios that show a different problem ZooGlass solves and what the application developer gains.
 - **Reusable front-end components.** Investigate which parts of the demos would be useful in applications that provide their own UI.
 - **Real data sources.** Investigate which independently operated sources to support first and whether their integration code would make a useful adapter.

@@ -18,8 +18,15 @@ The [embedded worker guide](../../../zooglass/embedded/durable-output.md)
 describes the unreleased pull API. Killing the owner on either side of the
 acknowledgement commit tests that the same head or its exact successor
 returns. [SQLite recovery](../../../zooglass/docs/sqlite-storage.md#output-store)
-checks the retained suffix. Independent destination recovery and cost
-qualification remain open. The standalone service still delivers current state.
+checks the retained suffix.
+
+The [fulfilment worker](../../../examples/embedded-fulfilment/README.md)
+replays both order histories into a separate database. The
+[qualification report](../../../examples/embedded-fulfilment/qualification.md)
+covers duplicate delivery, destination crashes and the cost of retaining
+500 changes. Keep the reader embedded pending a concrete need for remote
+access and a design for grants, worker ownership and failover. Standalone
+clients still recover current state.
 
 ## When a snapshot is enough
 

@@ -174,7 +174,9 @@ positions, acknowledgement/replay and retention contracts, plus side-effect reco
 The [Kafka and RabbitMQ upstream adapter proposal](kafka-and-rabbitmq-adapters.md) does not include this
 capability. The [downstream output design](downstream-output.md)
 has an [unreleased embedded reader](../../../zooglass/embedded/durable-output.md)
-for one consumer and one fixed SQLite view.
+for one consumer and one fixed SQLite view. The
+[fulfilment example](../../../examples/embedded-fulfilment/README.md) shows
+how to apply a change to a separate database before acknowledging it.
 Current releases have no durable change reader.
 Audit requirements may instead belong
 at the source's authoritative event log. Don't promote a live-view callback into a
@@ -191,8 +193,7 @@ transport/access/readiness outcomes without making business decisions.
 
 A downstream reconciliation example would be useful only with a named destination
 and demonstrated idempotency/fencing contract. It is larger than a callback wrapper.
-A durable every-change connector would require new runtime/output design and remains
-a separate candidate, not a promised extension of the viewer client.
+A network connector would still need its own access and recovery contract.
 
 Prioritise support based on repeated integration work and maintenance burden across
 the seven input categories and these roles. UI rendering, business approval, source

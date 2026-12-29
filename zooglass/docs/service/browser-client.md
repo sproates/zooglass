@@ -136,6 +136,6 @@ access before starting another viewer.
 ## Browser support
 
 Target Chrome and Edge 120+, Firefox 121+, Safari 17+ and iOS/iPadOS 17+.
-The example checks cover Chromium, Firefox and WebKit against the candidate
-service and ZooGlass 0.1.4. Test your own application on the devices and
+The example checks cover Chromium, Firefox and WebKit against the service
+for this release and ZooGlass 0.1.5. Test your own application on the devices and
 browser versions you support.

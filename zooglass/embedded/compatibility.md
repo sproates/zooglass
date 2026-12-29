@@ -5,12 +5,15 @@ whether an existing application and stored state still work with those bytes.
 This procedure keeps the baseline separate from the candidate, runs the baseline's
 unchanged bytecode, and separately compiles its original source against the candidate.
 
-The published 0.1.2 baseline is retained in the [release evidence index](releases/0.1.2.json).
 Verification reports `published-release-baseline` and `publishedReleaseCompatibility: true`
-only when the verified baseline manifest pin and source identity match that record.
-Using one candidate on both sides remains `first-release-self-baseline`; other
-unrecognised baselines remain `candidate-comparison`, with public-release
-compatibility explicitly false. A local manifest cannot establish its own release provenance.
+only when the baseline manifest hash matches exactly one record in
+[embedded releases](releases/) or [coordinated baselines](coordinated-baselines/)
+and the Maven coordinates and source commit agree. The
+[predecessor policy](../releases/published_baseline.py) selects the required release
+for each coordinated candidate.
+
+A self-comparison remains `first-release-self-baseline`. Other unrecognised
+baselines remain `candidate-comparison`. Neither establishes published compatibility.
 
 ## Prepare explicitly
 

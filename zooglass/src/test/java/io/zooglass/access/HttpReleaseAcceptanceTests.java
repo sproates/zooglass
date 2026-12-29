@@ -27,7 +27,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 class HttpReleaseAcceptanceTests {
 
@@ -152,7 +154,9 @@ class HttpReleaseAcceptanceTests {
         var probe = probe(entity, HttpReleaseFixture.Expiry.MANUAL);
         publish(entity, 8 * 1024 * 1024);
         try (var peer = (SSLSocket) tls.trust.getSocketFactory().createSocket()) {
-            peer.setReceiveBufferSize(1024);
+            // Keep the window small relative to the 8 MiB body, but large enough for
+            // several TLS records. A 1 KiB window can take minutes to drain on Linux.
+            peer.setReceiveBufferSize(64 * 1024);
             peer.setSoTimeout(8000);
             var parameters = peer.getSSLParameters();
             parameters.setEndpointIdentificationAlgorithm("HTTPS");
@@ -183,17 +187,34 @@ class HttpReleaseAcceptanceTests {
             assertThat(JSON.readTree(healthy.body()).path("data").path("position").path("text").asText())
                     .isEqualTo("x".repeat(10));
 
-            long received = 0;
-            try {
-                byte[] buffer = new byte[16384];
-                for (int length; (length = peer.getInputStream().read(buffer)) != -1;) received += length;
-            } catch (IOException reset) {
-                // Either a reset or EOF with fewer bytes than the promised body is an abort.
-                assertThat(reset).isNotInstanceOf(java.net.SocketTimeoutException.class);
-            }
+            long received = drainUntilAbort(peer);
             probe.completed.get(3, TimeUnit.SECONDS);
             assertThat(probe.bytes.get()).isEqualTo(submitted);
             assertThat(received).isLessThan(8 * 1024 * 1024);
+        }
+    }
+
+    private static long drainUntilAbort(SSLSocket peer) throws Exception {
+        // SO_TIMEOUT applies to individual reads. Bound the whole drain even if bytes keep arriving.
+        var drain = new FutureTask<Long>(() -> {
+            long received = 0;
+            var input = peer.getInputStream();
+            byte[] buffer = new byte[16_384];
+            try {
+                for (int length; (length = input.read(buffer)) != -1;) received += length;
+            } catch (IOException reset) {
+                // A reset or early EOF is an abort. Running out of time is a test failure.
+                assertThat(reset).isNotInstanceOf(java.net.SocketTimeoutException.class);
+            }
+            return received;
+        });
+        Thread.startVirtualThread(drain);
+        try {
+            return drain.get(8, TimeUnit.SECONDS);
+        } catch (TimeoutException timeout) {
+            throw new AssertionError("TLS response did not terminate within eight seconds of resuming reads", timeout);
+        } finally {
+            drain.cancel(true);
         }
     }
 

@@ -42,6 +42,13 @@ checks each bounded chunk. [HttpReleaseAcceptanceTests](../../zooglass/src/test/
 checks both routes over TLS: expiry before commitment, truncated output after
 commitment, empty responses and an unread peer alongside a healthy reader.
 
+The unread peer requests a 64 KiB receive buffer for an 8 MiB payload.
+The test waits for the real servlet output stream to report backpressure
+before expiring the grant. Once the peer resumes, it has eight seconds
+in total to observe a reset or early EOF. This test deadline prevents
+slow partial reads from extending the wait indefinitely. The server must
+still complete without handing off any further bytes after expiry.
+
 Browser arrival time is not the release clock. Data handed to the transport
 before cutoff can arrive later. Browser checks establish the visible access-loss
 outcome independently by inspecting text, history, SVG paths and marker

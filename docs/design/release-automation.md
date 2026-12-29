@@ -1,6 +1,6 @@
 # One approval for a coordinated release
 
-**Proposal.** The [current operator procedure](../../zooglass/releases/README.md)
+**Accepted design.** See the [readiness report](../../zooglass/releases/readiness.md). The [current operator procedure](../../zooglass/releases/README.md)
 remains in force. This design changes who performs its steps and how authority
 survives a restart. It preserves the [release contract](service-releases.md)
 and [versioned documentation](versioned-website-documentation.md).

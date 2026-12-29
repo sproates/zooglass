@@ -90,11 +90,8 @@ delivery date:
 
 - **Server-Sent Events (SSE).** Add SSE delivery for live views, with explicit snapshot, reconnect, slow-client and access behaviour consistent with the client-recovery contract.
 
-- **Downstream event delivery.** The unreleased [embedded reader](zooglass/embedded/durable-output.md)
-  supports one consumer and one fixed SQLite view. The
-  [fulfilment example](examples/embedded-fulfilment/README.md) and its
-  [recovery and cost checks](examples/embedded-fulfilment/qualification.md)
-  demonstrate recovery across worker crashes. Standalone delivery of every change remains deferred.
+- **Standalone downstream delivery.** Explore delivering every change to a remote worker.
+  The durable reader currently runs inside an embedded Java application.
 - **New demo scenarios.** Build on vehicles, orders and sports with scenarios that show a different problem ZooGlass solves and what the application developer gains.
 - **Reusable front-end components.** Investigate which parts of the demos would be useful in applications that provide their own UI.
 - **Real data sources.** Investigate which independently operated sources to support first and whether their integration code would make a useful adapter.
@@ -219,10 +216,16 @@ actual-service parity qualification were delivered in PR #290.
 The [accepted embedded release design](docs/design/embedded-release.md) describes Maven
 Central distribution, compatibility checks and an explicitly approved publication
 process. PR #291 accepted the design; PRs #292 and #293 delivered candidate packaging
-and compatibility qualification. The current [0.1.5 release](https://github.com/sproates/zooglass/releases/tag/v0.1.5)
-is published to Maven Central as `io.zooglass:zooglass-embedded:0.1.5`, together with
+and compatibility qualification. The current [0.1.6 release](https://github.com/sproates/zooglass/releases/tag/v0.1.6)
+is published to Maven Central as `io.zooglass:zooglass-embedded:0.1.6`, together with
 the standalone service. The [coordinated publication procedure](zooglass/releases/README.md)
 covers the service, Java library and browser client.
+
+Version 0.1.6 introduced the [durable reader](zooglass/embedded/durable-output.md)
+for one consumer and one fixed SQLite view. The
+[fulfilment example](examples/embedded-fulfilment/README.md) and its
+[recovery and cost checks](examples/embedded-fulfilment/qualification.md)
+show how to recover across worker crashes.
 
 ## Dynamic embedded view registration
 
@@ -249,6 +252,8 @@ verified steps. The [release procedure](zooglass/releases/README.md) describes t
 gates, recovery and rollback. The [finite coverage table](zooglass/releases/coverage.md)
 records the qualified profiles and their limits.
 
-[Release automation](docs/design/release-automation.md) is proposed to let a
+[Release automation](docs/design/release-automation.md) has an accepted design to let a
 maintainer approve one verified candidate and leave publication, consumer
 checks and promotion of the defaults to a resumable workflow.
+The [offline rehearsal](zooglass/releases/readiness.md) models that decision.
+Hosted enforcement and unattended publication still need qualification.

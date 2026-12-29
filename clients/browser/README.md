@@ -12,10 +12,10 @@ the connection ends.
 ## Install
 
 ```sh
-npm install --save-exact @zooglass/browser@0.1.5
+npm install --save-exact @zooglass/browser@0.1.6
 ```
 
-The [browser guide](https://zooglass.io/documentation/0.1.5/service/browser-client/)
+The [browser guide](https://zooglass.io/documentation/0.1.6/service/browser-client/)
 shows how to subscribe to a view and includes a ZIP for sites that serve
 JavaScript directly. Both downloads include TypeScript declarations.
 
@@ -32,13 +32,13 @@ that evidence and the cost of starting a group of subscriptions.
 
 ## Try the order page
 
-Use Node.js 26, JDK 25 and a [downloaded service JAR](https://github.com/sproates/zooglass/releases/tag/v0.1.5).
+Use Node.js 26, JDK 25 and a [downloaded service JAR](https://github.com/sproates/zooglass/releases/tag/v0.1.6).
 From the repository root, adjust the JAR location and run the following.
 
 ```sh
 npm ci --prefix workbench
 npm run build:viewer --prefix workbench
-java --enable-native-access=ALL-UNNAMED -jar "$HOME/Downloads/zooglass-0.1.5.jar" \
+java --enable-native-access=ALL-UNNAMED -jar "$HOME/Downloads/zooglass-0.1.6.jar" \
   --server.address=127.0.0.1 --server.port=8080 \
   --zooglass.config="file:$PWD/zooglass/docs/examples/configuration/orders-memory.json" \
   --spring.web.resources.static-locations="file:$PWD/clients/browser/dist/"

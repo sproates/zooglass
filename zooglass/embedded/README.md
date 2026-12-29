@@ -8,14 +8,14 @@ and checkpoint handling, then run the
 the [qualification report](qualification.md) for evidence and limits.
 The [progress walkthrough](../../examples/embedded-progress/README.md) adds source
 watermarks, gap confirmation and separate-process SQLite recovery.
-[Version 0.1.5](https://github.com/sproates/zooglass/releases/tag/v0.1.5) is published to Maven Central
-as `io.zooglass:zooglass-embedded:0.1.5`, alongside the standalone service from the
-same source revision. The [versioned Java guide](https://zooglass.io/documentation/0.1.5/embedded/)
-and [release notes](https://github.com/sproates/zooglass/releases/tag/v0.1.5) describe this release.
-The [release Javadoc](https://zooglass.io/documentation/0.1.5/embedded/api/io/zooglass/embedded/package-summary.html)
+[Version 0.1.6](https://github.com/sproates/zooglass/releases/tag/v0.1.6) is published to Maven Central
+as `io.zooglass:zooglass-embedded:0.1.6`, alongside the standalone service from the
+same source revision. The [versioned Java guide](https://zooglass.io/documentation/0.1.6/embedded/)
+and [release notes](https://github.com/sproates/zooglass/releases/tag/v0.1.6) describe this release.
+The [release Javadoc](https://zooglass.io/documentation/0.1.6/embedded/api/io/zooglass/embedded/package-summary.html)
 includes a package introduction, Maven setup and a complete orders-and-payments
 program in `io.zooglass.embedded`. Repository guides follow main; the numbered
-guides and Javadoc describe their release. The [Javadoc JAR](https://repo.maven.apache.org/maven2/io/zooglass/zooglass-embedded/0.1.5/zooglass-embedded-0.1.5-javadoc.jar)
+guides and Javadoc describe their release. The [Javadoc JAR](https://repo.maven.apache.org/maven2/io/zooglass/zooglass-embedded/0.1.6/zooglass-embedded-0.1.6-javadoc.jar)
 is also available for offline use.
 
 Version 0.1.3 introduced [dynamic view registration](integration-guide.md#register-a-view-after-startup)
@@ -23,8 +23,8 @@ over existing configured sources. The [registration walkthrough](../../examples/
 shows how to retain desired configuration and recover an interrupted addition.
 The [qualification record](registration-qualification.md) covers concurrency, recovery and compatibility.
 
-The development library also offers [durable view output](durable-output.md)
-for one SQLite view. This addition is unreleased and requires a new file.
+Version 0.1.6 introduced [durable view output](durable-output.md)
+for one SQLite view. Enable it when creating a new file.
 The [fulfilment example](../../examples/embedded-fulfilment/README.md)
 shows how a returning worker processes a reservation that has already been withdrawn.
 
@@ -277,7 +277,7 @@ without a local installation or additional repository:
 <dependency>
   <groupId>io.zooglass</groupId>
   <artifactId>zooglass-embedded</artifactId>
-  <version>0.1.5</version>
+  <version>0.1.6</version>
 </dependency>
 ```
 

@@ -177,6 +177,6 @@ the development API delivered after 0.1.2. It does not publish a new release.
 
 ## Durable output extension
 
-The unreleased [worker guide](durable-output.md) covers a separate, opt-in
+The [worker guide](durable-output.md) covers a separate, opt-in
 SQLite profile. The [fulfilment report](../../examples/embedded-fulfilment/qualification.md)
 records process exits, duplicate handling and a paired comparison with ordinary SQLite.

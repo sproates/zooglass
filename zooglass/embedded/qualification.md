@@ -174,3 +174,9 @@ availability. Real staging, published-byte checks and release acceptance remain 
 The [registration qualification](registration-qualification.md) records additional
 consumer, concurrency, process-death, service-parity and compatibility evidence for
 the development API delivered after 0.1.2. It does not publish a new release.
+
+## Durable output extension
+
+The unreleased [worker guide](durable-output.md) covers a separate, opt-in
+SQLite profile. The [fulfilment report](../../examples/embedded-fulfilment/qualification.md)
+records process exits, duplicate handling and a paired comparison with ordinary SQLite.

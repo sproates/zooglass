@@ -76,6 +76,12 @@ conflicting content. Only then acknowledge the head in ZooGlass. A process
 can die between those transactions, so the destination must tolerate retries.
 External effects such as sending a parcel need their own safeguards.
 
+Try the [fulfilment example](../../examples/embedded-fulfilment/README.md).
+Its [JDBC transaction](../../examples/embedded-fulfilment/src/main/java/example/Inbox.java)
+stores the snapshot and the order review in a second database. The
+[recovery tests](../../examples/embedded-fulfilment/qualification.md)
+interrupt the worker on both sides of that commit.
+
 The returned JSON is the original format-1 envelope. It contains `format`,
 `feedId`, `consumer`, `offset` and `snapshot`. The snapshot includes view
 and entity IDs, version, data, provenance, publication sequences and status.

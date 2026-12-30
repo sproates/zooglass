@@ -8,15 +8,17 @@ independent evidence of the human reply.
 
 ## Hosted rehearsal
 
-The sandbox used a **simulated yes** for ZooGlass demo-1. Its only effect
-was a message in a job summary. The workflow had no checkout, publication
+The sandbox used a **simulated yes** for ZooGlass demo-1. The only permitted
+effect is a message in a job summary. The [sandbox workflow](https://github.com/sproates/zooglass-release-check/blob/edb7455080e96f7dbd5c3cbfc39dd0d7b770ff18/.github/workflows/chat-rehearsal.yml)
+has no checkout, publication
 credentials or token permissions. The local driver accepted only an explicit
 approval and the frozen SHA-256. Decline, an unclear reply and a changed
 proposal file produced no dispatch.
 
-The hosted check recomputed the digest from the scope, repository, actor,
+The hosted check recomputes the digest from the scope, repository, actor,
 workflow reference, revision and allowed run and attempt. Two deliberate
 test dispatches bypassed the local driver to exercise rejection on GitHub.
+Hosted results are pending.
 
 | Request | Run | Expected result |
 | --- | --- | --- |
@@ -33,8 +35,8 @@ registry access, writer isolation or durable recovery.
 
 ## Offline baseline · 29 December 2026
 
-The original experiment used a simulated GitHub review and an independent
-approval service. Those assumptions are historical. The ordering and
+The original experiment modelled both GitHub review and an independent
+approval service in memory. Those assumptions are historical. The ordering and
 recovery cases remain useful for testing the new approach.
 
 ### Evidence and repeatability

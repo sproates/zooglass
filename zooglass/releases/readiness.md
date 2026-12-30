@@ -18,16 +18,16 @@ proposal file produced no dispatch.
 The hosted check recomputes the digest from the scope, repository, actor,
 workflow reference, revision and allowed run and attempt. Two deliberate
 test dispatches bypassed the local driver to exercise rejection on GitHub.
-Hosted results are pending.
+All three runs completed on the reviewed revision. The validation logs
+confirmed the outcomes below. Only the matching request ran the final step.
 
-| Request | Run | Expected result |
+| Request | Run | Observed result |
 | --- | --- | --- |
-| Matching proposal | 52840049223 | Record the message once |
-| Same proposal again | 52840178554 | Duplicate, skip the message |
-| Altered scope digest | 52840184089 | Changed candidate, skip the message |
+| Matching proposal | 52840049223 | Accepted, recorded once |
+| Same proposal again | 52840178554 | Duplicate, marker skipped |
+| Altered scope digest | 52840184089 | Changed candidate, marker skipped |
 
-Check the validation log and the marker job separately. A rejected input
-can still give a green run. This sandbox reserves only run 1, attempt 1
+All three runs were green, including both rejections. This sandbox reserves only run 1, attempt 1
 of a new workflow. Even an invalid first request consumes the slot.
 Production needs an atomic claim per proposal in the journal. This exercise
 cannot prove assistant interpretation, restricted dispatch credentials,

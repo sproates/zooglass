@@ -1,31 +1,43 @@
 # Can one approval release ZooGlass?
 
-**29 December 2026 · Offline rehearsal only.** The [design](../../docs/design/release-automation.md)
-is feasible enough to test on isolated infrastructure. **Keep production
-on the [operator procedure](README.md).** A simulated decision succeeded
-and denial stopped the first action. The simulation cannot establish that
-a real GitHub job is unable to obtain an npm identity without permission.
-That is the first hosted test.
+**30 December 2026 · Rehearsal only.** Keep production on the
+[operator procedure](README.md). The [design](../../docs/design/release-automation.md)
+now uses one decision in the project chat. The assistant relays that
+decision. The dispatch identifies the executor and candidate, without
+independent evidence of the human reply.
 
-## What one phone review would look like
+## Hosted rehearsal
 
-> **Release ZooGlass 0.1.6** · previously 0.1.5
-> Product 89bfe79 · [changes](https://github.com/sproates/zooglass/releases/tag/v0.1.6) · [manuals](https://zooglass.io/documentation/0.1.6/)
-> 15 assets. Service, embedded library, browser and seven documentation editions.
-> Approve Central staging and publication, npm candidate, GitHub downloads,
-> two website deployments and promotion of the three defaults.
-> Public consumer and live deployment checks run after approval.
-> Stop if any required check fails.
-> **Approve release** or **Decline**
+The sandbox used a **simulated yes** for ZooGlass demo-1. Its only effect
+was a message in a job summary. The workflow had no checkout, publication
+credentials or token permissions. The local driver accepted only an explicit
+approval and the frozen SHA-256. Decline, an unclear reply and a changed
+proposal file produced no dispatch.
 
-This example uses published links for illustration. Before a real decision
-show restricted previews, the complete manifest digest, source and tooling
-revisions, expected current defaults, results and expiry. Bind the displayed
-candidate to the first review attempt. The current admission request digest
-identifies the historical input in this exercise. It cannot serve as a
-production authorisation.
+The hosted check recomputed the digest from the scope, repository, actor,
+workflow reference, revision and allowed run and attempt. Two deliberate
+test dispatches bypassed the local driver to exercise rejection on GitHub.
 
-## Evidence and repeatability
+| Request | Run | Expected result |
+| --- | --- | --- |
+| Matching proposal | 52840049223 | Record the message once |
+| Same proposal again | 52840178554 | Duplicate, skip the message |
+| Altered scope digest | 52840184089 | Changed candidate, skip the message |
+
+Check the validation log and the marker job separately. A rejected input
+can still give a green run. This sandbox reserves only run 1, attempt 1
+of a new workflow. Even an invalid first request consumes the slot.
+Production needs an atomic claim per proposal in the journal. This exercise
+cannot prove assistant interpretation, restricted dispatch credentials,
+registry access, writer isolation or durable recovery.
+
+## Offline baseline · 29 December 2026
+
+The original experiment used a simulated GitHub review and an independent
+approval service. Those assumptions are historical. The ordering and
+recovery cases remain useful for testing the new approach.
+
+### Evidence and repeatability
 
 From the repository root with Python 3.11 or newer, run the synthetic tests
 without credentials or prepared Java artifacts.
@@ -81,10 +93,10 @@ It is a regression fixture, never an input to a live approval.
 | Boundary | Current code or evidence | Required change and minimum authority |
 | --- | --- | --- |
 | Preparation and signing | [Admission](admission.py) reopens checkouts, prepared harnesses and report paths. A local signer supplies OpenPGP signatures. | Read reviewed revisions and pinned dependencies. Allow an isolated signer to sign only admitted artifact types for eligible revisions. No publisher credentials in builds. |
-| Review | [Coordinated CLI](coordinated_publication.py) takes operation-specific approval hashes. | One registered manifest and GitHub review receipt. A separate decision service checks identity, nonce, attempt and policy. Derive later authorisations from verified predecessors. |
+| Review | [Coordinated CLI](coordinated_publication.py) takes operation-specific approval hashes. | One chat decision for a frozen proposal. Validate dispatch identity and policy, then claim the proposal once in the journal. Derive later authorisations from verified predecessors. |
 | Central | [Staging](central_publication.py) and [promotion](../embedded/central.py) use a credential-owning client and exact package, bundle and consumer pins. | Confine the Portal credential to an isolated worker. After review, allow USER_MANAGED upload, status, staged download and one promotion of the bound ID. No automatic drop or replacement. |
 | npm | [Owner checks](npm_owner.py) require a user profile and organisation roster. [Registry writes](npm_registry.py) require a terminal and suppress provenance. [Publication](browser_publication.py) and [closeout](browser_closeout.py) both depend on this path. | Separate CI identity checks from manual recovery. Permit OIDC only in the dedicated product workflow with the protected environment. Preserve manual 2FA. Verify tags, provenance and public bytes without credentials. |
-| Release and website | [GitHub mutations](github_client.py) check an individual login. Pages needs two controlled PRs and [deployment evidence](pages_evidence.py). | Mint repository-scoped App tokens for contents on the product and contents plus pull requests on the website. Read checks, Actions, deployments, metadata and review history where required. No workflow editing, admin or protection bypass for the publisher. |
+| Release and website | [GitHub mutations](github_client.py) check an individual login. Pages needs two controlled PRs and [deployment evidence](pages_evidence.py). | Mint repository-scoped App tokens for contents on the product and contents plus pull requests on the website. Read checks, Actions, deployments, metadata and run history where required. No workflow editing, admin or protection bypass for the publisher. |
 | Defaults and closeout | [Latest checks](documentation_closeout.py) recheck the live site and previous intent. GitHub's anonymous API temporarily disagreed with its public redirect. | Use authenticated read evidence and a separate public redirect check. Reconcile existing intents without reissuing writes. Preserve reports and verify an unversioned install. Include root and component README versions and links in the release audit. |
 
 During 0.1.6 the npm CLI returned success before metadata appeared. The
@@ -113,7 +125,7 @@ second write. Use the [design's recovery limits](../../docs/design/release-autom
   engines, and isolated HA services. Prove portability of platform-specific
   evidence or prepare on the target platform from the outset. Never silently
   replace signed bytes after approval.
-- Assign separate custodians or roles for signer recovery, App policy,
+- Assign separate custodians or roles for signer recovery, workflow policy,
   object storage and provider credentials. Prove encrypted recovery and
   revocation with disposable keys first. The actual signing identity remains
   with its existing custodian. A tested restore, credential rotation and a
@@ -123,9 +135,9 @@ second write. Use the [design's recovery limits](../../docs/design/release-autom
 
 | Failure or attack | Control and hosted test still required |
 | --- | --- |
-| A maintainer approves different bytes or a rerun inherits approval | Register digest, nonce, environment ID and first attempt before display. Reject a changed manifest, actor, run or expired receipt. |
-| A changed workflow asks npm directly | The external App must deny execution before OIDC is available. Try omitting every in-job check, changing a pinned action, using a fork, another environment or an unapproved operation. |
-| Protection rule removed or environment recreated under the same name | npm trusts workflow configuration independently of the journal. Model denial alone cannot guarantee provider denial. Restrict administration, audit trust changes and test rule loss on isolated targets. If access remains possible outside the accepted trust boundary, stop. |
+| A maintainer approves different bytes or a rerun inherits approval | Freeze scope, digest, nonce and deadline before display. Bind the receipt to the first valid dispatch. Reject a changed manifest, actor, run or expired receipt. |
+| A changed workflow asks npm directly | Treat protected workflow maintainers as trusted. Prove that untrusted changes cannot reach a privileged job. Try omitting every in-job check, changing a pinned action, using a fork, another environment or an unapproved operation. |
+| Branch rule removed or environment recreated under the same name | npm trusts workflow configuration independently of the journal. Model denial alone cannot guarantee provider denial. Restrict administration, audit trust changes and test rule loss on isolated targets. If access remains possible outside the accepted trust boundary, stop. |
 | A valid writer attempts a different operation | npm permissions are broader than a single release intent. Constrain the reviewed workflow to a fixed command and package, immutable inputs and no scripts. Test a substituted target and pin all dependencies. |
 | An expired worker races its replacement | Persist reservation before dispatch. Test concurrent and duplicate jobs, crash after each remote write, lost replies and stale observations with a transactional store. |
 | A deployment or release asset changes externally | Check exact base, diff, merged tree, release ID, inventory, live manifest and prior defaults. Preserve partial state and stop. |
@@ -145,13 +157,10 @@ and monitoring. No hosting supplier or paid tier has been selected. Measure
 runner minutes and transferred bytes on isolated infrastructure before
 committing to recurring costs.
 
-[GitHub deployment rules](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments)
-support the proposed review, with custom protection in public preview.
-When inspected, product main required CI, the website had a Pages branch
-policy and neither had the full writer controls. Verify the phone path,
-sole-maintainer approval, independent App denial, bypass settings and
-[deployment creation](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/control-deployments)
-before granting even test publication rights.
+At the original inspection, product main required CI, the website had
+a Pages branch policy and neither had the full writer controls. Qualify
+the protected workflow, dispatch permissions and writer isolation before
+granting publication rights on isolated targets.
 
 Then, with separate setup authority, use a disposable package with an older
 default. Grant [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/#managing-dist-tags-with-trusted-publishing)

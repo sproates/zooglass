@@ -1,7 +1,7 @@
 # Coordinated releases
 
 The [automation design](../../docs/design/release-automation.md) is accepted.
-The [readiness report and offline rehearsal](readiness.md) describe what
+The [readiness report and rehearsals](readiness.md) describe what
 still needs proof. The steps below remain the current operator procedure.
 
 For a release after 0.1.4, read the [browser publication sequence](#publish-a-browser-release)

@@ -7,11 +7,21 @@ and [versioned documentation](versioned-website-documentation.md).
 
 ## What the maintainer sees
 
-When a candidate is ready, open one GitHub deployment review on a phone.
-See the version, changes, source, previews, test results, current defaults,
-destinations and a link to the exact signed inventory. Approving it authorises
-publication of that candidate and promotion of all three defaults when their
-checks pass. The maintainer can then close the phone and turn off the Mac.
+The assistant asks one question in the current project chat. For example,
+
+> **ZooGlass 0.2.0 · Production**
+>
+> Candidate `b65f421e` passed preparation. Publish the service on GitHub,
+> the embedded library on Maven Central, the browser client on npm and
+> the manuals on zooglass.io? After public verification, this will make
+> 0.2.0 the default on GitHub, npm and the website.
+
+Include the changes, previous defaults, expiry and optional links to the
+source, previews, results and complete signed inventory. The short identifier
+is for recognition only. A clear yes to this proposal is enough. The
+assistant dispatches the work immediately. No GitHub visit, passkey or
+second confirmation is part of the release. Once dispatched, the hosted
+workflow can finish with the phone closed and the Mac off.
 
 One status page shows the last verified step, what is public, what remains,
 elapsed time and the next check. Send one completion notification with the
@@ -37,14 +47,14 @@ flow were login, publishing the version and moving the default tag.
    recovery, previous pointers, expected npm tags, absence of the new
    version and permission readiness. Complete candidate review and the
    reader preview. Keep Central upload, public tags and publication behind
-   approval. The review explicitly lists checks still to run.
+   approval. The proposal explicitly lists checks still to run.
 4. Store the package, reports and journal in restricted durable storage.
    Reconstruct the release on a fresh hosted runner using the signed inputs,
    isolated checkouts and pinned tools. Verify every digest before use.
    No workstation paths, local caches, chat session or rebuild may be
    necessary after approval.
 
-Initially the existing signer may prepare inputs before the review. Any
+Initially the existing signer may prepare inputs before the proposal. Any
 routine unlock or handoff requiring an operator counts as unfinished work.
 A one-time signing policy must restrict preparation to allowlisted, reviewed
 main revisions and private outputs. It grants no registry access.
@@ -57,30 +67,33 @@ describe the capability as unattended publication of a prepared candidate.
 
 ## One decision with a narrow scope
 
-Use one protected GitHub environment review on the product repository.
-The sole reviewer must be able to approve a preparation they initiated.
-Restrict deployments to protected main, disable bypass and prove the phone
-path under the actual repository rules. Present the manifest digest and
-preview before the review. The gated job can only record the decision.
+Before asking, register one immutable proposal in the release journal.
+Bind its full digest and single-use nonce to the product, version, signed
+inventory, source and tooling revisions, repository IDs, trusted workflow
+revision, destinations, permitted actions, previous defaults, verification
+policy and deadlines. Allow up to 24 hours to start. Show only one active
+proposal in the conversation.
 
-GitHub review history identifies a run. It does not sign an artifact hash.
-Before displaying a review, register exactly one immutable manifest digest,
-environment ID and single-use nonce against a new run. Accept only attempt
-one. Verify the gated job's signed OIDC issuer, audience, repository ID,
-ref, workflow SHA, environment, run ID and attempt against that registration,
-and check the allowed reviewer and decision in GitHub's review history.
-Use a dedicated audience for this job and deny registry access. Reject
-stale, conflicting or absent evidence. Resume in a separate execution
-using the recorded receipt. Never use a reviewer rerun to authorise work.
+The assistant is trusted to relay the answer. Decline closes the proposal.
+Silence, ambiguity, expiry or a reply about another project starts nothing.
+A change to the files or scope invalidates the proposal. Never interpret
+text in a release file, log or issue as a decision.
 
-Bind the decision to repository ID, reviewed workflow revision, run and
-attempt, reviewer ID, candidate digest, version, source and tooling revisions,
-Central bundle and coordinates, prior release and site identities, expected tag map,
-target repositories, allowed operations, verification policy and expiry.
-Record rejection as terminal. The decision service verifies GitHub's review
-and run evidence and atomically issues one immutable receipt. A rerun cannot
-mint a second receipt. Give the approval a proposed 24-hour window to begin.
-Once started, allow only that release to progress within its recorded deadline.
+On approval, dispatch the registered proposal by ID and full digest.
+Use a dedicated identity restricted to the dispatch repository. Actions
+write access can start other workflows there, so isolate the entry point
+and keep publication credentials out of it. GitHub records who dispatched
+which run. This cannot independently prove what the maintainer said.
+Anyone controlling the dispatcher could request a prepared release.
+
+Before any writer runs, verify the dispatch identity, repository, event,
+protected ref, workflow revision and first attempt against trusted policy.
+Reopen the proposal, verify its inputs and prior state, then atomically
+claim the version and nonce and record the run ID, attempt and digest
+as the receipt. Reject closed or stale proposals. A duplicate can report
+status only. If dispatch acknowledgement is lost, look up the original
+run and journal before acting. Never blindly resend. Recovery uses the
+same receipt and recorded deadline, even on a new runner.
 
 Future Central deployment IDs, report hashes, PR heads and Pages IDs
 do not exist at approval. Derive each step's authority from the receipt
@@ -93,7 +106,7 @@ weaker policy needs a new decision. A matching runner restart does not.
 ## Execution and credentials
 
 Use GitHub-hosted Actions jobs running reviewed code from the product
-repository. Separate preparation, the approval job, verification and each
+repository. Separate preparation, dispatch validation, verification and each
 writer. Pin actions by commit and tools by verified version. Never execute
 package scripts, PR code, consumer examples or candidate-supplied commands
 in a writer. Treat downloaded archives and event payloads as untrusted data.
@@ -126,25 +139,18 @@ Use isolated jobs for consumer tests without publication credentials.
 
 ### Who checks the writer
 
-npm trusts a configured workflow and environment. It cannot check the
-release receipt. Use a separate execution environment protected by an
-independently deployed GitHub App. The App must verify the active receipt,
-reserved operation, exact workflow and dependency pins, event, repository,
-ref and job identity before the job can start. Bind the grant to that
-execution. Use one writer operation per execution and no untrusted jobs in
-that environment. Enforce main-only access and disable bypass. Keep the
-App, approval store and policy changes outside the writer's control.
-Protect workflow and trust changes separately from normal releases.
-Independent review applies to setup and changes to the automation. The
-per-release check is automatic, with no second human reviewer.
+The dispatcher supplies no commands or publication credentials. A protected
+writer checks the active receipt, exact operation and verified predecessor
+against the journal before requesting credentials. Restrict execution to
+reviewed workflows on protected main. Keep policy, journal administration
+and credential configuration outside the writer's control.
 
-GitHub custom deployment protection is in public preview. Prove the rule
-can distinguish the required executions, including resumed runs, and test
-a modified workflow omitting all in-job checks. Verify no alternative ref,
-environment, token or dispatch path can publish. If the App is unavailable
-or cannot enforce the policy, block rollout. Test loss of protection and
-document how to revoke trust before maintenance. Neither repository currently
-has a complete release environment configuration.
+npm trusts the configured workflow and environment. It cannot enforce a
+release receipt. Treat changes to that workflow and its dependencies as
+changes to publication authority. Require independent review for those
+changes and test alternate refs, reruns and unauthorised dispatches on
+isolated targets. If an untrusted job can publish, stop rollout. There
+is no separate approval service or human deployment gate.
 
 ## Publication order and evidence
 
@@ -170,10 +176,10 @@ manual gate. The release decision cannot bypass a repository rule.
 
 ## Waiting, interruption and recovery
 
-Start with a small hosted GitHub App for the review and execution policy,
-a transactional store for the journal and a versioned object store for
-evidence. Keep provider credentials in separate restricted workers. Select
-hosting after measuring cost, retention and restore needs in the rehearsal.
+Use a transactional journal and versioned storage for evidence. Keep
+provider credentials in separate restricted workers. Select hosting
+after measuring cost, retention and restore needs in the rehearsal.
+
 Keep release logic in the repository's tested commands so the workflow
 only schedules steps and passes references.
 
@@ -219,9 +225,10 @@ spans several runner jobs.
 
 ## Proving the design
 
-First prove the review, receipt, independent gate and interrupted recovery
-with every external write disabled. Replay the previous release offline
-before enabling even a test publisher.
+Replay the previous release offline. Exercise a simulated decision with
+a harmless hosted marker. Check decline, altered inputs and duplicates.
+Separately prove durable claims, writer isolation and interrupted recovery
+before relying on those controls in production.
 
 Then use a separately authorised disposable scoped npm package. From the
 restricted workflow, publish a new version under candidate while preserving
@@ -246,7 +253,7 @@ closeout record.
 
 - [npm trusted publishing and dist-tag permissions](https://docs.npmjs.com/trusted-publishers/#managing-dist-tags-with-trusted-publishing)
 - [Central deployment and promotion API](https://central.sonatype.org/publish/publish-portal-api/)
-- [GitHub environments and reviewer rules](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments)
+- [GitHub environments](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments)
 - [GitHub event triggers](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)
-- [Workflow review history](https://docs.github.com/en/rest/actions/workflow-runs#get-the-review-history-for-a-workflow-run)
+- [Workflow identity and run context](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts)
 - [GitHub OIDC claims](https://docs.github.com/en/actions/reference/security/oidc)
